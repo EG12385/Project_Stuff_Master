@@ -124,14 +124,14 @@ function ScenarioForm({
 }
 
 export function SolutionsEditor({
-  data, productOptions, needOptions,
+  data, productOptions, needOptions, initialOpenId,
 }: {
-  data: ScenarioData; productOptions: { value: string; label: string }[]; needOptions: { value: string; label: string }[];
+  data: ScenarioData; productOptions: { value: string; label: string }[]; needOptions: { value: string; label: string }[]; initialOpenId?: string | null;
 }) {
   const create = useCreateScenario();
   const update = useUpdateScenario();
   const del = useDeleteScenario();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpenId ?? null);
   const [adding, setAdding] = useState(false);
 
   const err = (e: any) => toast.error(e?.response?.data?.message || "Could not save. Check the fields and try again.");

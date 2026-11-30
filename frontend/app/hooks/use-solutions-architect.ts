@@ -5,8 +5,8 @@ import type { Scenario, ScenarioData, ScenarioInput } from "@/components/tools/s
 const KEY = ["tools", "solutions-architect"];
 const BASE = "/tools/solutions-architect/scenarios";
 
-export const useScenariosQuery = () =>
-  useQuery<ScenarioData>({ queryKey: KEY, queryFn: () => fetchData<ScenarioData>(BASE) });
+export const useScenariosQuery = (enabled = true) =>
+  useQuery<ScenarioData>({ queryKey: KEY, queryFn: () => fetchData<ScenarioData>(BASE), enabled });
 
 export const useCreateScenario = () => {
   const qc = useQueryClient();

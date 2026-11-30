@@ -32,6 +32,11 @@ const TOOLS: ToolInfo[] = [
     blurb: "AI helpers that work with ICTGlobe's products and data." },
 ];
 
+// Dark grey dropdowns with white text so they stand out (works for light and dark views).
+const DARK_TRIGGER = "w-64 border-neutral-700 bg-neutral-800 text-white hover:bg-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 [&_svg:not([class*='text-'])]:text-white data-[placeholder]:text-white";
+const DARK_CONTENT = "border-neutral-700 bg-neutral-800 text-white";
+const DARK_ITEM = "focus:bg-neutral-700 focus:text-white data-[disabled]:text-neutral-400 [&_svg:not([class*='text-'])]:text-white";
+
 /* ---------------- landing: four cards ---------------- */
 function ToolCard({ tool }: { tool: ToolInfo }) {
   return (
@@ -104,14 +109,14 @@ function SolutionsArchitectTool({ editing, onEdit, scenarioId, onSelect }: {
       {canEdit && (
         <div className="flex justify-end">
           {editing
-            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View tool</Button>
-            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit tool</Button>}
+            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View scenarios</Button>
+            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit scenarios</Button>}
         </div>
       )}
       {(scenarios.isLoading || wheel.isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
       {(scenarios.isError || wheel.isError) && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
       {scenarios.data && wheel.data && (editing && canEdit
-        ? <SolutionsEditor data={scenarios.data} productOptions={productOptions} needOptions={needOptions} />
+        ? <SolutionsEditor key={scenarioId ?? "all"} initialOpenId={scenarioId} data={scenarios.data} productOptions={productOptions} needOptions={needOptions} />
         : <SolutionsArchitect data={scenarios.data} products={products} selectedId={scenarioId} onSelect={onSelect} />)}
     </div>
   );
@@ -125,7 +130,21 @@ export default function Tools() {
   const go = (value: string) => setParams(value === "all" ? {} : { tool: value });
   const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, edit: "1" } : open ? { tool: open.id } : {}, { replace: true });
   const scenarioId = params.get("scenario");
-  const selectScenario = (id: string | null) => setParams(id ? { tool: "solutions-architect", scenario: id } : { tool: "solutions-architect" });
+  const selectScenario = (id: string | null) =>
+    setParams({ tool: "solutions-architect", ...(id ? { scenario: id } : {}), ...(editing ? { edit: "1" } : {}) });
+
+  // The dropdown depends on where you are: the landing page lists every tool ("All tools" lives
+  // only there); inside a tool the page already has "All tools" at the top, so on the Solutions
+  // Architect the dropdown lists its scenarios instead.
+  const isArchitect = open?.id === "solutions-architect";
+  const scenarioList = useScenariosQuery(isArchitect);
+  const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : " (soon)"}`, disabled: !t.ready }));
+  const dropdown = !open
+    ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
+    : isArchitect
+      ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
+          items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
+      : { label: "Choose a tool", value: open.id, onChange: go, items: toolItems };
 
   return (
     <div className="space-y-6">
@@ -144,13 +163,10 @@ export default function Tools() {
             {open ? open.blurb : "Choose a tool to open. More tools are on the way."}
           </p>
         </div>
-        <Select value={open ? open.id : "all"} onValueChange={go}>
-          <SelectTrigger className="w-60" aria-label="Choose a tool"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All tools</SelectItem>
-            {TOOLS.map((t) => (
-              <SelectItem key={t.id} value={t.id} disabled={!t.ready}>{t.name}{t.ready ? "" : " (soon)"}</SelectItem>
-            ))}
+        <Select value={dropdown.value} onValueChange={dropdown.onChange}>
+          <SelectTrigger className={DARK_TRIGGER} aria-label={dropdown.label}><SelectValue /></SelectTrigger>
+          <SelectContent className={DARK_CONTENT}>
+            {dropdown.items.map((i) => <SelectItem key={i.value} value={i.value} disabled={i.disabled} className={DARK_ITEM}>{i.label}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
