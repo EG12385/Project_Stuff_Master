@@ -8,6 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
+import { getScenarios, createScenario, updateScenario, deleteScenario } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
 
@@ -97,5 +98,31 @@ router.put(
   }),
   updateProductSettings
 );
+
+/* ---------------- Solutions Architect ---------------- */
+const productRef = z.object({ productId: slug, why: text(500) }).strict();
+const scenarioBody = z
+  .object({
+    title: text(120).min(1),
+    customerType: text(160),
+    situation: text(600),
+    profile: text(500),
+    needChips: list(120, 6),
+    questionsToAsk: list(300, 12),
+    core: z.array(productRef).max(8),
+    optional: z.array(productRef).max(10),
+    checkBeforeQuoting: list(400, 12),
+    talkingPoints: list(400, 8),
+    watchOuts: list(400, 8),
+    confirmWithProfessionalServices: list(400, 8),
+    status: z.enum(["under_review", "approved"]),
+    expertAdvice: text(2000),
+  })
+  .strict();
+
+router.get("/solutions-architect/scenarios", ...staff, getScenarios);
+router.post("/solutions-architect/scenarios", ...staff, validateRequest({ body: scenarioBody }), createScenario);
+router.put("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: scenarioBody }), updateScenario);
+router.delete("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }) }), deleteScenario);
 
 export default router;

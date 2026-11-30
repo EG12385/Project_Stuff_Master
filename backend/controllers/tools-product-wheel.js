@@ -1,5 +1,6 @@
 import ProductCategory from "../models/tools-product-category.js";
 import ProductSettings from "../models/tools-product-settings.js";
+import SolutionScenario from "../models/tools-solution-scenario.js";
 import { wheelAccess } from "../libs/special-permissions.js";
 
 const SETTINGS_KEY = "product-wheel";
@@ -105,6 +106,8 @@ const updateProductCategory = async (req, res) => {
     if (removed.length) {
       await ProductSettings.updateOne({ key: SETTINGS_KEY }, { $pull: { "needs.$[].ids": { $in: removed } } });
       await ProductCategory.updateMany({}, { $pull: { "products.$[].related": { $in: removed } } });
+      // ...and from the Solutions Architect's recommended products.
+      await SolutionScenario.updateMany({}, { $pull: { core: { productId: { $in: removed } }, optional: { productId: { $in: removed } } } });
     }
 
     await cat.populate("updatedBy", "name");

@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from "react";
+import { useEffect, useMemo, type ComponentType } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Eye, Pencil, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useProductWheelQuery } from "@/hooks/use-product-wheel";
 import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
+import { useScenariosQuery } from "@/hooks/use-solutions-architect";
+import { SolutionsArchitect, type ProductLookup } from "@/components/tools/solutions-architect/solutions-architect";
+import { SolutionsEditor } from "@/components/tools/solutions-architect/solutions-editor";
 import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
 // Every tool the portal offers. Add a tool here as it is built: set `ready: true`
@@ -23,8 +26,8 @@ const TOOLS: ToolInfo[] = [
     blurb: "A reseller guide to what ICTGlobe offers: browse by category, search, or start from a customer need." },
   { id: "sales-calculator", name: "Sales Calculator", ready: false, Art: CalculatorArt,
     blurb: "Work out a customer quote quickly and consistently." },
-  { id: "solutions-architect", name: "Solutions Architect", ready: false, Art: ArchitectArt,
-    blurb: "Describe a customer scenario and get suggested products, questions to ask and what to check." },
+  { id: "solutions-architect", name: "Solutions Architect", ready: true, Art: ArchitectArt,
+    blurb: "Customer scenarios with suggested products, questions to ask and what to check before quoting." },
   { id: "intelligent-agents", name: "Globe Intelligent Agents", ready: false, Art: AgentsArt,
     blurb: "AI helpers that work with ICTGlobe's products and data." },
 ];
@@ -77,6 +80,43 @@ function ProductWheelTool({ editing, onEdit }: { editing: boolean; onEdit: (on: 
   );
 }
 
+function SolutionsArchitectTool({ editing, onEdit, scenarioId, onSelect }: {
+  editing: boolean; onEdit: (on: boolean) => void; scenarioId: string | null; onSelect: (id: string | null) => void;
+}) {
+  const scenarios = useScenariosQuery();
+  const wheel = useProductWheelQuery(); // product names + the need chips come from the Product Wheel
+  const canEdit = !!scenarios.data?.permissions.canEdit;
+
+  const products = useMemo<ProductLookup>(() => {
+    const m: ProductLookup = {};
+    wheel.data?.categories.forEach((c) => c.products.forEach((p) => { m[p.id] = { name: p.name, category: c.name }; }));
+    return m;
+  }, [wheel.data]);
+  const productOptions = useMemo(() => Object.entries(products).map(([value, p]) => ({ value, label: p.name })), [products]);
+  const needOptions = useMemo(() => (wheel.data?.needs ?? []).map((n) => ({ value: n.label, label: n.label })), [wheel.data]);
+
+  useEffect(() => {
+    if (scenarios.data && !canEdit && editing) onEdit(false);
+  }, [scenarios.data, canEdit, editing, onEdit]);
+
+  return (
+    <div className="space-y-4">
+      {canEdit && (
+        <div className="flex justify-end">
+          {editing
+            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View tool</Button>
+            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit tool</Button>}
+        </div>
+      )}
+      {(scenarios.isLoading || wheel.isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {(scenarios.isError || wheel.isError) && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
+      {scenarios.data && wheel.data && (editing && canEdit
+        ? <SolutionsEditor data={scenarios.data} productOptions={productOptions} needOptions={needOptions} />
+        : <SolutionsArchitect data={scenarios.data} products={products} selectedId={scenarioId} onSelect={onSelect} />)}
+    </div>
+  );
+}
+
 export default function Tools() {
   const [params, setParams] = useSearchParams();
   const open = TOOLS.find((t) => t.id === params.get("tool") && t.ready) ?? null;
@@ -84,6 +124,8 @@ export default function Tools() {
 
   const go = (value: string) => setParams(value === "all" ? {} : { tool: value });
   const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, edit: "1" } : open ? { tool: open.id } : {}, { replace: true });
+  const scenarioId = params.get("scenario");
+  const selectScenario = (id: string | null) => setParams(id ? { tool: "solutions-architect", scenario: id } : { tool: "solutions-architect" });
 
   return (
     <div className="space-y-6">
@@ -113,8 +155,10 @@ export default function Tools() {
         </Select>
       </div>
 
-      {open ? (
+      {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} />
+      ) : open?.id === "solutions-architect" ? (
+        <SolutionsArchitectTool editing={editing} onEdit={setEditing} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           {TOOLS.map((t) => <ToolCard key={t.id} tool={t} />)}

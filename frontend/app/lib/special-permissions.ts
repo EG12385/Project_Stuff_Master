@@ -28,4 +28,10 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
     // (The backend also understands productwheel:all and productwheel:settings; not offered yet.)
     options: WHEEL_CATEGORIES.map((c) => ({ key: `productwheel:cat:${c.id}`, label: c.name })),
   },
+  {
+    id: "solutionsarchitect",
+    title: "Tools: Solutions Architect",
+    hint: "Who looks after the scenarios: change, remove or add them.",
+    options: [{ key: "solutionsarchitect:manage", label: "Manage scenarios" }],
+  },
 ];
