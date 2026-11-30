@@ -30,7 +30,7 @@ interface Face { l: Eye; r: Eye; mouth: Mouth }
 const REST: Face = { l: "open", r: "open", mouth: "none" };
 const HAPPY = (mouth: Mouth): Face => ({ l: "happy", r: "happy", mouth });
 
-/* Every so often the agent blinks (left eye, then right), smiles, grins or winks. Each agent starts half a
+/* Every so often the agent blinks (both eyes together), smiles, grins or winks (one eye). Each agent starts half a
    second after the one before it, so they never all blink at the same moment. */
 function useFace(mood: Mood, index: number): Face {
   const [face, setFace] = useState<Face>(REST);
@@ -50,7 +50,7 @@ function useFace(mood: Mood, index: number): Face {
     function next() {
       at(1800 + Math.random() * 2600, () => {
         const r = Math.random();
-        if (r < 0.45) play([[0, { ...REST, l: "closed" }], [90, { ...REST, l: "closed", r: "closed" }], [260, { ...REST, r: "closed" }], [350, REST]]); // blink
+        if (r < 0.45) play([[0, { ...REST, l: "closed", r: "closed" }], [160, REST]]); // blink: both eyes together, like a real blink
         else if (r < 0.65) play([[0, HAPPY("smile")], [1600, REST]]); // smile
         else if (r < 0.8) play([[0, HAPPY("grin")], [1700, REST]]); // grin
         else { // wink, left or right
