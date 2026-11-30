@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChipPicker } from "../chip-picker";
-import { StatusBadge } from "./solutions-architect";
+import { StatusBadge, updatedText } from "./solutions-architect";
 import { RequestsLog, TrainingBadge } from "./requests-log";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateScenario, useDeleteScenario, useRequestsQuery, useUpdateScenario } from "@/hooks/use-solutions-architect";
@@ -177,7 +177,7 @@ export function SolutionsEditor({
           <div key={s.id} className="rounded-lg border bg-card">
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left" onClick={() => setOpen(isOpen ? null : s.id)}>
               {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-              <span className="flex-1 font-medium">{s.title}</span>
+              <span className="flex-1"><span className="block font-medium">{s.title}</span><span className="block text-xs text-muted-foreground">{updatedText(s)}</span></span>
               {flagged.has(s.id) && <TrainingBadge>Asked {flagged.get(s.id)!.asks}× in {requests.data?.windowDays} days: training suggested</TrainingBadge>}
               <StatusBadge status={s.status} />
             </button>

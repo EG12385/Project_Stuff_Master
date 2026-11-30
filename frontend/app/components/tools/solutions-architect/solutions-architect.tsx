@@ -21,6 +21,14 @@ export const StatusBadge = ({ status }: { status: ScenarioStatus }) => (
   </Badge>
 );
 
+/** "Last updated 30 Nov 2026, 15:59 by Name". Scenarios nobody has edited yet came from the starter draft. */
+export const updatedText = (s: Pick<Scenario, "updatedAt" | "updatedBy">) =>
+  s.updatedAt
+    ? `Last updated ${new Date(s.updatedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} by ${s.updatedBy ?? "starter draft (not edited yet)"}`
+    : "";
+export const UpdatedLine = ({ s, className = "" }: { s: Pick<Scenario, "updatedAt" | "updatedBy">; className?: string }) =>
+  s.updatedAt ? <p className={`text-xs text-muted-foreground ${className}`}>{updatedText(s)}</p> : null;
+
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-2 rounded-xl border bg-card p-5">
     <h3 className="font-semibold">{title}</h3>
@@ -98,11 +106,7 @@ function ScenarioDetail({ s, products, contact, onBack }: { s: Scenario; product
         )}
       </Section>
 
-      {s.updatedAt && (
-        <p className="text-xs text-muted-foreground">
-          Last updated {new Date(s.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{s.updatedBy ? ` by ${s.updatedBy}` : ""}.
-        </p>
-      )}
+      <UpdatedLine s={s} />
     </div>
   );
 }
@@ -128,7 +132,7 @@ export function SolutionsArchitect({
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-        These scenarios are being reviewed by ICTGlobe Professional Services. Use them as a guide and confirm with Professional Services before quoting.
+        These scenarios are being reviewed by an ICTGlobe Solutions Architect. Use them only as a guide and confirm with a solutions architect or product specialist before quoting.
       </div>
 
       <div className="relative max-w-md">
@@ -156,6 +160,7 @@ export function SolutionsArchitect({
                   {s.core.map((r) => <span key={r.productId} className="rounded-full border bg-muted px-2.5 py-0.5 text-xs">{products[r.productId]?.name ?? r.productId}</span>)}
                 </div>
               )}
+              <UpdatedLine s={s} className="mt-auto pt-2" />
             </button>
           ))}
         </div>

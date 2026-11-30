@@ -80,6 +80,7 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
   if (failed || !data) return <p className="text-sm text-red-600">The log could not be loaded. Please refresh and try again.</p>;
 
   const flagged = data.summary.filter((s) => s.flagged);
+  const similar = data.similar ?? [];
 
   return (
     <div className="space-y-6">
@@ -91,21 +92,44 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
         </p>
       </div>
 
-      {flagged.length > 0 ? (
-        <div className="space-y-2 rounded-lg border-2 border-rose-300 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950/30">
-          <p className="flex items-center gap-2 font-semibold text-rose-900 dark:text-rose-200"><AlertTriangle className="size-4" />Training suggested</p>
-          <p className="text-sm text-rose-900 dark:text-rose-200">
-            These scenarios were asked about {data.threshold} or more times in the last {data.windowDays} days. The team may need training on them, or the scenario may need to be clearer.
-          </p>
-          <ul className="space-y-1 text-sm text-rose-900 dark:text-rose-200">
-            {flagged.map((s) => (
-              <li key={s.scenarioId}><span className="font-medium">{s.title}</span>: asked {s.asks} times by {s.people} {s.people === 1 ? "person" : "people"}, last on {when(s.lastAskedAt)}</li>
-            ))}
-          </ul>
+      {flagged.length > 0 || similar.length > 0 ? (
+        <div className="space-y-4 rounded-lg border-2 border-rose-300 bg-rose-50 p-4 text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
+          <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" />Training suggested</p>
+
+          {flagged.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-sm">
+                These scenarios were asked about {data.threshold} or more times in the last {data.windowDays} days. The team may need training on them, or the scenario may need to be clearer.
+              </p>
+              <ul className="space-y-1 text-sm">
+                {flagged.map((s) => (
+                  <li key={s.scenarioId}><span className="font-medium">{s.title}</span>: asked {s.asks} times by {s.people} {s.people === 1 ? "person" : "people"}, last on {when(s.lastAskedAt)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {similar.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Questions that keep coming up</p>
+              <p className="text-sm">
+                The same words appear in questions from different people in the last {data.windowDays} days. A short training session, or a clearer answer in the scenarios, may help.
+              </p>
+              <ul className="space-y-2">
+                {similar.map((t) => (
+                  <li key={t.terms.join("|")} className="rounded-md border border-rose-200 bg-white/60 p-3 text-sm dark:border-rose-900 dark:bg-transparent">
+                    <p><span className="font-medium">“{t.terms.join(", ")}”</span>: {t.count} questions from {t.people} people, last on {when(t.lastAt)}</p>
+                    {t.scenarios.length > 0 && <p className="text-xs">In: {t.scenarios.join(", ")}</p>}
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">{t.examples.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       ) : (
         <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
-          No scenario has been asked about {data.threshold} or more times in the last {data.windowDays} days.
+          Nothing to flag. No scenario, and no topic in the questions, has come up {data.threshold} or more times in the last {data.windowDays} days.
         </p>
       )}
 

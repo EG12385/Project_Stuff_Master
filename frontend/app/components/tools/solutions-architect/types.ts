@@ -56,6 +56,15 @@ export interface RequestSummary {
   flagged: boolean;
 }
 
+export interface SimilarTopic {
+  terms: string[];
+  count: number;
+  people: number;
+  scenarios: string[];
+  examples: string[];
+  lastAt: string;
+}
+
 /** One month of counts for one scenario (scenarioId "__all__" = the month's totals). No names or questions. */
 export interface HistoryRow {
   month: string; // "2026-11"
@@ -70,6 +79,8 @@ export interface RequestsData {
   windowDays: number;
   threshold: number;
   retentionMonths: number;
+  /** questions that keep coming up (same words, different people) in the last 30 days */
+  similar: SimilarTopic[];
   history: HistoryRow[];
   entries: RequestEntry[];
   summary: RequestSummary[];

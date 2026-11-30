@@ -1,13 +1,14 @@
 import { useEffect, useMemo, type ComponentType } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowLeft, Eye, Pencil, Wrench } from "lucide-react";
+import { ArrowLeft, ClipboardList, Eye, Pencil, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProductWheelQuery } from "@/hooks/use-product-wheel";
 import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
-import { useScenariosQuery } from "@/hooks/use-solutions-architect";
+import { useRequestsQuery, useScenariosQuery } from "@/hooks/use-solutions-architect";
+import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
 import { SolutionsArchitect, type ProductLookup } from "@/components/tools/solutions-architect/solutions-architect";
 import { SolutionsEditor } from "@/components/tools/solutions-architect/solutions-editor";
 import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
@@ -89,8 +90,10 @@ function ProductWheelTool({ editing, onEdit, category, onCategory }: {
   );
 }
 
-function SolutionsArchitectTool({ editing, onEdit, scenarioId, onSelect }: {
-  editing: boolean; onEdit: (on: boolean) => void; scenarioId: string | null; onSelect: (id: string | null) => void;
+type ArchitectMode = "view" | "log" | "edit";
+
+function SolutionsArchitectTool({ mode, onMode, scenarioId, onSelect }: {
+  mode: ArchitectMode; onMode: (m: ArchitectMode) => void; scenarioId: string | null; onSelect: (id: string | null) => void;
 }) {
   const scenarios = useScenariosQuery();
   const wheel = useProductWheelQuery(); // product names + the need chips come from the Product Wheel
@@ -104,22 +107,34 @@ function SolutionsArchitectTool({ editing, onEdit, scenarioId, onSelect }: {
   const productOptions = useMemo(() => Object.entries(products).map(([value, p]) => ({ value, label: p.name })), [products]);
   const needOptions = useMemo(() => (wheel.data?.needs ?? []).map((n) => ({ value: n.label, label: n.label })), [wheel.data]);
 
+  // The questions log is for the people who look after the scenarios, admins and super admins only.
+  const requests = useRequestsQuery(canEdit);
+  const alerts = (requests.data?.summary.filter((s) => s.flagged).length ?? 0) + (requests.data?.similar?.length ?? 0);
+
   useEffect(() => {
-    if (scenarios.data && !canEdit && editing) onEdit(false);
-  }, [scenarios.data, canEdit, editing, onEdit]);
+    if (scenarios.data && !canEdit && mode !== "view") onMode("view");
+  }, [scenarios.data, canEdit, mode, onMode]);
 
   return (
     <div className="space-y-4">
       {canEdit && (
-        <div className="flex justify-end">
-          {editing
-            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View scenarios</Button>
-            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit scenarios</Button>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant={mode === "view" ? "default" : "outline"} className="gap-1.5" onClick={() => onMode("view")}><Eye className="size-4" />View scenarios</Button>
+          <Button variant={mode === "log" ? "default" : "outline"} className="gap-2" onClick={() => onMode("log")}>
+            <ClipboardList className="size-4" />Questions log
+            {alerts > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{alerts}</span>}
+          </Button>
+          <Button variant={mode === "edit" ? "default" : "outline"} className="gap-1.5" onClick={() => onMode("edit")}><Pencil className="size-4" />Edit scenarios</Button>
         </div>
       )}
       {(scenarios.isLoading || wheel.isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
       {(scenarios.isError || wheel.isError) && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
-      {scenarios.data && wheel.data && (editing && canEdit
+      {canEdit && mode === "log" && (
+        <div className="rounded-xl border bg-background p-4 md:p-6">
+          <RequestsLog data={requests.data} loading={requests.isLoading} failed={requests.isError} />
+        </div>
+      )}
+      {scenarios.data && wheel.data && mode !== "log" && (mode === "edit" && canEdit
         ? <SolutionsEditor key={scenarioId ?? "all"} initialOpenId={scenarioId} data={scenarios.data} productOptions={productOptions} needOptions={needOptions} />
         : <SolutionsArchitect data={scenarios.data} products={products} contact={wheel.data.contact} selectedId={scenarioId} onSelect={onSelect} />)}
     </div>
@@ -137,6 +152,10 @@ export default function Tools() {
   const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, ...keep, edit: "1" } : open ? { tool: open.id, ...keep } : {}, { replace: true });
   const selectScenario = (id: string | null) =>
     setParams({ tool: "solutions-architect", ...(id ? { scenario: id } : {}), ...(editing ? { edit: "1" } : {}) });
+  // Solutions Architect has three screens: the scenarios, the questions log and the editor.
+  const architectMode: ArchitectMode = editing ? "edit" : params.get("log") === "1" ? "log" : "view";
+  const setArchitectMode = (m: ArchitectMode) =>
+    setParams({ tool: "solutions-architect", ...(m === "edit" ? { edit: "1" } : m === "log" ? { log: "1" } : {}) }, { replace: true });
 
   // The dropdown depends on where you are: the landing page lists every tool ("All tools" lives
   // only there); inside a tool the page already has "All tools" at the top, so on the Solutions
@@ -187,7 +206,7 @@ export default function Tools() {
       {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
       ) : open?.id === "solutions-architect" ? (
-        <SolutionsArchitectTool editing={editing} onEdit={setEditing} scenarioId={scenarioId} onSelect={selectScenario} />
+        <SolutionsArchitectTool mode={architectMode} onMode={setArchitectMode} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           {TOOLS.map((t) => <ToolCard key={t.id} tool={t} />)}
