@@ -15,6 +15,8 @@ export interface Agent {
   knowledge: string[];
   limitation: string;
   useWhen: string;
+  /** has a sample conversation to try (the button becomes "Let's go, <name>!") */
+  demo?: boolean;
 }
 
 export const AGENTS: Agent[] = [
@@ -26,11 +28,12 @@ export const AGENTS: Agent[] = [
     useWhen: "A customer asks what something is, or you need a quick comparison.",
   },
   {
-    id: "archie", name: "Archie", role: "Solutions architect", color: "#A58CFF", dark: "#6B46F5", tiles: ["bp", "doc", "cloud", "phone"],
+    id: "archie", name: "Archie", role: "Solutions architect", color: "#3FCBE2", dark: "#08869E", tiles: ["bp", "doc", "cloud", "phone"],
     trained: "Turning a customer situation into suggested products, questions to ask and what to check.",
     knowledge: ["Solutions Architect scenarios", "Discovery questions", "Draft email and PDF"],
     limitation: "Does not confirm feasibility or pricing. A person reviews every recommendation before you quote.",
     useWhen: "You have a new customer scenario and need a good starting point.",
+    demo: true,
   },
   {
     id: "quinn", name: "Quinn", role: "Quote builder", color: "#47CD9B", dark: "#1A8463", tiles: ["calc", "doc", "chart", "phone"],
@@ -54,7 +57,7 @@ export const AGENTS: Agent[] = [
     useWhen: "You are preparing a reseller review meeting.",
   },
   {
-    id: "pulse", name: "Pulse", role: "Performance insights", color: "#3FCBE2", dark: "#08869E", tiles: ["chart", "db", "cloud", "users"],
+    id: "pulse", name: "Pulse", role: "Performance insights", color: "#A58CFF", dark: "#6B46F5", tiles: ["chart", "db", "cloud", "users"],
     trained: "Explaining in plain language how a division is performing and what changed.",
     knowledge: ["Aluxium data (read-only)", "Billing data (read-only)", "Division dashboards"],
     limitation: "Reads data and never changes it. Figures are only as fresh as the last data sync.",
