@@ -92,6 +92,12 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
         </p>
       </div>
 
+      {data.entries.some((e) => e.demo) && (
+        <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+          <span className="font-semibold">Demo entries are included</span> so you can see how the flags work. They are marked Demo and are never counted in the monthly archive.
+        </p>
+      )}
+
       {flagged.length > 0 || similar.length > 0 ? (
         <div className="space-y-4 rounded-lg border-2 border-rose-300 bg-rose-50 p-4 text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
           <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" />Training suggested</p>
@@ -163,6 +169,7 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
                     ? <span className="inline-flex items-center gap-1 text-xs font-medium"><MessageSquare className="size-3.5" />Question</span>
                     : <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Download className="size-3.5" />PDF downloaded</span>}
                   <span className="font-medium">{e.scenarioTitle}</span>
+                  {e.demo && <Badge variant="outline" className="border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200">Demo</Badge>}
                   <span className="text-muted-foreground">by {e.askedBy || "unknown"}</span>
                   <span className="ml-auto text-xs text-muted-foreground">{when(e.at)}</span>
                 </div>

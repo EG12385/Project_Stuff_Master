@@ -12,6 +12,9 @@ const solutionRequestSchema = new Schema(
     question: { type: String, default: "" },
     askedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     askedByName: { type: String, default: "" }, // snapshot of the name at the time
+    // Demo entries (scripts/demo-solution-log.mjs) show how flagging works. They appear in the log but are
+    // never counted in the permanent monthly archive.
+    demo: { type: Boolean, default: false },
   },
   { timestamps: { createdAt: true, updatedAt: false }, collection: "tools_solution_requests" }
 );

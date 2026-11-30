@@ -39,7 +39,7 @@ export async function runRetention({ now = new Date(), dryRun = false } = {}) {
 
   // 1) summaries for closed months that do not have one yet (never overwrite an existing one)
   const done = new Set((await SolutionRequestArchive.find({ scenarioSlug: ALL }, "month").lean()).map((r) => r.month));
-  const closed = await SolutionRequest.find({ createdAt: { $lt: startOfThisMonth } }, "scenarioSlug scenarioTitle type askedBy createdAt").lean();
+  const closed = await SolutionRequest.find({ createdAt: { $lt: startOfThisMonth }, demo: { $ne: true } }, "scenarioSlug scenarioTitle type askedBy createdAt").lean();
   const fresh = [...summarise(closed)].filter(([m]) => !done.has(m));
   if (!dryRun) {
     for (const [m, bucket] of fresh) await SolutionRequestArchive.insertMany(toRows(m, bucket), { ordered: false }).catch(() => {});

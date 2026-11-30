@@ -44,6 +44,8 @@ export interface RequestEntry {
   question: string;
   askedBy: string;
   at: string;
+  /** a demonstration entry, not a real question */
+  demo?: boolean;
 }
 
 export interface RequestSummary {

@@ -168,7 +168,7 @@ const getRequests = async (req, res) => {
       history,
       entries: entries.map((e) => ({
         id: e._id, scenarioId: e.scenarioSlug, scenarioTitle: e.scenarioTitle, type: e.type,
-        question: e.question, askedBy: e.askedByName, at: e.createdAt,
+        question: e.question, askedBy: e.askedByName, at: e.createdAt, demo: !!e.demo,
       })),
       summary: grouped.map((g) => ({
         scenarioId: g._id, title: g.title, asks: g.asks, people: g.people.length,
