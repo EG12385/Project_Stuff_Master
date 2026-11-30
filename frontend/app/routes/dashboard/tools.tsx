@@ -14,7 +14,7 @@ import { SolutionsEditor } from "@/components/tools/solutions-architect/solution
 import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
 // Every tool the portal offers. Add a tool here as it is built: set `ready: true`
-// and give it a page below. Tools that are not ready show "Soon..." instead of "Open".
+// and give it a page below. Tools that are not ready show "Planning in Progress!" instead of "Open".
 interface ToolInfo {
   id: string;
   name: string;
@@ -53,7 +53,7 @@ function ToolCard({ tool }: { tool: ToolInfo }) {
             <Link to={`/tools?tool=${tool.id}`}>Open</Link>
           </Button>
         ) : (
-          <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Soon...</Button>
+          <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Planning in Progress!</Button>
         )}
       </div>
     </Card>
@@ -169,7 +169,7 @@ export default function Tools() {
   const category = categories.some((c) => c.id === categoryParam) ? categoryParam : null;
   const selectCategory = (id: string | null) =>
     setParams({ tool: "product-wheel", ...(id ? { category: id } : {}), ...(editing ? { edit: "1" } : {}) }, { replace: true });
-  const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : " (soon)"}`, disabled: !t.ready }));
+  const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : " (planning)"}`, disabled: !t.ready }));
   const dropdown = !open
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
     : isArchitect
