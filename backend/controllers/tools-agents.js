@@ -1,6 +1,7 @@
 import AgentFeedback from "../models/tools-agent-feedback.js";
 import AgentFeedbackArchive from "../models/tools-agent-feedback-archive.js";
 import AgentChange from "../models/tools-agent-change.js";
+import AgentExport from "../models/tools-agent-export.js";
 import { summariseFeedback } from "../jobs/solution-request-retention.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -13,6 +14,16 @@ const MANAGE_KEY = "agents:manage";
 const LOW_AVERAGE = 3.5;
 const MIN_RATINGS = 3;
 const WINDOW_DAYS = 90;
+
+// Monthly numbers: the permanent archive plus months that still have raw ratings and no archive row yet
+// (the current month). Numbers only: no names, no comments.
+const round1 = (n) => Math.round(n * 10) / 10;
+const buildHistory = (archive, raw) => {
+  const archivedMonths = new Set(archive.map((r) => r.month));
+  return [...archive, ...summariseFeedback(raw).filter((r) => !archivedMonths.has(r.month))]
+    .map((r) => ({ month: r.month, agentId: r.agentId, path: r.path, count: r.count, avg: round1(r.sum / r.count), dist: r.dist }))
+    .sort((a, b) => a.month.localeCompare(b.month));
+};
 
 const postFeedback = async (req, res) => {
   try {
@@ -34,7 +45,7 @@ const getFeedback = async (req, res) => {
       return res.status(403).json({ message: "You do not have permission to see the agent ratings" });
     }
     const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
-    const [entries, byPath, byAgent, archive, raw] = await Promise.all([
+    const [entries, byPath, byAgent, archive, raw, exports] = await Promise.all([
       AgentFeedback.find().sort({ createdAt: -1 }).limit(200).lean(),
       AgentFeedback.aggregate([
         { $match: { createdAt: { $gte: since } } },
@@ -48,16 +59,13 @@ const getFeedback = async (req, res) => {
       ]),
       AgentFeedbackArchive.find().lean(),
       AgentFeedback.find({}, "agentId path rating createdAt").lean(),
+      AgentExport.find().sort({ createdAt: -1 }).limit(8).lean(),
     ]);
-    const round = (n) => Math.round(n * 10) / 10;
-    // Progress over time: the permanent monthly archive plus months that still have raw ratings and no archive row
-    // yet (the current month). Numbers only: no names, no comments.
-    const archivedMonths = new Set(archive.map((r) => r.month));
-    const history = [...archive, ...summariseFeedback(raw).filter((r) => !archivedMonths.has(r.month))]
-      .map((r) => ({ month: r.month, agentId: r.agentId, path: r.path, count: r.count, avg: round(r.sum / r.count), dist: r.dist }))
-      .sort((a, b) => a.month.localeCompare(b.month));
+    const round = round1;
+    const history = buildHistory(archive, raw);
     res.status(200).json({
       windowDays: WINDOW_DAYS, lowAverage: LOW_AVERAGE, minRatings: MIN_RATINGS, history,
+      exports: exports.map((x) => ({ id: x._id, type: x.type, by: x.userName, at: x.createdAt })),
       byAgent: byAgent.map((a) => ({ agentId: a._id, avg: round(a.avg), count: a.count })),
       byPath: byPath.map((p) => ({
         agentId: p._id.agentId, path: p._id.path, avg: round(p.avg), count: p.count, lastAt: p.last,
@@ -138,4 +146,44 @@ const deleteChange = async (req, res) => {
   }
 };
 
-export { postFeedback, getFeedback, getChanges, addChange, deleteChange };
+// ---- CSV downloads -------------------------------------------------------------------------------
+// Same permission as the feedback. The ratings file holds names and comments, so every download is recorded
+// (who and when) and shown in the panel.
+const csvCell = (v) => {
+  let s = v == null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop a spreadsheet treating text as a formula
+  return `"${s.replace(/"/g, '""')}"`;
+};
+const toCsv = (header, rows) => "﻿" + [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n"; // BOM: Excel reads accents correctly
+const iso = (d) => new Date(d).toISOString().replace("T", " ").slice(0, 16);
+const avgText = (a) => (a.count ? a.avg : "");
+
+const exportCsv = async (req, res) => {
+  try {
+    if (!hasSpecial(req.user, MANAGE_KEY)) return res.status(403).json({ message: "You do not have permission to download the agent feedback" });
+    const type = req.query.type;
+    let csv;
+    if (type === "ratings") {
+      const rows = await AgentFeedback.find().sort({ createdAt: -1 }).lean();
+      csv = toCsv(["Date (UTC)", "Agent", "Conversation", "Rating", "Comment", "Rated by", "Source"],
+        rows.map((r) => [iso(r.createdAt), r.agentId, r.path, r.rating, r.comment, r.userName, r.source]));
+    } else if (type === "summary") {
+      const [archive, raw] = await Promise.all([AgentFeedbackArchive.find().lean(), AgentFeedback.find({}, "agentId path rating createdAt").lean()]);
+      csv = toCsv(["Month", "Agent", "Conversation", "Ratings", "Average", "1 star", "2 stars", "3 stars", "4 stars", "5 stars"],
+        buildHistory(archive, raw).map((h) => [h.month, h.agentId, h.path, h.count, h.avg, ...h.dist]));
+    } else {
+      const [changes, ratings] = await Promise.all([AgentChange.find().sort({ changedAt: -1 }).lean(), AgentFeedback.find({}, "agentId path rating createdAt").lean()]);
+      csv = toCsv(["Date of change", "Agent", "Conversation", "Type", "What was changed", "Details", "Recorded by", "Average before (30 days)", "Ratings before", "Average after (30 days)", "Ratings after"],
+        changes.map((c) => { const a = toApiChange(c, ratings); return [iso(c.changedAt).slice(0, 10), c.agentId, c.path, c.kind, c.title, c.details, c.createdByName, avgText(a.compare.before), a.compare.before.count, avgText(a.compare.after), a.compare.after.count]; }));
+    }
+    await AgentExport.create({ type, user: req.user._id, userName: req.user.name || "" });
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="agents-${type}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.status(200).send(csv);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv };

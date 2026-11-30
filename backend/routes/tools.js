@@ -8,7 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { postFeedback, getFeedback, getChanges, addChange, deleteChange } from "../controllers/tools-agents.js";
+import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv } from "../controllers/tools-agents.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -140,6 +140,7 @@ router.post(
 );
 router.get("/agents/feedback", ...staff, getFeedback);
 
+router.get("/agents/export", ...staff, validateRequest({ query: z.object({ type: z.enum(["ratings", "summary", "changes"]) }) }), exportCsv);
 router.get("/agents/changes", ...staff, getChanges);
 router.post(
   "/agents/changes",

@@ -10,6 +10,8 @@ export interface AgentFeedbackData {
   minRatings: number;
   /** monthly numbers kept for good (no names, no comments), so improvement can be measured */
   history: { month: string; agentId: string; path: string; count: number; avg: number; dist: number[] }[];
+  /** the latest CSV downloads: who, which file, when */
+  exports: { id: string; type: "ratings" | "summary" | "changes"; by: string; at: string }[];
   byAgent: { agentId: string; avg: number; count: number }[];
   byPath: { agentId: string; path: string; avg: number; count: number; lastAt: string; flagged: boolean }[];
   entries: AgentFeedbackEntry[];
@@ -29,6 +31,23 @@ export const useSendAgentFeedback = () => {
   return useMutation({
     mutationFn: (body: { agentId: string; path: string; rating: number; comment?: string }) => postData(URL_, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+};
+
+/* ---- CSV downloads (ratings and comments, monthly numbers, change log). Checked on the server; each one is recorded. ---- */
+export type CsvType = "ratings" | "summary" | "changes";
+export const useDownloadAgentCsv = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (type: CsvType) => {
+      const csv = await fetchData<string>(`/tools/agents/export?type=${type}`);
+      const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `AI agents - ${type === "ratings" ? "ratings and comments" : type === "summary" ? "monthly summary" : "change log"} - ${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }), // refreshes the download list
   });
 };
 

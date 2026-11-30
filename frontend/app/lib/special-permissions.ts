@@ -37,7 +37,7 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
   {
     id: "agents",
     title: "Tools: Globe Intelligent Agents",
-    hint: "Who can see the ratings and comments people leave for the agents.",
-    options: [{ key: "agents:manage", label: "View agent ratings" }],
+    hint: "For the people who create and look after the agents: they see the ratings and comments, keep the change log and can download the data. Admins and Super Admins always can.",
+    options: [{ key: "agents:manage", label: "AI Agent creator" }],
   },
 ];

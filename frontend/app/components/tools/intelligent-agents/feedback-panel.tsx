@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowRight, Info, Plus, Star, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Download, Info, Plus, Star, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAddAgentChange, useAgentChangesQuery, useDeleteAgentChange, type AgentChange, type AgentFeedbackData, type ChangeKind } from "@/hooks/use-agents";
+import { useAddAgentChange, useAgentChangesQuery, useDeleteAgentChange, useDownloadAgentCsv, type AgentChange, type AgentFeedbackData, type ChangeKind, type CsvType } from "@/hooks/use-agents";
 import { AGENTS } from "./agents";
 
 const PATHS: Record<string, string> = {
@@ -197,6 +198,45 @@ function ChangeLog({ changes }: { changes: AgentChange[] }) {
   );
 }
 
+const CSV_LABEL: Record<CsvType, string> = { ratings: "Ratings and comments", summary: "Monthly summary", changes: "Change log" };
+
+/* Download the data as CSV files (open in Excel). Only AI Agent creators, admins and super admins reach this; the
+   server checks it too. Every download is recorded below. */
+function Downloads({ data }: { data: AgentFeedbackData }) {
+  const dl = useDownloadAgentCsv();
+  const run = (t: CsvType) => dl.mutate(t, { onError: () => toast.error("Could not download the file. Please try again.") });
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1 space-y-1 text-xs text-muted-foreground">
+        <p>Downloads are for AI Agent creators only. The ratings file contains names and comments, so every download is recorded:</p>
+        {data.exports.length === 0 ? <p>No downloads yet.</p> : (
+          <ul className="space-y-0.5">
+            {data.exports.slice(0, 5).map((x) => <li key={x.id}>{CSV_LABEL[x.type]} by {x.by || "unknown"}, {when(x.at)}</li>)}
+          </ul>
+        )}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="gap-1.5" disabled={dl.isPending}><Download className="size-4" />{dl.isPending ? "Preparing…" : "Download CSV"}</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Opens in Excel</DropdownMenuLabel>
+          <DropdownMenuItem onClick={() => run("ratings")} className="flex-col items-start gap-0.5">
+            <span>Ratings and comments</span><span className="text-xs text-muted-foreground">Names and comments, last 12 months</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => run("summary")} className="flex-col items-start gap-0.5">
+            <span>Monthly summary</span><span className="text-xs text-muted-foreground">Numbers only, kept for good</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => run("changes")} className="flex-col items-start gap-0.5">
+            <span>Change log</span><span className="text-xs text-muted-foreground">With ratings before and after each change</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
   const changesQuery = useAgentChangesQuery(true);
   const changes = changesQuery.data?.changes ?? [];
@@ -210,6 +250,8 @@ export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
           in the last {data.windowDays} days is flagged. Each rating and comment is deleted 12 months after it is left; the monthly numbers below are kept.
         </p>
       </div>
+
+      <Downloads data={data} />
 
       {flagged.length > 0 ? (
         <div className="space-y-2 rounded-lg border-2 border-rose-300 bg-rose-50 p-4 text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200">

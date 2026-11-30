@@ -2,6 +2,7 @@ import SolutionRequest from "../models/tools-solution-request.js";
 import SolutionRequestArchive from "../models/tools-solution-request-archive.js";
 import AgentFeedback from "../models/tools-agent-feedback.js";
 import AgentFeedbackArchive from "../models/tools-agent-feedback-archive.js";
+import AgentExport from "../models/tools-agent-export.js";
 
 // Groups ratings into month -> agent -> path with a count, a sum and the 1..5 spread (numbers only).
 export function summariseFeedback(entries) {
@@ -71,6 +72,7 @@ export async function runRetention({ now = new Date(), dryRun = false } = {}) {
   if (!dryRun && expired) await SolutionRequest.deleteMany({ createdAt: { $lt: cutoff } });
   // Agent ratings (names and comments) are deleted after the same period.
   if (!dryRun) await AgentFeedback.deleteMany({ createdAt: { $lt: cutoff } });
+  if (!dryRun) await AgentExport.deleteMany({ createdAt: { $lt: cutoff } }); // the download audit trail too
 
   return { archivedMonths: fresh.map(([m]) => m).sort(), deleted: dryRun ? 0 : expired, wouldDelete: expired, cutoff, dryRun };
 }
