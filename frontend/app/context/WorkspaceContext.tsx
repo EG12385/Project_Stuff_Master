@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useGetWorkspacesQuery } from "@/hooks/use-workspace";
+import { useAuth } from "@/provider/auth-context";
 import type { Workspace } from "@/types";
 
 interface WorkspaceContextType {
@@ -15,7 +16,14 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 
 export const WorkspaceProvider = ({ children }: { children: React.ReactNode }) => {
   const { workspaceId } = useParams();
-  const { data: workspaces = [], isLoading } = useGetWorkspacesQuery();
+  const { isAuthenticated } = useAuth();
+  // WorkspaceProvider is mounted at the app root (wraps auth routes too), so
+  // this must stay disabled until login — otherwise it fires immediately on
+  // first page load with no token, caches a 401, and (since this provider
+  // never remounts during the SPA session) never retries until a hard reload.
+  const { data: workspaces = [], isLoading } = useGetWorkspacesQuery({
+    enabled: isAuthenticated,
+  });
 
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | undefined>();
 

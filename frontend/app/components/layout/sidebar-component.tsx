@@ -1,64 +1,113 @@
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/provider/auth-context";
+import { UseProjectQuery } from "@/hooks/use-project";
 import type { Workspace } from "@/types";
 import {
-  CheckCircle2,
+  ArrowLeft,
+  BarChart3,
+  Building2,
   ChevronsLeft,
   ChevronsRight,
+  Compass,
+  FolderKanban,
+  GanttChartSquare,
+  Globe,
+  Grid2x2,
+  Handshake,
+  History,
+  Landmark,
   LayoutDashboard,
+  LayoutGrid,
+  Library,
   ListCheck,
   LogOut,
-  Settings,
+  MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
+  Target,
+  UserPlus,
   Users,
+  UsersRound,
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 import { SidebarNav } from "./sidebar-nav";
-//import { SidebarNav } from "./sidebar-nav";
+
+// Top-tier modules — confirmed order, 13 Jul 2026. Sections with no build
+// yet still get a real route; they render an "Under Construction" page.
+// `module` items require an explicit access grant (or admin tier); `adminOnly`
+// items are admin-tier only. Everything else is visible to any signed-in staff.
+const topNavItems = [
+  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Onboarding", href: "/onboarding", icon: UserPlus },
+  { title: "Projects", href: "/workspaces", icon: FolderKanban },
+  { title: "Strategy", href: "/strategy", icon: Compass },
+  { title: "Vetting", href: "/vetting", icon: ShieldCheck },
+  { title: "EXCO", href: "/exco", icon: Landmark, module: "exco" },
+  { title: "KPIs", href: "/kpi", icon: BarChart3, anyModule: ["reporting", "global"] },
+  { title: "Divisions", href: "/divisions", icon: Building2 },
+  { title: "Resources", href: "/resources", icon: Library },
+  { title: "Services", href: "/services", icon: Handshake },
+  { title: "Tools", href: "/tools", icon: Wrench, staffOnly: true },
+  { title: "Global", href: "/global", icon: Globe, module: "global" },
+  { title: "Members", href: "/members", icon: Users, adminOnly: true },
+] as { title: string; href: string; icon: any; module?: string; anyModule?: string[]; adminOnly?: boolean; staffOnly?: boolean }[];
 
 export const SidebarComponent = ({
   currentWorkspace,
 }: {
   currentWorkspace: Workspace | null;
 }) => {
-  const { user, logout } = useAuth();
+  const { logout, user, isAdmin } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const navItems = [
-    {
-      title: "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "Workspaces",
-      href: "/workspaces",
-      icon: Users,
-    },
-    {
-      title: "My Tasks",
-      href: "/my-tasks",
-      icon: ListCheck,
-    },
-    {
-      title: "Members",
-      href: `/members`,
-      icon: Users,
-    },
-    {
-      title: "Achieved",
-      href: `/achieved`,
-      icon: CheckCircle2,
-    },
-    {
-      title: "Settings",
-      href: "/settings",
-      icon: Settings,
-    },
-  ];
+  // A section is visible when it's ungated, the user is admin-tier, or the user
+  // holds its explicit module grant.
+  const mods = (user as any)?.modules ?? {};
+  const visibleTopNav = topNavItems.filter((it) => {
+    if (it.adminOnly) return isAdmin;
+    if (it.staffOnly) return (user as any)?.role !== "client";
+    if (it.module) return isAdmin || !!mods[it.module];
+    if (it.anyModule) return isAdmin || it.anyModule.some((m) => !!mods[m]);
+    return true;
+  });
+  const { workspaceId, projectId } = useParams<{
+    workspaceId: string;
+    projectId: string;
+  }>();
+
+  // While a project is open, the top-tier module list is replaced by its
+  // section menu — matches v1: "Current Workspace" second tier + Back link.
+  const insideProject = Boolean(projectId);
+
+  // Project name for the sidebar label (shares the page's cached query).
+  const { data: projectData } = UseProjectQuery(projectId ?? "");
+  const projectTitle = projectData?.project?.title;
+
+  // Every project section link points at the Overview page, anchored to that
+  // section's high-level card (#hash). Users drill into the full section via
+  // the card's "View" button — the sidebar itself never jumps straight to a
+  // detail page.
+  const overview = `/workspaces/${workspaceId}/projects/${projectId}`;
+  const projectNavItems = insideProject
+    ? [
+        { title: "Overview", href: overview, icon: LayoutGrid },
+        { title: "Phase Progress", href: `${overview}#phase`, icon: GanttChartSquare },
+        { title: "Tasks", href: `${overview}#phase`, icon: ListCheck },
+        { title: "Risk Register", href: `${overview}#risk`, icon: ShieldAlert },
+        { title: "Stakeholders", href: `${overview}#stakeholders`, icon: UsersRound },
+        { title: "Resources", href: `${overview}#resources`, icon: Library },
+        { title: "Gantt", href: `${overview}#gantt`, icon: GanttChartSquare },
+        { title: "Milestones", href: `${overview}#milestones`, icon: Target },
+        { title: "SWOT", href: `${overview}#swot`, icon: Grid2x2 },
+        { title: "Teams Chat", href: `${overview}#chat`, icon: MessageSquare },
+        { title: "Team", href: `${overview}#team`, icon: Users },
+        { title: "Activity Log", href: `${overview}#activity`, icon: History },
+      ]
+    : [];
 
   return (
     <div
@@ -96,12 +145,41 @@ export const SidebarComponent = ({
       </div>
 
       <ScrollArea className="flex-1 px-3 py-2">
-        <SidebarNav
-          items={navItems}
-          isCollapsed={isCollapsed}
-          className={cn(isCollapsed && "items-center space-y-2")}
-          currentWorkspace={currentWorkspace}
-        />
+        {insideProject ? (
+          <div className="flex flex-col gap-2">
+            <Link
+              to={`/workspaces/${workspaceId}`}
+              className={cn(
+                "flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground rounded-md px-2 py-1.5 mb-1",
+                isCollapsed && "justify-center px-0"
+              )}
+            >
+              <ArrowLeft className="size-4 shrink-0" />
+              {!isCollapsed && "Back to Projects"}
+            </Link>
+
+            {!isCollapsed && (
+              <p className="px-2 text-sm font-bold text-foreground truncate">
+                {projectTitle ?? "Current Project"}
+              </p>
+            )}
+
+            <SidebarNav
+              items={projectNavItems}
+              isCollapsed={isCollapsed}
+              className={cn(isCollapsed && "items-center space-y-2")}
+              currentWorkspace={currentWorkspace}
+              appendWorkspaceParam={false}
+            />
+          </div>
+        ) : (
+          <SidebarNav
+            items={visibleTopNav}
+            isCollapsed={isCollapsed}
+            className={cn(isCollapsed && "items-center space-y-2")}
+            currentWorkspace={currentWorkspace}
+          />
+        )}
       </ScrollArea>
 
       <div>

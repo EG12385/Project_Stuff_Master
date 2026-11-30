@@ -12,6 +12,7 @@ import {
 import {
   loginUser,
   registerUser,
+  acceptInvite,
   resetPasswordRequest,
   verifyEmail,
   verifyResetPasswordTokenAndResetPassword,
@@ -33,6 +34,17 @@ router.post(
   }),
   loginUser,
 
+);
+
+router.post(
+  "/accept-invite",
+  validateRequest({
+    body: z.object({
+      token: z.string().min(1),
+      password: z.string().min(6),
+    }),
+  }),
+  acceptInvite
 );
 
 router.post(

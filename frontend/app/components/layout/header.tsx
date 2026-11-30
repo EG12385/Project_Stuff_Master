@@ -1,7 +1,6 @@
 import { useAuth } from "@/provider/auth-context";
-import { useWorkspaceContext } from "@/context/WorkspaceContext";
 import { Button } from "../ui/button";
-import { Bell, PlusCircle } from "lucide-react";
+import { Bell, CircleHelp, Megaphone } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,105 +8,124 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuItem,
-  DropdownMenuGroup,
 } from "../ui/dropdown-menu";
 import { Avatar, AvatarImage, AvatarFallback } from "../ui/avatar";
-import { Link, useNavigate, useLocation } from "react-router";
-import { WorkspaceAvatar } from "../workspace/workspace-avatar";
-import type { Workspace } from "@/types";
+import { Link, useLocation } from "react-router";
+import { useLayoutEffect, useRef, useState } from "react";
 
-interface HeaderProps {
-  selectedWorkspace: Workspace | null;
-  onWorkspaceSelected: (workspace: Workspace) => void;
-  onCreateWorkspace: () => void;
-}
+const SLIM_BLUE = "#005AFC";
 
-export const Header = ({
-  selectedWorkspace,
-  onWorkspaceSelected,
-  onCreateWorkspace,
-}: HeaderProps) => {
-  const navigate = useNavigate();
+// SLiM = Strategic, Leadership, improved, Measures — v1's tagline. Each
+// initial (S, L, i, M) is enlarged and colored to echo the "SLiM" branding
+// in the title above; the "i" is lowercase but sized to blend with the caps.
+const SLiMTagline = () => {
+  const initialClass = "font-bold";
+  const initialStyle = { color: SLIM_BLUE, fontSize: "1.08em" };
+  return (
+    <>
+      <span className={initialClass} style={initialStyle}>S</span>trategic{" · "}
+      <span className={initialClass} style={initialStyle}>L</span>eadership{" · "}
+      <span className={initialClass} style={initialStyle}>i</span>mproved{" · "}
+      <span className={initialClass} style={initialStyle}>M</span>easures
+    </>
+  );
+};
+
+// Contextual section title shown in the top header — mirrors v1's per-section
+// naming. Matched by path prefix; first match wins. Every title leads with
+// "SLiM" and shares the same title/subheader typographic style.
+const SECTION_TITLES: { prefix: string; title: string; subheader?: React.ReactNode }[] = [
+  { prefix: "/workspaces", title: "SLiM Project Suite", subheader: <SLiMTagline /> },
+  { prefix: "/dashboard", title: "SLiM Office Portal", subheader: <SLiMTagline /> },
+  { prefix: "/onboarding", title: "SLiM Onboarding Tracker", subheader: <SLiMTagline /> },
+  { prefix: "/strategy", title: "SLiM Strategic Planning", subheader: <SLiMTagline /> },
+  { prefix: "/vetting", title: "SLiM Client Vetting", subheader: <SLiMTagline /> },
+  { prefix: "/exco", title: "SLiM EXCO Management", subheader: <SLiMTagline /> },
+  { prefix: "/divisions", title: "SLiM Internal Divisions", subheader: <SLiMTagline /> },
+  { prefix: "/resources", title: "SLiM Internal Resources", subheader: <SLiMTagline /> },
+  { prefix: "/services", title: "SLiM Products & Services", subheader: <SLiMTagline /> },
+  { prefix: "/tools", title: "SLiM Helpful Tools", subheader: <SLiMTagline /> },
+  { prefix: "/global", title: "SLiM Global Platform", subheader: <SLiMTagline /> },
+  { prefix: "/members", title: "SLiM Portal Members", subheader: <SLiMTagline /> },
+];
+
+export const Header = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
-  const { workspaces, isLoadingWorkspaces } = useWorkspaceContext();
 
-  const handleWorkspaceSelect = (workspaceId: string) => {
-    const workspace = workspaces.find((w) => w._id === workspaceId);
-    if (!workspace) return;
+  const section = SECTION_TITLES.find((s) =>
+    location.pathname.startsWith(s.prefix)
+  );
 
-    onWorkspaceSelected(workspace);
+  // Align the subheader to start under the "M" of "SLiM" — measure the width
+  // of the leading "SLi" (first word minus its last char) in the title font.
+  const leadRef = useRef<HTMLSpanElement>(null);
+  const [subheaderOffset, setSubheaderOffset] = useState(0);
+  const leadText = section ? section.title.split(" ")[0].slice(0, -1) : "";
 
-    if (location.pathname.includes("/workspace")) {
-      navigate(`/workspaces/${workspace._id}`);
-    } else {
-      navigate(`${location.pathname}?workspaceId=${workspace._id}`);
-    }
-  };
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (leadRef.current) {
+        setSubheaderOffset(leadRef.current.getBoundingClientRect().width);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [leadText]);
 
   return (
-    <div className="bg-background sticky top-0 z-40 border-b">
-      <div className="flex h-14 items-center justify-between px-4 sm:px-6 lg:px-8 py-4">
-        {/* Workspace Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              {selectedWorkspace ? (
-                <>
-                  {selectedWorkspace.color && (
-                    <WorkspaceAvatar
-                      color={selectedWorkspace.color}
-                      name={selectedWorkspace.name}
-                    />
-                  )}
-                  <span className="font-medium ml-2">{selectedWorkspace.name}</span>
-                </>
-              ) : (
-                <span className="font-medium">Select Workspace</span>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
+    <div className="bg-background sticky top-0 z-40 border-b w-full">
+      <div className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-center min-w-0">
+          {section && (
+            <h1
+              className="text-2xl font-bold leading-tight w-fit"
+              style={{ color: SLIM_BLUE }}
+            >
+              {section.title}
+            </h1>
+          )}
+          {/* hidden measurer: MUST match the title's font metrics (text-2xl) so
+              the subheader offset lands under the "M" of SLiM */}
+          <span
+            ref={leadRef}
+            aria-hidden="true"
+            className="text-2xl font-bold absolute invisible pointer-events-none whitespace-pre"
+          >
+            {leadText}
+          </span>
+          {section?.subheader && (
+            <p
+              className="text-sm text-muted-foreground leading-tight"
+              style={{ marginLeft: subheaderOffset }}
+            >
+              {section.subheader}
+            </p>
+          )}
+        </div>
 
-          <DropdownMenuContent>
-            <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              {isLoadingWorkspaces ? (
-                <DropdownMenuItem disabled>Loading...</DropdownMenuItem>
-              ) : workspaces.length > 0 ? (
-                workspaces.map((ws) => (
-                  <DropdownMenuItem
-                    key={ws._id}
-                    onClick={() => handleWorkspaceSelect(ws._id)}
-                  >
-                    {ws.color && <WorkspaceAvatar color={ws.color} name={ws.name} />}
-                    <span className="ml-2">{ws.name}</span>
-                  </DropdownMenuItem>
-                ))
-              ) : (
-                <DropdownMenuItem disabled>No workspaces found</DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={onCreateWorkspace}>
-                <PlusCircle className="w-4 h-4 mr-2" />
-                Create Workspace
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* Right-side user actions */}
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon">
+        {/* Right-side actions */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          {/* Bell — personal reminders / calendar events / chats (future) */}
+          <Button variant="ghost" size="icon" title="Notifications">
             <Bell />
+          </Button>
+
+          {/* Notices — important announcements posted by super admins (future) */}
+          <Button variant="ghost" size="icon" title="Notices">
+            <Megaphone />
+          </Button>
+
+          {/* Help — page/section-specific FAQ (future) */}
+          <Button variant="ghost" size="icon" title="Help">
+            <CircleHelp />
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="rounded-full border p-1 w-8 h-8">
-                <Avatar className="w-8 h-8">
+              <button className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-1">
+                <Avatar className="size-9 border">
                   <AvatarImage src={user?.profilePicture} alt={user?.name} />
                   <AvatarFallback className="bg-primary text-primary-foreground">
                     {user?.name?.charAt(0).toUpperCase()}

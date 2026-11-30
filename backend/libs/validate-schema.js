@@ -9,6 +9,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().optional(),
 });
 
 const verifyEmailSchema = z.object({
@@ -40,34 +41,63 @@ const workspaceSchema = z.object({
   color: z.string().min(1, "Color is required"),
 });
 
+const PROJECT_STATUSES = [
+  "New",
+  "Planning",
+  "Execution",
+  "High Risk",
+  "Stabilization",
+  "Signed-Off",
+];
+
+const PROJECT_CLASSIFICATIONS = [
+  "Internal",
+  "Enterprise",
+  "Special",
+  "Client Project",
+];
+
+// Create — status defaults to "New" in the controller; progress is derived.
+// projectManager / teamLead / memberIds carry User ids from the dropdowns.
 const projectSchema = z.object({
   title: z.string().min(3, "Title is required"),
-  description: z.string().optional(),
-  status: z.enum([
-    "Planning",
-    "In Progress",
-    "On Hold",
-    "Completed",
-    "Cancelled",
-  ]),
-  startDate: z.string(),
+  classification: z.enum(PROJECT_CLASSIFICATIONS).optional(),
+  sponsor: z.string().optional(),
+  projectManager: z.string().optional(),
+  teamLead: z.string().optional(),
+  memberIds: z.array(z.string()).optional(),
+  startDate: z.string().optional(),
   dueDate: z.string().optional(),
-  tags: z.string().optional(),
-  members: z
-    .array(
-      z.object({
-        user: z.string(),
-        role: z.enum(["manager", "contributor", "viewer"]),
-      })
-    )
-    .optional(),
+});
+
+// Update — every field optional; only provided fields are applied.
+const projectUpdateSchema = z.object({
+  title: z.string().min(3, "Title is required").optional(),
+  classification: z.enum(PROJECT_CLASSIFICATIONS).optional(),
+  sponsor: z.string().optional(),
+  projectManager: z.string().optional(),
+  teamLead: z.string().optional(),
+  memberIds: z.array(z.string()).optional(),
+  status: z.enum(PROJECT_STATUSES).optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
 });
 
 const taskSchema = z.object({
   title: z.string().min(1, "Task title is required"),
   description: z.string().optional(),
-  status: z.enum(["To Do", "In Progress", "Done"]),
+  status: z.enum(["New", "In Progress", "Under Review", "Complete", "Cancelled"]),
   priority: z.enum(["Low", "Medium", "High"]),
+  phase: z
+    .enum([
+      "Phase 1: Initiation",
+      "Phase 2: Planning",
+      "Phase 3: Execution",
+      "Phase 4: Monitoring & Onboarding",
+      "Phase 5: Project Closure",
+    ])
+    .optional(),
+  startDate: z.string().optional(),
   dueDate: z.string().min(1, "Due date is required"),
   assignees: z.array(z.string()).min(1, "At least one assignee is required"),
 });
@@ -80,6 +110,7 @@ export {
   emailSchema,
   workspaceSchema,
   projectSchema,
+  projectUpdateSchema,
   taskSchema,
   inviteMemberSchema,
   tokenSchema,

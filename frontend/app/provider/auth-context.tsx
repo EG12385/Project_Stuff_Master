@@ -8,6 +8,9 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  role: User["role"] | undefined;
+  isAdmin: boolean;
+  isSuperAdmin: boolean;
   login: (data: any) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -77,10 +80,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     queryClient.clear();
   };
 
+  // Derived role values. Users stored before roles existed have no role
+  // field — treat them as "user" for backward compatibility.
+  const role = user ? user.role ?? "user" : undefined;
+  const isSuperAdmin = role === "superadmin";
+  // "admin tier" = admin OR superadmin (superadmin can do anything admin can)
+  const isAdmin = role === "admin" || isSuperAdmin;
+
   const values = {
     user,
     isAuthenticated,
     isLoading,
+    role,
+    isAdmin,
+    isSuperAdmin,
     login,
     logout,
   };

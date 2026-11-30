@@ -1,5 +1,6 @@
 import { postData } from "@/lib/fetch-util";
 import type { SignupFormData } from "@/routes/auth/sign-up";
+import type { User } from "@/types";
 import { useMutation } from "@tanstack/react-query";
 
 export const useSignUpMutation = () => {
@@ -17,8 +18,8 @@ export const useVerifyEmailMutation = () => {
 
 export const useLoginMutation = () => {
   return useMutation({
-    mutationFn: (data: { email: string; password: string }) =>
-      postData("/auth/login", data),
+    mutationFn: (data: { email: string; password: string; rememberMe?: boolean }) =>
+      postData<{ token: string; user: User }>("/auth/login", data),
   });
 };
 

@@ -8,6 +8,12 @@ export interface User {
   isEmailVerified: boolean;
   updatedAt: string;
   profilePicture?: string;
+  role: "superadmin" | "admin" | "user" | "client";
+  status?: "invited" | "active" | "disabled";
+  regions?: string[];
+  departments?: string[];
+  title?: string;
+  modules?: Record<string, boolean>;
 }
 
 export interface Workspace {
@@ -29,19 +35,22 @@ export interface Workspace {
 }
 
 
-// Project and Task Enums
+// Project and Task Enums — mirrors v1 (SLiM) status vocabulary
 export enum ProjectStatus {
+  NEW = "New",
   PLANNING = "Planning",
-  IN_PROGRESS = "In Progress",
-  ON_HOLD = "On Hold",
-  COMPLETED = "Completed",
-  CANCELLED = "Cancelled",
+  EXECUTION = "Execution",
+  HIGH_RISK = "High Risk",
+  STABILIZATION = "Stabilization",
+  SIGNED_OFF = "Signed-Off",
 }
 
 export enum TaskStatus {
-  TO_DO = "To Do",
+  NEW = "New",
   IN_PROGRESS = "In Progress",
-  DONE = "Done",
+  UNDER_REVIEW = "Under Review",
+  COMPLETE = "Complete",
+  CANCELLED = "Cancelled",
 }
 
 export enum TaskPriority {
@@ -56,6 +65,11 @@ export interface Project {
   title: string;
   description?: string;
   status: ProjectStatus;
+  classification?: "Internal" | "Enterprise" | "Special" | "Client Project";
+  sponsor?: string;
+  teamLead?: string;
+  projectManager?: string;
+  projectToken?: string;
   workspace: Workspace;
   startDate: string;
   dueDate: string;
@@ -82,6 +96,7 @@ export interface Task {
   title: string;
   description?: string;
   status: TaskStatus;
+  phase?: string;
   project: Project;
   createdAt: string;
   updatedAt: string;
@@ -142,6 +157,17 @@ export interface WorkspaceProductivityData {
   total: number;
 }
 
+
+export type ProjectMemberRole = "manager" | "contributor" | "viewer";
+
+export interface Comment {
+  _id: string;
+  text: string;
+  task: string;
+  author: User;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface Note {
   _id: string;

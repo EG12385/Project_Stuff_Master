@@ -9,17 +9,16 @@
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
-html,l
+html,
 body {
-  @apply bg-white dark:bg-gray-950;
+  height: 100%;
+  margin: 0;
+}
 
+html {
   @media (prefers-color-scheme: dark) {
     color-scheme: dark;
   }
-    /*background-color: #dbe9e9;*/
-    background-color: #acb6b8;
-    background-image: url("https://transparenttextures.com/patterns/scribble-light.png");
-
 }
 
 @theme inline {

@@ -4,9 +4,11 @@ import { Checkbox } from "../ui/checkbox";
 import { cn } from "@/lib/utils";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
+import { Trash2 } from "lucide-react";
 import {
   useAddSubTaskMutation,
   useUpdateSubTaskMutation,
+  useDeleteSubTaskMutation,
 } from "@/hooks/use-task";
 import { toast } from "sonner";
 
@@ -21,6 +23,8 @@ export const SubTasksDetails = ({
   const { mutate: addSubTask, isPending } = useAddSubTaskMutation();
   const { mutate: updateSubTask, isPending: isUpdating } =
     useUpdateSubTaskMutation();
+  const { mutate: deleteSubTask, isPending: isDeleting } =
+    useDeleteSubTaskMutation();
 
   const handleToggleTask = (subTaskId: string, checked: boolean) => {
     updateSubTask(
@@ -28,6 +32,22 @@ export const SubTasksDetails = ({
       {
         onSuccess: () => {
           toast.success("Sub task updated successfully");
+        },
+        onError: (error: any) => {
+          const errMessage = error.response.data.message;
+          console.log(error);
+          toast.error(errMessage);
+        },
+      }
+    );
+  };
+
+  const handleDeleteSubTask = (subTaskId: string) => {
+    deleteSubTask(
+      { taskId, subTaskId },
+      {
+        onSuccess: () => {
+          toast.success("Sub task removed");
         },
         onError: (error: any) => {
           const errMessage = error.response.data.message;
@@ -57,14 +77,17 @@ export const SubTasksDetails = ({
 
   return (
     <div className="mb-6">
-      <h3 className="text-sm font-medium text-muted-foreground mb-0">
+      <h3 className="text-sm font-semibold text-foreground/80 mb-2">
         Sub Tasks
       </h3>
 
       <div className="space-y-2 mb-4">
         {subTasks.length > 0 ? (
           subTasks.map((subTask) => (
-            <div key={subTask._id} className="flex items-center space-x-2">
+            <div
+              key={subTask._id}
+              className="flex items-center gap-2 group"
+            >
               <Checkbox
                 id={subTask._id}
                 checked={subTask.completed}
@@ -72,20 +95,34 @@ export const SubTasksDetails = ({
                   handleToggleTask(subTask._id, !!checked)
                 }
                 disabled={isUpdating}
+                className="size-4 border-foreground/40"
               />
 
               <label
+                htmlFor={subTask._id}
                 className={cn(
-                  "text-sm",
-                  subTask.completed ? "line-through text-muted-foreground" : ""
+                  "text-sm flex-1 cursor-pointer",
+                  subTask.completed
+                    ? "line-through text-foreground/50"
+                    : "text-foreground"
                 )}
               >
                 {subTask.title}
               </label>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteSubTask(subTask._id)}
+                disabled={isDeleting}
+                title="Delete sub task"
+                className="text-foreground/40 hover:text-red-600 p-1 shrink-0"
+              >
+                <Trash2 className="size-4" />
+              </button>
             </div>
           ))
         ) : (
-          <div className="text-sm text-muted-foreground">No sub tasks</div>
+          <div className="text-sm text-foreground/60">No sub tasks</div>
         )}
       </div>
 

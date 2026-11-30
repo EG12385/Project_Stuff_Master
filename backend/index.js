@@ -11,7 +11,7 @@ dotenv.config();
 const app = express();
 app.use(cors({
     origin: process.env.FRONTEND_URL,
-    methods:["GET", "POST", "DELETE", "PUT"],
+    methods:["GET", "POST", "DELETE", "PUT", "PATCH"],
     allowedHeaders:["Content-Type", "Authorization"],
 })
 );
@@ -23,7 +23,9 @@ mongoose
 .then(()=> console.log("Mongo DB Connected Successfully")).catch((err)=> console.log("Failed to connect to MongoDB", err));
 
 
-app.use(express.json());
+// Raised limit so base64-encoded resource file uploads fit (files capped ~10MB
+// server-side; base64 inflates ~33%, still under Mongo's 16MB document limit).
+app.use(express.json({ limit: "25mb" }));
 
 const PORT = process.env.PORT || 5000
 
@@ -37,7 +39,7 @@ app.get("/", async(req,res)=> {
 app.use("/api-v1", routes);
 
 // error middleware//
-app.use((err, req, res)=> {
+app.use((err, req, res, next)=> {
     console.log(err.stack);
     res.status(500).json({message: "Internal Server Error"});
 });

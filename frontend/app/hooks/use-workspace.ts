@@ -52,9 +52,10 @@ export const useCreateWorkspace = () => {
 // -----------------------
 
 
-export const useGetWorkspacesQuery = () => {
+export const useGetWorkspacesQuery = (options?: { enabled?: boolean }) => {
   return useQuery<Workspace[]>({
     queryKey: ["workspaces"],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const res = await fetchData<any>("/workspaces");
 
@@ -103,14 +104,56 @@ export const useGetWorkspaceStatsQuery = (
   workspaceId?: string,
   options?: { enabled?: boolean }
 ) => {
+  type PortfolioStats = {
+    totalProjects: number;
+    inProgress: number;
+    activeHypercare: number;
+    signedOff: number;
+  };
+
+  type ClassificationCounts = {
+    Internal: number;
+    Enterprise: number;
+    Special: number;
+    "Client Project": number;
+  };
+
+  type PortfolioProject = {
+    _id: string;
+    title: string;
+    status: string;
+    classification?: string;
+    sponsor?: string;
+    teamLead?: string;
+    projectManager?: string;
+    progress: number;
+  };
+
   type StatsResponse = {
     stats: StatsCardProps;
+    portfolioStats: PortfolioStats;
+    classificationCounts: ClassificationCounts;
+    portfolio: PortfolioProject[];
     taskTrendsData: TaskTrendsData[];
     projectStatusData: ProjectStatusData[];
     taskPriorityData: TaskPriorityData[];
     workspaceProductivityData: WorkspaceProductivityData[];
     upcomingTasks: Task[];
     recentProjects: Project[];
+  };
+
+  const DEFAULT_PORTFOLIO_STATS: PortfolioStats = {
+    totalProjects: 0,
+    inProgress: 0,
+    activeHypercare: 0,
+    signedOff: 0,
+  };
+
+  const DEFAULT_CLASSIFICATION_COUNTS: ClassificationCounts = {
+    Internal: 0,
+    Enterprise: 0,
+    Special: 0,
+    "Client Project": 0,
   };
 
   return useQuery<StatsResponse, unknown>({
@@ -120,6 +163,9 @@ export const useGetWorkspaceStatsQuery = (
       if (!workspaceId) {
         return {
           stats: DEFAULT_STATS,
+          portfolioStats: DEFAULT_PORTFOLIO_STATS,
+          classificationCounts: DEFAULT_CLASSIFICATION_COUNTS,
+          portfolio: [],
           taskTrendsData: [],
           projectStatusData: [],
           taskPriorityData: [],
@@ -133,6 +179,10 @@ export const useGetWorkspaceStatsQuery = (
 
       return {
         stats: res?.stats ?? DEFAULT_STATS,
+        portfolioStats: res?.portfolioStats ?? DEFAULT_PORTFOLIO_STATS,
+        classificationCounts:
+          res?.classificationCounts ?? DEFAULT_CLASSIFICATION_COUNTS,
+        portfolio: res?.portfolio ?? [],
         taskTrendsData: res?.taskTrendsData ?? [],
         projectStatusData: res?.projectStatusData ?? [],
         taskPriorityData: res?.taskPriorityData ?? [],
@@ -143,6 +193,9 @@ export const useGetWorkspaceStatsQuery = (
     },
     initialData: {
       stats: DEFAULT_STATS,
+      portfolioStats: DEFAULT_PORTFOLIO_STATS,
+      classificationCounts: DEFAULT_CLASSIFICATION_COUNTS,
+      portfolio: [],
       taskTrendsData: [],
       projectStatusData: [],
       taskPriorityData: [],

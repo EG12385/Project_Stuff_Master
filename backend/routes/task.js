@@ -8,13 +8,18 @@ import {
   addComment,
   addSubTask,
   createTask,
+  deleteSubTask,
+  deleteTask,
   getActivityByResourceId,
   getCommentsByTaskId,
   getMyTasks,
   getTaskById,
   updateSubTask,
   updateTaskAssignees,
+  updateTaskDates,
+  updateTaskDependencies,
   updateTaskDescription,
+  updateTaskPhase,
   updateTaskPriority,
   updateTaskStatus,
   updateTaskTitle,
@@ -84,6 +89,15 @@ router.put(
   updateSubTask
 );
 
+router.delete(
+  "/:taskId/delete-subtask/:subTaskId",
+  authMiddleware,
+  validateRequest({
+    params: z.object({ taskId: z.string(), subTaskId: z.string() }),
+  }),
+  deleteSubTask
+);
+
 router.put(
   "/:taskId/title",
   authMiddleware,
@@ -112,6 +126,48 @@ router.put(
     body: z.object({ status: z.string() }),
   }),
   updateTaskStatus
+);
+
+router.put(
+  "/:taskId/phase",
+  authMiddleware,
+  validateRequest({
+    params: z.object({ taskId: z.string() }),
+    body: z.object({ phase: z.string() }),
+  }),
+  updateTaskPhase
+);
+
+router.put(
+  "/:taskId/dates",
+  authMiddleware,
+  validateRequest({
+    params: z.object({ taskId: z.string() }),
+    body: z.object({
+      startDate: z.string().optional(),
+      dueDate: z.string().optional(),
+    }),
+  }),
+  updateTaskDates
+);
+
+router.put(
+  "/:taskId/dependencies",
+  authMiddleware,
+  validateRequest({
+    params: z.object({ taskId: z.string() }),
+    body: z.object({ dependencies: z.array(z.string()) }),
+  }),
+  updateTaskDependencies
+);
+
+router.delete(
+  "/:taskId",
+  authMiddleware,
+  validateRequest({
+    params: z.object({ taskId: z.string() }),
+  }),
+  deleteTask
 );
 
 router.put(

@@ -42,7 +42,7 @@ export const UpcomingTasks = ({ data }: { data: Task[] }) => {
                   task.priority === "Low" && "bg-gray-100 text-gray-700"
                 )}
               >
-                {task.status === "Done" ? (
+                {task.status === "Complete" ? (
                   <CheckCircle2 className="w-4 h-4" />
                 ) : (
                   <Circle className="w-4 h-4" />

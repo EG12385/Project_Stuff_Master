@@ -5,6 +5,7 @@ import { ProjectStatus, TaskStatus, TaskPriority } from "@/types";
 export const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password is required"),
+  rememberMe: z.boolean().optional(),
 });
 
 export const signUpSchema = z
@@ -40,22 +41,26 @@ export const workspaceSchema = z.object({
   description: z.string().optional(),
 });
 
-// Project
+// Project — matches the rebuilt Create/Edit form. Leadership + members are
+// selected from real users (ids); status is optional (defaults "New" on
+// create, editable later); progress is derived, never entered.
+export const PROJECT_CLASSIFICATIONS = [
+  "Internal",
+  "Enterprise",
+  "Special",
+  "Client Project",
+] as const;
+
 export const projectSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  description: z.string().optional(),
-  status: z.nativeEnum(ProjectStatus),
-  startDate: z.string().min(10, "Start date is required"),
-  dueDate: z.string().min(10, "Due date is required"),
-  members: z
-    .array(
-      z.object({
-        user: z.string(),
-        role: z.enum(["manager", "contributor", "viewer"]),
-      })
-    )
-    .optional(),
-  tags: z.string().optional(),
+  classification: z.enum(PROJECT_CLASSIFICATIONS),
+  sponsor: z.string().optional(),
+  projectManager: z.string().optional(),
+  teamLead: z.string().optional(),
+  memberIds: z.array(z.string()).optional(),
+  status: z.nativeEnum(ProjectStatus).optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
 });
 
 // Task
@@ -64,6 +69,7 @@ export const createTaskSchema = z.object({
   description: z.string().optional(),
   status: z.nativeEnum(TaskStatus),
   priority: z.nativeEnum(TaskPriority),
+  startDate: z.string().optional(),
   dueDate: z.string().min(1, "Due date is required"),
   assignees: z.array(z.string()).min(1, "At least one assignee is required"),
 });

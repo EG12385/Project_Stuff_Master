@@ -73,9 +73,9 @@ const MyTasks = () => {
       ? myTasks
           .filter((task) => {
             if (filter === "all") return true;
-            if (filter === "todo") return task.status === "To Do";
+            if (filter === "todo") return task.status === "New";
             if (filter === "inprogress") return task.status === "In Progress";
-            if (filter === "done") return task.status === "Done";
+            if (filter === "done") return task.status === "Complete";
             if (filter === "achieved") return task.isArchived === true;
             if (filter === "high") return task.priority === "High";
 
@@ -98,11 +98,11 @@ const MyTasks = () => {
     return 0;
   });
 
-  const todoTasks = sortedTasks.filter((task) => task.status === "To Do");
+  const todoTasks = sortedTasks.filter((task) => task.status === "New");
   const inProgressTasks = sortedTasks.filter(
     (task) => task.status === "In Progress"
   );
-  const doneTasks = sortedTasks.filter((task) => task.status === "Done");
+  const doneTasks = sortedTasks.filter((task) => task.status === "Complete");
 
   if (isLoading)
     return (
@@ -192,7 +192,7 @@ const MyTasks = () => {
                     <div className="flex flex-col md:flex-row md:items-center justify-between mb-2 gap-3">
                       <div className="flex">
                         <div className="flex gap-2 mr-2">
-                          {task.status === "Done" ? (
+                          {task.status === "Complete" ? (
                             <CheckCircle className="size-4 text-green-500" />
                           ) : (
                             <Clock className="size-4 text-yellow-500" />
@@ -210,7 +210,7 @@ const MyTasks = () => {
                           <div className="flex items-center space-x-2 mt-1">
                             <Badge
                               variant={
-                                task.status === "Done" ? "default" : "outline"
+                                task.status === "Complete" ? "default" : "outline"
                               }
                             >
                               {task.status}

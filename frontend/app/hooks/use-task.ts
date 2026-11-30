@@ -1,5 +1,5 @@
 import type { CreateTaskFormData } from "@/components/task/create-task-dialog";
-import { fetchData, postData, updateData } from "@/lib/fetch-util";
+import { fetchData, postData, updateData, deleteData } from "@/lib/fetch-util";
 import type { TaskPriority, TaskStatus } from "@/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -54,6 +54,41 @@ export const useUpdateTaskStatusMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["task-activity", data._id],
       });
+    },
+  });
+};
+
+export const useUpdateTaskDatesMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: {
+      taskId: string;
+      startDate?: string;
+      dueDate?: string;
+    }) =>
+      updateData(`/tasks/${data.taskId}/dates`, {
+        startDate: data.startDate,
+        dueDate: data.dueDate,
+      }),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["task", data._id] });
+      queryClient.invalidateQueries({ queryKey: ["task-activity", data._id] });
+    },
+  });
+};
+
+export const useUpdateTaskDependenciesMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { taskId: string; dependencies: string[] }) =>
+      updateData(`/tasks/${data.taskId}/dependencies`, {
+        dependencies: data.dependencies,
+      }),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["project", data.project] });
+      queryClient.invalidateQueries({ queryKey: ["task", data._id] });
     },
   });
 };
@@ -153,6 +188,23 @@ export const useUpdateSubTaskMutation = () => {
   });
 };
 
+export const useDeleteSubTaskMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { taskId: string; subTaskId: string }) =>
+      deleteData(`/tasks/${data.taskId}/delete-subtask/${data.subTaskId}`),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({
+        queryKey: ["task", data._id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["task-activity", data._id],
+      });
+    },
+  });
+};
+
 export const useAddCommentMutation = () => {
   const queryClient = useQueryClient();
 
@@ -207,6 +259,16 @@ export const useAchievedTaskMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["task-activity", data._id],
       });
+    },
+  });
+};
+
+export const useDeleteTaskMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { taskId: string }) => deleteData(`/tasks/${data.taskId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["project"] });
     },
   });
 };

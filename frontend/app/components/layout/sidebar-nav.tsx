@@ -13,12 +13,17 @@ interface SidebarNavProps extends React.HtmlHTMLAttributes<HTMLElement> {
   isCollapsed: boolean;
   currentWorkspace: Workspace | null;
   className?: string;
+  // Project sub-menu hrefs already fully encode workspaceId/projectId in the
+  // path, so they should navigate as-is rather than getting `?workspaceId=`
+  // appended (which is only meaningful for the top-tier module links).
+  appendWorkspaceParam?: boolean;
 }
 export const SidebarNav = ({
   items,
   isCollapsed,
   className,
   currentWorkspace,
+  appendWorkspaceParam = true,
   ...props
 }: SidebarNavProps) => {
   const location = useLocation();
@@ -28,10 +33,15 @@ export const SidebarNav = ({
     <nav className={cn("flex flex-col gap-y-2", className)} {...props}>
       {items.map((el) => {
         const Icon = el.icon;
-        const isActive = location.pathname === el.href;
+        // Hash-aware: section links encode the target card as #anchor, so match
+        // pathname+hash. Non-hash links stay active only when there's no hash.
+        const current = `${location.pathname}${location.hash}`;
+        const isActive = el.href.includes("#")
+          ? current === el.href
+          : location.pathname === el.href && !location.hash;
 
         const handleClick = () => {
-          if (el.href === "/workspaces") {
+          if (!appendWorkspaceParam || el.href === "/workspaces") {
             navigate(el.href);
           } else if (currentWorkspace && currentWorkspace._id) {
             navigate(`${el.href}?workspaceId=${currentWorkspace._id}`);
@@ -42,7 +52,7 @@ export const SidebarNav = ({
 
         return (
           <Button
-            key={el.href}
+            key={el.title}
             variant={isActive ? "outline" : "ghost"}
             className={cn(
               "justify-start",

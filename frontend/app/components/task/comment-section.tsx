@@ -79,7 +79,7 @@ export const CommentSection = ({
                   </span>
                 </div>
 
-                <p className="text-sm text-muted-foreground">{comment.text}</p>
+                <p className="text-sm text-foreground">{comment.text}</p>
               </div>
             </div>
           ))

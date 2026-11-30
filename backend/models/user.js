@@ -10,10 +10,30 @@ email: {
 },
 password: {
     type: String,
-    required: true,
+    // Optional: invited users have no password until they accept the invite.
+    required: false,
     select:false,
  },
  name: { type: String, required: true, trim:true },
+ role: {
+   type: String,
+   enum: ["superadmin", "admin", "user", "client"],
+   default: "user",
+ },
+ // Account lifecycle: "invited" until the person sets a password, then "active".
+ status: {
+   type: String,
+   enum: ["invited", "active", "disabled"],
+   default: "active",
+ },
+ // Org placement (staff) — used for scoping + division assignment.
+ regions: [{ type: String }],
+ departments: [{ type: String }],
+ title: { type: String },
+ // Explicit section access grants (SuperAdmin-set): { exco: true, global: true }
+ modules: { type: Object, default: {} },
+ // Clients: which projects they may view.
+ authorizedProjects: [{ type: Schema.Types.ObjectId, ref: "Project" }],
  profilePicture: { type: String },
  isEmailVerified: { type: Boolean, default:false },
  lastLogin: { type: Date },

@@ -40,9 +40,11 @@ export const TaskStatusSelector = ({
       </SelectTrigger>
 
       <SelectContent>
-        <SelectItem value="To Do">To Do</SelectItem>
+        <SelectItem value="New">New</SelectItem>
         <SelectItem value="In Progress">In Progress</SelectItem>
-        <SelectItem value="Done">Done</SelectItem>
+        <SelectItem value="Under Review">Under Review</SelectItem>
+        <SelectItem value="Complete">Complete</SelectItem>
+        <SelectItem value="Cancelled">Cancelled</SelectItem>
       </SelectContent>
     </Select>
   );

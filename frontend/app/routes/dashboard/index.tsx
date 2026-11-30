@@ -1,57 +1,22 @@
-import { DashboardStats } from "@/components/dashboard/dashboard-stats";
-import { useGetWorkspaceStatsQuery } from "@/hooks/use-workspace";
-/*import { useWorkspaceContext } from "@/context/WorkspaceContext";*/
-import { NoDataFound } from "@/components/no-data-found";
-import { useEffect } from "react";
-import { useWorkspaceContext } from "@/context/WorkspaceContext";
+import { useAuth } from "@/provider/auth-context";
 
 // Required to avoid Router GET error
 export const loader = async () => {
   return null;
 };
 
+// Deliberately not workspace/project-specific — the real homepage (KPIs,
+// activity feed, module shortcuts) is designed after Projects is sorted.
 export default function DashboardRoute() {
-  const {
-    selectedWorkspace,
-    isLoadingWorkspaces,
-    workspaces,
-    setSelectedWorkspace,
-  } = useWorkspaceContext();
-
-  const workspaceId = selectedWorkspace?._id ?? "";
-  const { data, isLoading } = useGetWorkspaceStatsQuery(workspaceId, {
-    enabled: !!workspaceId,
-  });
-
-  // Auto-select first workspace
-  useEffect(() => {
-    if (!selectedWorkspace && workspaces.length > 0) {
-      setSelectedWorkspace(workspaces[0]);
-    }
-  }, [workspaces, selectedWorkspace, setSelectedWorkspace]);
-
-  if (isLoadingWorkspaces || isLoading) {
-    return <div className="p-4">Loading...</div>;
-  }
-
-  if (!selectedWorkspace) {
-    return (
-      <NoDataFound
-        title="No Workspace Selected"
-        description="Please create or select a workspace to view your dashboard."
-        buttonText="Create Workspace"
-        buttonAction={() => {}}
-      />
-    );
-  }
+  const { user } = useAuth();
 
   return (
-    <div className="p-4 space-y-4">
-      <h1 className="text-xl font-bold">{selectedWorkspace.name} Dashboard</h1>
-
-      {/* Safely render stats */}
-      <DashboardStats stats={data?.stats ?? {}} />
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center gap-2">
+      <h1 className="text-2xl font-bold">Welcome{user?.name ? `, ${user.name}` : ""}</h1>
+      <p className="text-muted-foreground max-w-md">
+        The SLiM homepage is being redesigned once Projects is in place. Use
+        the sidebar to jump into a section.
+      </p>
     </div>
   );
 }
-

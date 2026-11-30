@@ -1,5 +1,99 @@
 import User from "../models/user.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { sendEmail } from "../libs/send-email.js";
+
+// List all users — the org member directory (admin tier: superadmin + admin).
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find({})
+      .select("name email role status regions departments title modules profilePicture")
+      .sort({ name: 1 });
+
+    res.status(200).json(users);
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// SuperAdmin: invite a new member. Creates an "invited" account (no password)
+// and returns a set-password link (also emailed best-effort).
+const inviteUser = async (req, res) => {
+  try {
+    const { email, name, role, regions, departments, title, modules, authorizedProjects } = req.body;
+
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      return res.status(400).json({ message: "That email address is already in use" });
+    }
+
+    const user = await User.create({
+      email: email.toLowerCase(),
+      name,
+      role: role || "user",
+      regions: regions || [],
+      departments: departments || [],
+      title: title || undefined,
+      modules: modules || {},
+      authorizedProjects: authorizedProjects || [],
+      status: "invited",
+      isEmailVerified: true, // invite email proves ownership; no separate verify step
+    });
+
+    const token = jwt.sign(
+      { userId: user._id, purpose: "invite" },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+    const inviteLink = `${process.env.FRONTEND_URL}/accept-invite?token=${token}`;
+
+    // Best-effort email — the link is also returned so the SuperAdmin can send it.
+    try {
+      await sendEmail(
+        user.email,
+        "You've been invited to SLiM",
+        `<p>Hi ${name},</p><p>You've been added to the SLiM portal. Click <a href="${inviteLink}">here</a> to set your password and sign in.</p>`
+      );
+    } catch (e) {
+      console.log("invite email failed (link still returned):", e?.message);
+    }
+
+    const safe = user.toObject();
+    delete safe.password;
+    res.status(201).json({ user: safe, inviteLink });
+  } catch (error) {
+    console.error("Error inviting user:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// SuperAdmin: update another user's settings. For now this covers name +
+// profile picture; user attributes (region/department/title/modules) will be
+// added here when the invite/authorization phase lands.
+const adminUpdateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const allowed = [
+      "name", "profilePicture", "role", "status",
+      "regions", "departments", "title", "modules", "authorizedProjects",
+    ];
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) user[field] = req.body[field];
+    }
+    await user.save();
+
+    const safe = user.toObject();
+    delete safe.password;
+    res.status(200).json(safe);
+  } catch (error) {
+    console.error("Error updating user:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
 
 const getUserProfile = async (req, res) => {
   try {
@@ -81,4 +175,4 @@ const changePassword = async (req, res) => {
   }
 };
 
-export { getUserProfile, updateUserProfile, changePassword };
+export { getAllUsers, inviteUser, adminUpdateUser, getUserProfile, updateUserProfile, changePassword };

@@ -22,11 +22,9 @@ import { signInSchema } from "@/lib/schema";
 import { useAuth } from "@/provider/auth-context";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import background from "../../components/images/block4.jpg"
 import { z } from "zod";
 
 type SigninFormData = z.infer<typeof signInSchema>;
@@ -40,6 +38,7 @@ const SignIn = () => {
     defaultValues: {
       email: "",
       password: "",
+      rememberMe: false,
     },
   });
   const { mutate, isPending } = useLoginMutation();
@@ -50,7 +49,16 @@ const SignIn = () => {
         login(data);
         console.log(data);
         toast.success("Login successful");
-        navigate("/dashboard");
+
+        // Route by role. Users stored before roles existed default to "user".
+        const role = data?.user?.role ?? "user";
+        if (role === "client") {
+          // Phase 2 will send clients to the projects view only.
+          // For now, clients land on the dashboard like everyone else.
+          navigate("/dashboard");
+        } else {
+          navigate("/dashboard");
+        }
       },
       onError: (error: any) => {
         const errorMessage =
@@ -61,7 +69,6 @@ const SignIn = () => {
     });
   };
 
-  useEffect( () => {document.body.style.backgroundImage =`url(${background})`})
 
 return<div
 className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml-80 mr-80"
@@ -109,7 +116,7 @@ className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml
                 <div className="flex items-center justify-between">
                 <FormLabel>Confirm Your Password</FormLabel>
                 <Link
-                to="/forget-password-request"
+                to="/forgot-password"
                 className="text-sm text-blue-600"
                 >
                   Forgot Password?
@@ -127,6 +134,24 @@ className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml
             )}
            />
 
+           <FormField
+            control={form.control}
+            name="rememberMe"
+            render={({field}) => (
+              <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                <FormControl>
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={!!field.value}
+                    onChange={(e) => field.onChange(e.target.checked)}
+                  />
+                </FormControl>
+                <FormLabel className="font-normal cursor-pointer">Keep me signed in for 30 days</FormLabel>
+              </FormItem>
+            )}
+           />
+
            <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? <Loader2 className="w-4 h-4 mr-2"/> : "Sign In"}
            </Button>
@@ -136,7 +161,7 @@ className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml
       <CardFooter className="flex items-center justify-center mt-6">
       <div className="flex items-center justify-center">
               <p className="text-sm text-muted-foreground">
-                Don&apos;t have an account? <Link to="/sign-up" className="text-blue-600">Sign Up</Link>
+                Access is invite-only. Contact your administrator if you need an account.
               </p>
             </div>
       </CardFooter>

@@ -12,12 +12,11 @@ import { Input } from "@/components/ui/input";
 import { useResetPasswordMutation } from "@/hooks/use-auths";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowBigDown, ArrowLeft, CheckCircle, Loader, Loader2, XCircle } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
-import background from "../../components/images/block4.jpg"
 import { resetPasswordSchema } from "@/lib/schema";
 
 
@@ -60,7 +59,6 @@ const ResetPassword = () => {
     );
   };
 
-useEffect( () => {document.body.style.backgroundImage =`url(${background})`})
   return <div
 className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml-80 mr-80"
 >

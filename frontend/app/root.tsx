@@ -10,7 +10,8 @@ import {
 import type { LinksFunction } from "react-router";
 
 import "./app.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./provider/react-query-provider";
 import { WorkspaceProvider } from "./context/WorkspaceContext";
 import { AuthProvider } from "./provider/auth-context";
 
@@ -22,8 +23,6 @@ export const links: LinksFunction = () => [
     href: "https://fonts.googleapis.com/css2?family=Inter:wght@100;400;600;700&display=swap",
   },
 ];
-
-const queryClient = new QueryClient();
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

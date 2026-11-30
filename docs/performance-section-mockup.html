@@ -1,0 +1,407 @@
+<title>SLiM Performance Section</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Layout: SLiM portal header, sticky division filter, then a card grid per view.
+     Palette follows the v2 app: warm-grey ground, white cards, blue brand, division hexes as identity dots. */
+  :root{
+    --bg:#e2e1de; --surface:#ffffff; --surface2:#f4f3f0; --ink:#14181f; --muted:#4a5361; --faint:#76808d;
+    --line:#d9d7d2; --brand:#1b4ef5; --brand-ink:#ffffff; --brand-soft:#e6ecff;
+    --ok:#15803d; --ok-bg:#dcf1e3; --warn:#a85a07; --warn-bg:#fbebd3; --bad:#b91c1c; --bad-bg:#fbe0e0;
+    --s1:#2563eb; --s2:#0d9488; --s3:#d97706; --s4:#7c3aed; --s5:#db2777;
+    --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0f1319; --surface:#181d26; --surface2:#202733; --ink:#e8ecf2; --muted:#a4adba; --faint:#7d8795;
+    --line:#2a3240; --brand:#7aa2ff; --brand-ink:#0b1220; --brand-soft:#1c2a4d;
+    --ok:#5fcf8f; --ok-bg:#123522; --warn:#e8ad62; --warn-bg:#3b2b12; --bad:#f07a7a; --bad-bg:#3d1a1a;
+    --s1:#6b9bff; --s2:#34d3c1; --s3:#f0a84a; --s4:#a98bff; --s5:#f472b6; color-scheme:dark}}
+  :root[data-theme="dark"]{
+    --bg:#0f1319; --surface:#181d26; --surface2:#202733; --ink:#e8ecf2; --muted:#a4adba; --faint:#7d8795;
+    --line:#2a3240; --brand:#7aa2ff; --brand-ink:#0b1220; --brand-soft:#1c2a4d;
+    --ok:#5fcf8f; --ok-bg:#123522; --warn:#e8ad62; --warn-bg:#3b2b12; --bad:#f07a7a; --bad-bg:#3d1a1a;
+    --s1:#6b9bff; --s2:#34d3c1; --s3:#f0a84a; --s4:#a98bff; --s5:#f472b6; color-scheme:dark}
+
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;line-height:1.5;
+    padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:0 3rem}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+  .wrap{max-width:1240px;margin:0 auto}
+  h1,h2,h3,p{margin:0}
+  .tab-num{font-variant-numeric:tabular-nums}
+
+  .masthead{padding-top:1.4rem;display:flex;flex-wrap:wrap;gap:.8rem 1.5rem;align-items:flex-start;justify-content:space-between}
+  .masthead h1{font-size:1.7rem;font-weight:800;color:var(--brand);letter-spacing:-.02em}
+  .masthead .sub{font-size:.82rem;color:var(--muted);margin-top:.1rem}
+  .masthead .sub b{color:var(--brand);font-weight:700}
+  .sources{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+  .src{display:inline-flex;align-items:center;gap:.4rem;font-size:.75rem;font-weight:600;padding:.28rem .65rem;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+  .src i{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block}
+  .src.on i{background:var(--ok)} .src.on{color:var(--ink)}
+  .banner{margin-top:1rem;font-size:.8rem;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:.55rem .9rem}
+
+  .filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:.8rem 0 .7rem;margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem}
+  .chip-btn{font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;padding:.42rem .85rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:.45rem}
+  .chip-btn:hover{border-color:var(--brand)}
+  .chip-btn:focus-visible,.period select:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+  .chip-btn[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+  .chip-btn.tbc{border-style:dashed;color:var(--faint);cursor:default}
+  .period{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--muted)}
+  .period select{font:inherit;font-size:.84rem;padding:.4rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+  .view-head{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:baseline;justify-content:space-between;margin:.5rem 0 .9rem}
+  .view-head h2{font-size:1.35rem;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:.55rem}
+  .view-head p{font-size:.84rem;color:var(--muted);max-width:68ch}
+
+  .attn{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.7rem;margin-bottom:1rem}
+  .attn a{display:flex;gap:.7rem;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;color:var(--ink);text-decoration:none;font-size:.84rem;cursor:pointer}
+  .attn a:hover{border-color:var(--brand)}
+  .attn b{display:block;font-size:.95rem}
+  .attn .sev{font-size:.7rem;font-weight:700;padding:.12rem .45rem;border-radius:6px;flex:none;margin-top:.1rem}
+  .sev.bad{background:var(--bad-bg);color:var(--bad)} .sev.warn{background:var(--warn-bg);color:var(--warn)}
+
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;display:flex;flex-direction:column;gap:.2rem;min-width:0}
+  .tile .l{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .tile .v{font-size:1.7rem;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+  .tile .s{font-size:.76rem;color:var(--muted)}
+  .tile.bad .v{color:var(--bad)} .tile.warn .v{color:var(--warn)} .tile.ok .v{color:var(--ok)}
+  .tile.proposed{border-style:dashed;background:transparent}
+  .tile.proposed .v{color:var(--faint)}
+  .tile.click{cursor:pointer} .tile.click:hover{border-color:var(--brand)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem;margin-bottom:1rem}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;min-width:0;display:flex;flex-direction:column;gap:.55rem;box-shadow:0 1px 2px rgba(20,24,31,.05)}
+  .card.pending{border-style:dashed}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem}
+  .card h3{font-size:.98rem;font-weight:700}
+  .badge{font-size:.68rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap;display:inline-flex;gap:.35rem;align-items:center}
+  .badge.live{background:var(--ok-bg);color:var(--ok)} .badge.wait{background:var(--warn-bg);color:var(--warn)}
+  .note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:.55rem;margin-top:auto}
+  .note b{color:var(--ink)}
+  .card svg{display:block;max-width:100%;height:auto;color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.76rem;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:.35rem}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .more{font-size:.8rem;font-weight:600;color:var(--brand);background:none;border:0;padding:0;cursor:pointer;font-family:inherit;text-align:left}
+  .more:hover{text-decoration:underline}
+
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:1rem}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;min-width:620px}
+  th{text-align:left;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:.6rem .8rem;border-bottom:1px solid var(--line);background:var(--surface2);font-weight:700}
+  td{padding:.6rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  .tbl-cap{padding:.8rem 1rem .2rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  .tbl-cap h3{font-size:.98rem}
+  .chip{font-size:.72rem;font-weight:700;padding:.14rem .5rem;border-radius:6px;display:inline-block;white-space:nowrap}
+  .chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+
+  details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin-bottom:1rem;font-size:.84rem;color:var(--muted)}
+  summary{cursor:pointer;font-weight:700;color:var(--ink)}
+  details ul{margin:.6rem 0 0;padding-left:1.1rem;display:grid;gap:.3rem}
+
+  .recs{margin-top:2rem}
+  .recs h2{font-size:1.15rem;margin-bottom:.7rem}
+  .rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.8rem}
+  .rec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;font-size:.84rem;color:var(--muted)}
+  .rec b{display:block;color:var(--ink);font-size:.92rem;margin-bottom:.2rem}
+  .foot{margin-top:1.5rem;font-size:.76rem;color:var(--faint)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <h1>SLiM Portal Performance</h1>
+      <p class="sub"><b>S</b>trategic · <b>L</b>eadership · <b>I</b>mproved · <b>M</b>easures</p>
+    </div>
+    <div class="sources" aria-label="Data sources">
+      <span class="src on"><i></i>Aluxium · connected</span>
+      <span class="src"><i></i>Ninja · awaiting key</span>
+      <span class="src"><i></i>SOF / OTP · awaiting key</span>
+      <span class="src on"><i></i>Updated 12:08 · refreshes every 5 min</span>
+    </div>
+  </header>
+  <p class="banner">Design mockup with sample figures. Every number, name and ticket here is invented. Charts, notes and layout are the proposal.</p>
+
+  <nav class="filters" aria-label="Division filter">
+    <div class="chips" id="chips"></div>
+    <label class="period">Period
+      <select id="period">
+        <option>Today</option><option selected>Last 7 days</option><option>This month</option><option>Billing period (4 Nov – 3 Dec)</option><option>Year to date</option>
+      </select>
+    </label>
+  </nav>
+
+  <main id="view" aria-live="polite"></main>
+
+  <section class="recs" aria-labelledby="rh">
+    <h2 id="rh">Notes on the proposal</h2>
+    <div class="rec-grid">
+      <div class="rec"><b>One section, one filter</b>Overview first, then a division chip. The chosen view is in the link, so a manager can share "Support" directly.</div>
+      <div class="rec"><b>Same template per division</b>Status tiles, two or three trends, then a worklist of what needs action. People learn it once and read every division the same way.</div>
+      <div class="rec"><b>A note under every graph</b>One sentence on how to read it. It can later be written automatically from the numbers.</div>
+      <div class="rec"><b>Refresh on the server</b>The Aluxium key stays on the server. SLiM refreshes on a schedule and stores each snapshot, which gives history, trends and the monthly pack that the live dashboard lacks.</div>
+      <div class="rec"><b>Clear "awaiting connection" state</b>Commercial sales needs the SOF and Ninja keys. Until then those cards say so, instead of showing blanks or zeros.</div>
+      <div class="rec"><b>Definitions on the page</b>Each division has a "How this is calculated" panel, replacing the small-print footnotes on the live dashboard.</div>
+      <div class="rec"><b>Default to my division</b>Open on the division in the user's profile, with the overview one click away. Rep-level detail only for managers.</div>
+      <div class="rec"><b>Status you can read without colour</b>Every red, amber and green also has a word or symbol, and tiles open the matching worklist.</div>
+    </div>
+    <p class="foot">Commercial is split into North and South as requested. Winelands on the live dashboard maps to South, to be confirmed. Enterprise and Executive are shown as proposed.</p>
+  </section>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const DIVS = {
+  overview:{label:'Company overview'},
+  operations:{label:'Operations',color:'#91008D'},
+  'commercial-north':{label:'Commercial [North]',color:'#266210'},
+  'commercial-south':{label:'Commercial [South]',color:'#266210'},
+  enterprise:{label:'Enterprise',color:'#499A13'},
+  support:{label:'Support',color:'#1B4EF5'},
+  finance:{label:'Finance',color:'#92003A'}
+};
+const ORDER = Object.keys(DIVS);
+const S = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
+const fmtC = v => v>=1e6 ? (v/1e6).toFixed(1).replace('.0','')+'m' : v>=1e3 ? Math.round(v/1e3)+'k' : String(Math.round(v));
+const rnd = (seed,n,base,amp) => Array.from({length:n},(_,i)=>Math.max(0,Math.round(base+amp*Math.sin(i*1.3+seed)+amp*.6*Math.cos(i*.7+seed*2))));
+const dayLabels = n => Array.from({length:n},(_,i)=>String(i+1));
+const niceMax = m => { const p=Math.pow(10,Math.floor(Math.log10(m||1))); const s=p/2; return Math.ceil(m*1.08/s)*s; };
+
+function svg(w,h,inner,label){return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${label}">${inner}</svg>`}
+function grid(l,r,t,b,w,h,max,fmt){
+  let o='';
+  for(let k=0;k<=4;k++){const v=max*k/4,y=t+(h-t-b)*(1-k/4);
+    o+=`<line x1="${l}" x2="${w-r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${l-6}" y="${y+3}" text-anchor="end" font-size="10" fill="var(--faint)">${fmt(v)}</text>`;}
+  return o;
+}
+function line(o){
+  const w=560,h=o.h||200,l=38,r=16,t=14,b=26,labels=o.labels,fmt=o.fmt||fmtC;
+  const max=niceMax(Math.max(...o.series.flatMap(s=>s.data)));
+  const x=i=>l+(w-l-r)*i/(labels.length-1), y=v=>t+(h-t-b)*(1-v/max);
+  let g=grid(l,r,t,b,w,h,max,fmt);
+  const step=Math.ceil(labels.length/8);
+  labels.forEach((lb,i)=>{ if(i%step===0||i===labels.length-1) g+=`<text x="${x(i)}" y="${h-8}" text-anchor="middle" font-size="10" fill="var(--faint)">${lb}</text>`; });
+  o.series.forEach((s,k)=>{
+    const pts=s.data.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    if(s.area) g+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(s.data.length-1)},${y(0)}" fill="${s.color}" opacity=".12"/>`;
+    g+=`<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.dash?2:2.5}" ${s.dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(!s.dash){const i=s.data.length-1; g+=`<circle cx="${x(i)}" cy="${y(s.data[i])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/><text x="${x(i)}" y="${y(s.data[i])-9}" text-anchor="end" font-size="11" font-weight="700" fill="var(--ink)">${fmt(s.data[i])}</text>`;}
+  });
+  return svg(w,h,g,o.label);
+}
+function cols(o){
+  const w=560,h=o.h||200,l=38,r=12,t=20,b=34,n=o.labels.length,fmt=o.fmt||fmtC;
+  const max=niceMax(Math.max(...o.values,o.ref||0)); const bw=Math.min(54,(w-l-r)/n*.62), slot=(w-l-r)/n;
+  let g=grid(l,r,t,b,w,h,max,fmt);
+  o.values.forEach((v,i)=>{const cx=l+slot*i+slot/2,y=t+(h-t-b)*(1-v/max),hh=h-b-y;
+    g+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(hh,1)}" rx="4" fill="${o.colors[i%o.colors.length]}"><title>${o.labels[i]}: ${fmt(v)}</title></rect>`;
+    g+=`<text x="${cx}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${fmt(v)}</text>`;
+    const parts=String(o.labels[i]).split('|'); parts.forEach((p,k)=>{g+=`<text x="${cx}" y="${h-b+14+k*11}" text-anchor="middle" font-size="10" fill="var(--faint)">${p}</text>`;});});
+  if(o.ref!=null){const y=t+(h-t-b)*(1-o.ref/max); g+=`<line x1="${l}" x2="${w-r}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".55"/><text x="${w-r}" y="${y-5}" text-anchor="end" font-size="10" fill="var(--muted)">${o.refLabel||'target'}</text>`;}
+  return svg(w,h,g,o.label);
+}
+function hstack(o){
+  const w=560,rowH=34,l=118,r=44,h=o.rows.length*rowH+14;
+  const max=Math.max(...o.rows.map(r=>r.parts.reduce((a,p)=>a+p.v,0)))||1; let g='';
+  o.rows.forEach((row,i)=>{const y=8+i*rowH; let x=l; const tot=row.parts.reduce((a,p)=>a+p.v,0);
+    g+=`<text x="${l-8}" y="${y+16}" text-anchor="end" font-size="11" fill="var(--muted)">${row.label}</text>`;
+    row.parts.forEach(p=>{const pw=(w-l-r)*p.v/max; if(pw>0){g+=`<rect x="${x}" y="${y}" width="${Math.max(pw-2,1)}" height="22" rx="3" fill="${p.color}"><title>${p.name}: ${p.v}</title></rect>`; x+=pw;}});
+    g+=`<text x="${x+6}" y="${y+16}" font-size="11" font-weight="700" fill="var(--ink)">${tot}</text>`;});
+  return svg(w,h,g,o.label);
+}
+const legend = items => `<div class="legend">${items.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
+const chip = (st,txt)=>`<span class="chip ${st}">${{ok:'✓',warn:'▲',bad:'●'}[st]||''} ${txt}</span>`;
+const tile = (l,v,s,st,extra)=>`<div class="tile ${st||''} ${extra||''}"><span class="l">${l}</span><span class="v tab-num">${v}</span><span class="s">${s||''}</span></div>`;
+const card = (title,body,note,src)=>`<article class="card ${src==='wait'?'pending':''}"><div class="top"><h3>${title}</h3>${src==='live'?'<span class="badge live">● Live · Aluxium</span>':src==='wait'?'<span class="badge wait">Awaiting SOF / Ninja · sample</span>':'<span class="badge">Sample</span>'}</div>${body}<p class="note"><b>How to read it:</b> ${note}</p></article>`;
+function table(title,sub,heads,rows){
+  return `<div class="tbl-wrap"><div class="tbl-cap"><h3>${title}</h3><span class="badge">${sub}</span></div><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const defs = list => `<details><summary>How this is calculated</summary><ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+const head = (key,desc)=>`<div class="view-head"><h2>${DIVS[key].color?`<span class="dot" style="background:${DIVS[key].color}"></span>`:''}${DIVS[key].label}</h2><p>${desc}</p></div>`;
+
+/* ---------- views ---------- */
+const VIEWS = {};
+
+VIEWS.overview = () => {
+  const days=dayLabels(27);
+  const actualN=[],actualS=[],targetP=[]; let a=0,b=0;
+  days.forEach((_,i)=>{a+=2200+(i%5)*900; b+=1500+(i%4)*700; actualN.push(a); actualS.push(b); targetP.push(Math.round(200000/30*(i+1)));});
+  const att=[['Exec|utive',108],['Finance',101],['Operations',88],['Comm|North',71],['Comm|South',54],['Enter|prise',92],['Support',96]];
+  const attColors=['#D46D25','#92003A','#91008D','#266210','#266210','#499A13','#1B4EF5'];
+  return head('overview','Where the company stands right now. Each graph has a one-line reading guide and opens the division behind it.')
+  +`<div class="attn">
+    <a data-go="support"><span class="sev bad">Act now</span><span><b>12 tickets stagnant for over 10 working days</b>Support · open the worklist</span></a>
+    <a data-go="operations"><span class="sev bad">Act now</span><span><b>92 orders delayed past their stage limit</b>Operations · 73 sit in the Operations stage</span></a>
+    <a data-go="commercial-south"><span class="sev warn">Watch</span><span><b>Commercial South at 54% of target pace</b>Day 27 of 30</span></a>
+    <a data-go="finance"><span class="sev warn">Watch</span><span><b>7 AR removals older than 5 days</b>Finance · billing queue</span></a>
+  </div>`
+  +`<div class="tiles">
+    ${tile('Operations · in pipeline','176','92 delayed','bad','click" data-go="operations')}
+    ${tile('Commercial N · % of pace','71%','R 112k new MRC','warn','click" data-go="commercial-north')}
+    ${tile('Commercial S · % of pace','54%','R 83k new MRC','bad','click" data-go="commercial-south')}
+    ${tile('Support · open tickets','101','14 out of SLA','warn','click" data-go="support')}
+    ${tile('Finance · waiting on Finance','38','7 older than 5 days','warn','click" data-go="finance')}
+  </div>`
+  +`<div class="grid">
+    ${card('Orders in the pipeline, by stage',
+      hstack({label:'Open orders by workflow stage and unit',rows:[
+        {label:'Request Check',parts:[{v:1,color:S[0],name:'Orion'},{v:6,color:S[1],name:'Leo'},{v:2,color:S[2],name:'MSP'}]},
+        {label:'Vetting',parts:[{v:4,color:S[0],name:'Orion'},{v:9,color:S[1],name:'Leo'},{v:3,color:S[2],name:'MSP'}]},
+        {label:'Invoicing',parts:[{v:11,color:S[0],name:'Orion'},{v:7,color:S[1],name:'Leo'},{v:1,color:S[2],name:'MSP'}]},
+        {label:'Operations',parts:[{v:62,color:S[0],name:'Orion'},{v:49,color:S[1],name:'Leo'},{v:21,color:S[2],name:'MSP'}]}]})
+      +legend([['Orion',S[0]],['Leo',S[1]],['MSP',S[2]]]),
+      'Longer bars mean more open orders in that stage. Operations holds most of the work, so that is where delays build up.','live')}
+    ${card('New MRC against target pace',
+      line({label:'Cumulative new MRC for Commercial North and South against target pace',labels:days,series:[
+        {name:'Target pace',data:targetP,color:'var(--ink)',dash:true},{name:'North',data:actualN,color:S[0],area:true},{name:'South',data:actualS,color:S[3]}]})
+      +legend([['North','var(--s1)'],['South','var(--s4)'],['Target pace','var(--muted)']]),
+      'A line above the dashed target pace means ahead of plan for the month. South is falling behind the pace.','wait')}
+    ${card('Open tickets, by queue and status',
+      hstack({label:'Open support tickets by queue group and status',rows:[
+        {label:'Support Desks',parts:[{v:3,color:'var(--bad)',name:'Red'},{v:2,color:'var(--warn)',name:'Amber'},{v:19,color:'var(--ok)',name:'Green'},{v:15,color:'var(--faint)',name:'Waiting on vendor'}]},
+        {label:'Channel Desks',parts:[{v:0,color:'var(--bad)',name:'Red'},{v:7,color:'var(--warn)',name:'Amber'},{v:2,color:'var(--ok)',name:'Green'},{v:34,color:'var(--faint)',name:'Waiting on vendor'}]},
+        {label:'Projects',parts:[{v:4,color:'var(--bad)',name:'Red'},{v:11,color:'var(--warn)',name:'Amber'},{v:0,color:'var(--ok)',name:'Green'},{v:4,color:'var(--faint)',name:'Waiting on vendor'}]}]})
+      +legend([['Red','var(--bad)'],['Amber','var(--warn)'],['Green','var(--ok)'],['Waiting on vendor','var(--faint)']]),
+      'Red needs a manager, amber needs follow-up, green is healthy. Grey is waiting on a vendor and is not counted as neglected.','live')}
+    ${card('Tickets created and resolved',
+      line({label:'Support tickets created and resolved per day, last 30 days',labels:dayLabels(30),series:[
+        {name:'Created',data:rnd(1,30,34,9),color:S[0],area:true},{name:'Resolved',data:rnd(3,30,30,8),color:S[1]}]})
+      +legend([['Created','var(--s1)'],['Resolved','var(--s2)']]),
+      'When created stays above resolved for several days, the open backlog is growing.','live')}
+    ${card('Billing queue by age',
+      cols({label:'Orders waiting on Finance by age',labels:['0–2 days','3–5 days','6–10 days','Over 10|days'],values:[21,10,5,2],colors:['var(--ok)','var(--warn)','var(--bad)','var(--bad)'],h:190})
+      ,'Orders sit with Finance until billed. The right-hand bars are the ones to chase today.','live')}
+    ${card('Target attainment by division',
+      cols({label:'Headline target attainment per division',labels:att.map(x=>x[0]),values:att.map(x=>x[1]),colors:attColors,ref:100,refLabel:'100% target',fmt:v=>Math.round(v)+'%',h:210})
+      ,'Each bar is the division’s headline measure as a percentage of target. This is the same view as the KPI section.','')}
+  </div>`;
+};
+
+VIEWS.operations = () => {
+  const days=dayLabels(24);
+  return head('operations','Live order pipeline for Orion, Leo and MSP. Click a tile to filter the worklist below.')
+  +`<div class="tiles">
+    ${tile('Received today','6','4 yesterday')}${tile('Received (period)','201','▲ 5% on last period')}${tile('In pipeline now','176','across 3 units')}
+    ${tile('Completed (period)','139','')}${tile('Delayed','92','Past stage limit or cut-off','bad','click')}${tile('Stagnant','12','No progress','warn','click')}
+    ${tile('Pending cancellation','9','','warn','click')}${tile('Ready for billing','47','','ok','click')}
+  </div>`
+  +`<div class="grid">
+    ${card('Scorecard by unit',
+      hstack({label:'Open orders by unit and stage',rows:['Orion','Leo','MSP'].map((u,i)=>({label:u,parts:[{v:[1,6,2][i],color:S[0],name:'Request Check'},{v:[4,9,3][i]+1,color:S[1],name:'Vetting'},{v:[11,7,1][i],color:S[2],name:'Invoicing'},{v:[62,49,21][i],color:S[3],name:'Operations'}]}))})
+      +legend([['Request Check',S[0]],['Vetting',S[1]],['Invoicing',S[2]],['Operations',S[3]]]),
+      'Pick a unit to see where its orders are held. A long Operations segment means work is stuck in delivery.','live')}
+    ${card('Orders received per day',
+      line({label:'Orders received per day this billing period',labels:days,series:[{name:'Orion',data:rnd(2,24,4,3),color:S[0],area:true},{name:'Leo',data:rnd(5,24,3,2),color:S[1]},{name:'MSP',data:rnd(8,24,1,1),color:S[2]}]})
+      +legend([['Orion',S[0]],['Leo',S[1]],['MSP',S[2]]]),
+      'Daily intake by unit across the billing period. Dips usually follow weekends and public holidays.','live')}
+    ${card('Delayed orders by stage',
+      cols({label:'Delayed orders by stage with stage limit',labels:['Request|Check · 1d','Vetting|2d','Invoicing|2d','Operations|30d'],values:[4,6,9,73],colors:['var(--s1)','var(--s2)','var(--s3)','var(--s4)'],h:200})
+      ,'Each stage has its own time limit, shown under the label. An order is delayed once it passes that limit.','live')}
+  </div>`
+  +table('Orders needing action','Highest days in stage first',['Order','Unit','Stage','Days in stage','Limit','Status','Owner'],[
+    ['OR#10412 · Migration connectivity · Client A','Orion','Operations','373','30',chip('bad','Over stage limit'),'Consultant 1'],
+    ['OR#10398 · New connectivity · Client B','Leo','Operations','268','30',chip('warn','Pending cancellation'),'Consultant 2'],
+    ['OR#10377 · Aluxium bundle · Client C','Orion','Invoicing','191','2',chip('bad','Stagnant'),'Consultant 3'],
+    ['OR#10351 · Fibre · Client D','Leo','Operations','186','30',chip('bad','Over stage limit'),'Consultant 4'],
+    ['OR#10340 · SIM cards · Client E','Orion','Operations','179','30',chip('bad','Over stage limit'),'Unassigned']])
+  +defs(['Delayed means past the target month’s billing-period cut-off, or over the stage limit.','Stage limits: Request Check 1 day, Vetting 2, Invoicing 2, Operations 30.','Billing period runs from the 4th to the 3rd.','Completed means Billing, QA or Done with an expected closing date in the period.']);
+};
+
+function commercial(key,name,nums){
+  const days=dayLabels(27); let a=0,b=0; const act=[],tp=[];
+  days.forEach((_,i)=>{a+=nums.step+(i%5)*nums.wob; act.push(a); tp.push(Math.round(nums.target/30*(i+1)));});
+  const reps=nums.reps;
+  return head(key,`${name} sales and pipeline. Sales numbers need the SOF and Ninja connections. Quotes and engagement come from Aluxium.`)
+  +`<div class="tiles">
+    ${tile('New-service MRC','R '+nums.mrc,'SOF + Ninja')}${tile('% of target pace',nums.pace+'%','of pro-rated target',nums.pace>=90?'ok':nums.pace>=60?'warn':'bad')}
+    ${tile('SOFs signed',nums.sofs,'Ninja sign-ups '+nums.ninja)}${tile('New MRC today','R '+nums.today,'')}
+    ${tile('Open quotes',nums.open,'R '+nums.openVal+' awaiting signature')}${tile('Conversion',nums.conv+'%','Avg '+nums.days+' days to sign')}
+  </div>`
+  +`<div class="grid">
+    ${card('New MRC against target pace',line({label:name+' cumulative new MRC against target pace',labels:days,series:[{name:'Target pace',data:tp,color:'var(--ink)',dash:true},{name:'Actual',data:act,color:S[0],area:true}]})+legend([['Actual','var(--s1)'],['Target pace','var(--muted)']]),'Actual above the dashed line means ahead of the month’s plan. Target is pro-rated to today.','wait')}
+    ${card('Representative performance',
+      hstack({label:'New MRC per representative',rows:reps.map(r=>({label:r[0],parts:[{v:r[1],color:r[2]==='OVER'?'var(--ok)':r[2]==='NEAR'?'var(--warn)':'var(--bad)',name:r[2]}]}))})
+      +legend([['Over target pace','var(--ok)'],['Near (50–99%)','var(--warn)'],['Under (below 50%)','var(--bad)']]),'Bars are new MRC in rand thousands. Colour shows pace against the pro-rated target. Visible to managers only.','wait')}
+    ${card('Quote funnel',cols({label:name+' quotes issued, signed and expired',labels:['Issued','Signed','Expired','Open'],values:nums.funnel,colors:['var(--s1)','var(--ok)','var(--bad)','var(--s3)'],h:190}),'Of every quote issued, how many were signed, how many expired and how many are still open.','live')}
+  </div>`
+  +table('Open quotes awaiting signature','Biggest first',['Quote','Representative','Open MRC','Age','Status'],[
+    ['Quote 5521 · Client F','Rep A','R 42 000','46 days',chip('bad','Over 30 days')],
+    ['Quote 5538 · Client G','Rep B','R 31 500','21 days',chip('warn','Follow up')],
+    ['Quote 5544 · Client H','Rep C','R 18 200','9 days',chip('ok','On track')]])
+  +defs(['New service means a blank annuity type. Upgrades and renewals are shown separately.','SOFs count when OTP-confirmed and active, by confirmation date. Ninja sign-ups count by created date, licences excluded.','Targets are per CRM and pro-rated to today. The roster and exclusions are set by Commercial leadership.','Winelands on the live dashboard is shown here as South.']);
+}
+VIEWS['commercial-north'] = () => commercial('commercial-north','Commercial North',{target:200000,step:2400,wob:800,mrc:'112 400',pace:71,sofs:62,ninja:41,today:'2 550',open:38,openVal:'612 000',conv:58,days:4.1,funnel:[91,53,22,38],reps:[['Rep A',34,'OVER'],['Rep B',27,'NEAR'],['Rep C',21,'NEAR'],['Rep D',14,'UNDER'],['Rep E',9,'UNDER']]});
+VIEWS['commercial-south'] = () => commercial('commercial-south','Commercial South',{target:200000,step:1500,wob:600,mrc:'83 300',pace:54,sofs:48,ninja:35,today:'1 900',open:34,openVal:'455 000',conv:50,days:5.2,funnel:[78,39,24,34],reps:[['Rep F',30,'OVER'],['Rep G',20,'NEAR'],['Rep H',17,'NEAR'],['Rep I',11,'UNDER'],['Rep J',5,'UNDER']]});
+
+VIEWS.enterprise = () => head('enterprise','Proposed view. Enterprise has its own target and branch on the live dashboard but no page of its own, so the measures below need confirming.')
+  +`<div class="tiles">
+    ${tile('New-service MRC','R 49 800','Branch target R 25 000 a month','','proposed')}${tile('New logos','7','proposed','','proposed')}${tile('Pipeline value','R 3.1m','proposed','','proposed')}
+    ${tile('Open quotes','10','proposed','','proposed')}${tile('Enterprise support SLA','94%','proposed','','proposed')}
+  </div>`
+  +`<div class="grid">${card('Monthly new MRC against target',cols({label:'Enterprise monthly new MRC against target',labels:['Jul','Aug','Sep','Oct','Nov'],values:[30500,37500,19200,4800,49800],colors:['var(--s4)'],ref:25000,refLabel:'monthly target',h:200}),'Enterprise has few, large deals, so a single month can sit far above or below target.','wait')}
+  ${card('Which measures matter for Enterprise?','<p style="font-size:.86rem;color:var(--muted)">To confirm with the division: accounts at risk, renewals due in 90 days, project hand-overs, and Enterprise support response times.</p>','Dashed tiles above are suggestions, not agreed measures.','')}</div>`;
+
+VIEWS.support = () => {
+  return head('support','Support, VIP, Enterprise and Channel desks with Projects, live from Aluxium. Click a queue row to switch the tiles.')
+  +`<div class="tiles">
+    ${tile('Total open tickets','101','23 reseller messages unanswered')}${tile('New in period','257','225 resolved or closed')}${tile('Actively progressing','21','Green, healthy','ok')}
+    ${tile('Awaiting reseller or vendor','47','Not counted as neglected')}${tile('Awaiting ICTGlobe action','30','4 unassigned','warn','click')}${tile('Requiring follow-up','20','Amber','warn','click')}
+    ${tile('Need intervention','7','3 repeated reseller follow-ups','bad','click')}${tile('Out of SLA','14','3 due soon, 4 customers breached','bad','click')}${tile('Stagnant (over 10 days)','12','2 overdue commitments','bad','click')}${tile('Need management assistance','11','0 escalated','warn')}
+  </div>`
+  +`<div class="grid">
+    ${card('Queue groups by status',hstack({label:'Support queue groups by status',rows:[
+        {label:'Support Desks',parts:[{v:3,color:'var(--bad)',name:'Red'},{v:2,color:'var(--warn)',name:'Amber'},{v:19,color:'var(--ok)',name:'Green'},{v:15,color:'var(--faint)',name:'Waiting'}]},
+        {label:'Channel Desks',parts:[{v:0,color:'var(--bad)',name:'Red'},{v:7,color:'var(--warn)',name:'Amber'},{v:2,color:'var(--ok)',name:'Green'},{v:34,color:'var(--faint)',name:'Waiting'}]},
+        {label:'Projects',parts:[{v:4,color:'var(--bad)',name:'Red'},{v:11,color:'var(--warn)',name:'Amber'},{v:0,color:'var(--ok)',name:'Green'},{v:4,color:'var(--faint)',name:'Waiting'}]}]})
+      +legend([['Red','var(--bad)'],['Amber','var(--warn)'],['Green','var(--ok)'],['Waiting on vendor','var(--faint)']]),'Support Desks and Channel Desks are the two support teams. Projects tickets are tracked alongside.','live')}
+    ${card('Ageing since last meaningful activity',cols({label:'Open tickets by time since last meaningful activity',labels:['On track|0–2 wd','Attention|3–5 wd','Stagnant|6–10 wd','Critical|over 10 wd'],values:[46,28,15,12],colors:['var(--ok)','var(--warn)','var(--bad)','var(--bad)'],h:200}),'Age is counted from the last real reply or note, not the last edit. Weekends and public holidays are excluded.','live')}
+    ${card('Created and resolved, last 30 days',line({label:'Support tickets created and resolved per day',labels:dayLabels(30),series:[{name:'Created',data:rnd(1,30,34,9),color:S[0],area:true},{name:'Resolved',data:rnd(3,30,30,8),color:S[1]}]})+legend([['Created','var(--s1)'],['Resolved','var(--s2)']]),'The gap between the lines is how fast the backlog is growing or shrinking.','live')}
+  </div>`
+  +table('Tickets out of SLA','Most overdue first',['Ticket','Queue','Customer','Last activity','Status'],[
+    ['#104466 · Link down','Channel Desks','Client K','5 days ago',chip('bad','SLA breached')],
+    ['#104510 · Slow speeds','Support Desks','Client L','3 days ago',chip('bad','SLA breached')],
+    ['#104533 · Router fault','Projects','Client M','1 day ago',chip('warn','Due soon')]])
+  +defs(['Stagnant is measured from the last meaningful activity: a reseller message, a reply or a substantive note.','Thresholds are 2, 5 and 10 working days. Weekends and South African public holidays are excluded.','Tickets waiting on a reseller or vendor are grey and are not counted as neglected.']);
+};
+
+VIEWS.finance = () => head('finance','Debtors, Accounts and Creditors queues and the billing queue, live from Aluxium.')
+  +`<div class="tiles">
+    ${tile('Waiting on Finance','38','7 older than 5 days','warn','click')}${tile('New in period','212','53 resolved or closed')}${tile('AR removals pending','11','2 older than 5 days','warn','click')}
+    ${tile('Billing disputes','3','','bad','click')}${tile('Overdue commitments','4','Documents requested, not sent','warn')}${tile('Collections at risk','5','Need management','bad','click')}
+  </div>`
+  +`<div class="grid">
+    ${card('Billing queue by pipeline and age',hstack({label:'Orders waiting on Finance by pipeline and age',rows:[
+        {label:'Orion',parts:[{v:12,color:'var(--ok)',name:'0–2 days'},{v:6,color:'var(--warn)',name:'3–5 days'},{v:3,color:'var(--bad)',name:'Over 5 days'}]},
+        {label:'Leo',parts:[{v:7,color:'var(--ok)',name:'0–2 days'},{v:3,color:'var(--warn)',name:'3–5 days'},{v:2,color:'var(--bad)',name:'Over 5 days'}]},
+        {label:'MSP',parts:[{v:2,color:'var(--ok)',name:'0–2 days'},{v:1,color:'var(--warn)',name:'3–5 days'},{v:2,color:'var(--bad)',name:'Over 5 days'}]}]})
+      +legend([['0–2 days','var(--ok)'],['3–5 days','var(--warn)'],['Over 5 days','var(--bad)']]),'Orders stay in this queue until billed. Red segments have waited more than five days.','live')}
+    ${card('Queues by status',cols({label:'Finance queues by open items',labels:['Debtors','Accounts','Creditors','AR|removals'],values:[14,9,5,11],colors:['var(--s1)','var(--s2)','var(--s4)','var(--s3)'],h:200}),'How much work sits in each Finance queue right now.','live')}
+    ${card('AR removals per week',line({label:'AR removals per week, last 12 weeks',labels:['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'],series:[{name:'Removals',data:[8,10,7,12,9,14,11,10,13,9,12,11],color:S[3],area:true}]}),'A rising line means more accounts are being removed from billing each week.','live')}
+  </div>`
+  +table('Orders waiting on Finance','Oldest first',['Order','Pipeline','Queue','Waiting','Status'],[
+    ['OR#10301 · Client N','Orion','Billing queue','12 days',chip('bad','Over 5 days')],
+    ['OR#10322 · Client O','Leo','AR removal','8 days',chip('bad','Over 5 days')],
+    ['OR#10360 · Client P','MSP','Billing queue','4 days',chip('warn','Follow up')]])
+  +defs(['Ready for billing means the order has reached Billing, QA or Done in the period.','Ageing is counted in working days from the date the order entered the Finance queue.','Profit and margin figures stay hidden unless the user has finance access.']);
+
+/* ---------- shell ---------- */
+const chipsEl=document.getElementById('chips'), viewEl=document.getElementById('view');
+function render(){
+  let key=(location.hash||'').slice(1); if(!VIEWS[key]) key='overview';
+  chipsEl.innerHTML = ORDER.map(k=>`<button class="chip-btn" type="button" data-k="${k}" aria-pressed="${k===key}">${DIVS[k].color?`<span class="dot" style="background:${DIVS[k].color}"></span>`:''}${DIVS[k].label}</button>`).join('')
+    + `<span class="chip-btn tbc" title="Divisions still to be confirmed">Executive · Projects · to be confirmed</span>`;
+  viewEl.innerHTML = VIEWS[key]();
+  document.title = 'SLiM Performance Section';
+}
+function go(k){ if(location.hash.slice(1)===k) render(); else location.hash=k; }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(b){go(b.dataset.k);return;}
+  const g=e.target.closest('[data-go]'); if(g){go(g.dataset.go);window.scrollTo({top:0});}
+});
+window.addEventListener('hashchange',render);
+render();
+</script>

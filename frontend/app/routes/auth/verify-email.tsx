@@ -5,7 +5,6 @@ import { CheckCircle, Loader, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useVerifyEmailMutation } from '@/hooks/use-auths';
-import background from "../../components/images/block4.jpg"
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
@@ -13,7 +12,6 @@ const VerifyEmail = () => {
   const token = searchParams.get("token");
   const [isSuccess, setIsSuccess] = useState(false);
   const { mutate, isPending: isVerifying} = useVerifyEmailMutation();
-  useEffect( () => {document.body.style.backgroundImage =`url(${background})`})
   useEffect(() => {
     if (token) {
       mutate(

@@ -1,0 +1,333 @@
+<title>SLiM Access &amp; Vetting Design</title>
+<style>
+  :root {
+    --ground: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #eef2f8;
+    --text: #0f1b2d;
+    --muted: #55637a;
+    --border: #dde3ec;
+    --accent: #1f5fd6;
+    --navy: #0b2147;
+    --ok: #1a7f4b;
+    --warn: #b45309;
+    --bad: #b91c1c;
+    --ok-bg: #e4f3ea;
+    --warn-bg: #fbeedd;
+    --bad-bg: #fbe4e4;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --maxw: 900px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0c1322; --surface: #131d30; --surface-2: #1a2740;
+      --text: #e8edf6; --muted: #93a0b8; --border: #27324a;
+      --accent: #6aa0ff; --navy: #9fc0ff;
+      --ok: #58c48b; --warn: #e0a45f; --bad: #ef6b6b;
+      --ok-bg: #10331f; --warn-bg: #3a2a12; --bad-bg: #3a1717;
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #f6f8fb; --surface: #ffffff; --surface-2: #eef2f8;
+    --text: #0f1b2d; --muted: #55637a; --border: #dde3ec;
+    --accent: #1f5fd6; --navy: #0b2147;
+    --ok: #1a7f4b; --warn: #b45309; --bad: #b91c1c;
+    --ok-bg: #e4f3ea; --warn-bg: #fbeedd; --bad-bg: #fbe4e4;
+  }
+  :root[data-theme="dark"] {
+    --ground: #0c1322; --surface: #131d30; --surface-2: #1a2740;
+    --text: #e8edf6; --muted: #93a0b8; --border: #27324a;
+    --accent: #6aa0ff; --navy: #9fc0ff;
+    --ok: #58c48b; --warn: #e0a45f; --bad: #ef6b6b;
+    --ok-bg: #10331f; --warn-bg: #3a2a12; --bad-bg: #3a1717;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .page {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    padding: 3rem 1.25rem 5rem;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; }
+
+  .eyebrow {
+    font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 .4rem;
+  }
+  h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.1; margin: 0 0 .6rem; letter-spacing: -.02em; text-wrap: balance; }
+  h2 { font-size: 1.5rem; margin: 0 0 .3rem; letter-spacing: -.01em; text-wrap: balance; }
+  h3 { font-size: 1.05rem; margin: 1.4rem 0 .5rem; }
+  p { margin: .5rem 0; max-width: 68ch; }
+  a { color: var(--accent); }
+  .lede { font-size: 1.12rem; color: var(--muted); max-width: 64ch; }
+
+  section { margin-top: 3.25rem; }
+  .rule { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.4rem; }
+  .grid { display: grid; gap: 1rem; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 720px) { .g2, .g4 { grid-template-columns: 1fr; } }
+
+  .tier { border-top: 4px solid var(--accent); }
+  .tier h3 { margin: .2rem 0 .3rem; font-size: 1.1rem; }
+  .tier .who { font-size: .82rem; color: var(--muted); }
+  .tier ul { margin: .6rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+  .tier li { margin: .2rem 0; }
+
+  .chip { display: inline-block; font-size: .78rem; font-weight: 600; padding: .18rem .55rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); margin: .15rem .2rem .15rem 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  th, td { text-align: left; padding: .7rem .85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td code, .mono { font-family: var(--mono); font-size: .84em; }
+
+  .callout { border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; padding: .9rem 1.1rem; margin: 1rem 0; }
+  .callout strong { color: var(--accent); }
+
+  .pill-ok { color: var(--ok); background: var(--ok-bg); }
+  .pill-warn { color: var(--warn); background: var(--warn-bg); }
+  .pill-bad { color: var(--bad); background: var(--bad-bg); }
+  .state { display: inline-block; font-size: .78rem; font-weight: 700; padding: .18rem .55rem; border-radius: 6px; }
+
+  pre.mermaid { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; overflow-x: auto; text-align: center; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 1rem 0 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: .3rem 0 .8rem 2.6rem; border-left: 2px solid var(--border); margin-left: .9rem; }
+  ol.steps li::before { content: counter(s); position: absolute; left: -.95rem; top: .15rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+  ol.steps li:last-child { border-left-color: transparent; }
+  ol.steps b { color: var(--text); }
+
+  .q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .85rem 1.1rem; margin: .7rem 0; }
+  .q b { color: var(--accent); }
+  .foot { margin-top: 3rem; font-size: .82rem; color: var(--muted); }
+</style>
+
+<div class="page">
+<div class="wrap">
+
+  <p class="eyebrow">SLiM · v2 architecture note</p>
+  <h1>Access control &amp; client vetting</h1>
+  <p class="lede">A recap of the vetting requirements and a proposed model for how staff and external users are authorized across the portal — invite-only, attribute-driven, and scoped per section and per project.</p>
+
+  <hr class="rule" style="margin-top:2rem;">
+
+  <!-- ============ VETTING ============ -->
+  <section>
+    <p class="eyebrow">Part 1</p>
+    <h2>Client vetting</h2>
+    <p>What we agreed so far, and a recommendation for turning today's placeholder into a working feature when you're ready.</p>
+
+    <h3>Where it stands now</h3>
+    <p>Vetting currently exists as a <em>visual placeholder</em> in two spots: a section at the bottom of Onboarding, and a per-client subsection inside the client view/edit card. No data is stored yet. The agreed shape is:</p>
+    <p>
+      <span class="state pill-warn">Pending</span>
+      <span class="state" style="background:var(--surface-2);color:var(--muted);">In Progress</span>
+      <span class="state pill-ok">Complete</span>
+      &nbsp;→ outcome per client:
+      <span class="state pill-ok">Approved</span>
+      <span class="state pill-bad">Declined</span>
+    </p>
+
+    <h3>Proposed workflow</h3>
+    <pre class="mermaid">
+stateDiagram-v2
+    [*] --> Pending: client added to onboarding
+    Pending --> InProgress: vetter picks it up
+    InProgress --> Complete: checks done
+    Complete --> Approved
+    Complete --> Declined
+    Approved --> [*]: onboarding may advance
+    Declined --> Pending: re-submit with fixes
+    </pre>
+
+    <h3>Recommendation</h3>
+    <p>Give each onboarding client one <span class="mono">Vetting</span> record rather than a loose flag, so the outcome is auditable:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Field</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">stage</td><td>Pending / In Progress / Complete — drives the board columns</td></tr>
+          <tr><td class="mono">outcome</td><td>Approved / Declined (set only at Complete)</td></tr>
+          <tr><td class="mono">checklist[]</td><td>The documents/checks required (MRA, NDA, credit, FICA…)</td></tr>
+          <tr><td class="mono">assignedVetter</td><td>Who owns the vetting — gated by a “vetting” capability (see Part 2)</td></tr>
+          <tr><td class="mono">decidedBy / decidedAt</td><td>Audit trail for the approve/decline decision</td></tr>
+          <tr><td class="mono">notes</td><td>Rich-text rationale (reuse the EXCO editor)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Tie-in:</strong> the client's vetting stage shows on the Onboarding card, and marking <span class="state pill-ok">Approved</span> can auto-advance that client's onboarding status. Who may vet is a <em>capability</em>, not a title — so Finance/Compliance staff get it without being admins.
+    </div>
+  </section>
+
+  <hr class="rule" style="margin-top:2.5rem;">
+
+  <!-- ============ AUTHORIZATION ============ -->
+  <section>
+    <p class="eyebrow">Part 2</p>
+    <h2>How users are authorized</h2>
+    <p>The core idea: <b>separate three things that today tend to get tangled</b> — <em>who a person is</em> (tier), <em>where they sit in the org</em> (attributes), and <em>what they're allowed into</em> (grants). Keep them independent and the model stays flexible as titles and teams change.</p>
+
+    <div class="grid g2" style="margin-top:1.2rem;">
+      <div class="card"><h3 style="margin-top:.2rem;">1 · Tier <span class="mono" style="color:var(--muted);font-weight:400;">(role)</span></h3><p style="margin:0;font-size:.9rem;">Coarse capability level. One per user. Decides who can invite, edit, or only view.</p></div>
+      <div class="card"><h3 style="margin-top:.2rem;">2 · Attributes</h3><p style="margin:0;font-size:.9rem;">Region(s), department(s), and job title. Used to <em>place</em> a person and scope what they touch — not to hardcode permissions.</p></div>
+      <div class="card"><h3 style="margin-top:.2rem;">3 · Module grants</h3><p style="margin:0;font-size:.9rem;">Explicit on/off access to gated sections (EXCO, Global…), set by the SuperAdmin at invite time.</p></div>
+      <div class="card"><h3 style="margin-top:.2rem;">4 · Resource scope</h3><p style="margin:0;font-size:.9rem;">Division ownership (EXCO cards/KPIs) and project membership decide <em>which records</em> inside a section.</p></div>
+    </div>
+
+    <h3>The four tiers</h3>
+    <div class="grid g4">
+      <div class="card tier"><h3>SuperAdmin</h3><p class="who">Owner / IT</p><ul><li>Everything</li><li><b>Only</b> role that invites users &amp; sets authorizations</li><li>Manages division members</li></ul></div>
+      <div class="card tier" style="border-top-color:var(--navy);"><h3>Admin</h3><p class="who">Ops leadership</p><ul><li>Manage content across sections</li><li>Edit onboarding, projects, EXCO</li><li>Cannot invite users</li></ul></div>
+      <div class="card tier" style="border-top-color:var(--ok);"><h3>Staff</h3><p class="who">Internal employee</p><ul><li>Access = attributes + grants</li><li>Edits what they own/are assigned</li><li>Suggests elsewhere</li></ul></div>
+      <div class="card tier" style="border-top-color:var(--warn);"><h3>Client</h3><p class="who">External</p><ul><li>Read-only, project-scoped</li><li>Only authorized projects</li><li>No EXCO / Global / Members</li></ul></div>
+    </div>
+
+    <h3>Attributes a SuperAdmin sets per staff member</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Dimension</th><th>Values (multi-select)</th><th>Drives</th></tr></thead>
+        <tbody>
+          <tr><td><b>Region</b></td><td><span class="chip">North</span><span class="chip">South</span></td><td>Scoping + division placement</td></tr>
+          <tr><td><b>Department</b></td><td><span class="chip">Finance</span><span class="chip">Operations</span><span class="chip">Commercial</span><span class="chip">Support</span><span class="chip">Projects</span></td><td>Scoping + division placement</td></tr>
+          <tr><td><b>Title</b></td><td><span class="chip">Executive</span><span class="chip">Regional Head</span><span class="chip">Manager</span><span class="chip">Team Leader</span><span class="chip">Sales Rep</span><span class="chip">Account Manager</span><span class="chip">CRM</span><span class="chip">Field Services</span><span class="chip">Support</span></td><td>Informational + sensible defaults</td></tr>
+          <tr><td><b>Modules</b></td><td><span class="chip">EXCO</span><span class="chip">Global</span><span class="chip">Onboarding</span><span class="chip">Vetting</span></td><td>Section entry (explicit grant)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Useful pattern:</strong> most EXCO divisions <em>compose</em> from Department × Region — “Commercial” + “North” = <span class="mono">Commercial [North]</span>. So the division-member assignment we already built can be pre-filled from a person's attributes. A few divisions don't compose cleanly (Support splits Resellers / Service&nbsp;Edge, and Executive / Enterprise stand alone), so keep division ownership as its own assignable list rather than forcing it to derive.
+    </div>
+
+    <h3>How the layers stack</h3>
+    <pre class="mermaid">
+flowchart TD
+    U["Signed-in user"] --> A{"Active account?"}
+    A -- no --> X["Blocked"]
+    A -- yes --> T{"Tier"}
+    T -- SuperAdmin --> ALL["Full access"]
+    T -- Admin --> CONTENT["Manage content"]
+    T -- Client --> CP["Only authorized projects (read-only)"]
+    T -- Staff --> M{"Module granted? (e.g. EXCO)"}
+    M -- no --> V["Section hidden"]
+    M -- yes --> S{"Resource scope"}
+    S --> D["Division assigned → edit"]
+    S --> P["Project member → per project role"]
+    S --> R["Otherwise → view / suggest"]
+    </pre>
+
+    <h3>Data model</h3>
+    <pre class="mermaid">
+erDiagram
+    USER ||--o{ EXCO_ASSIGNMENT : "assigned to division"
+    USER ||--o{ PROJECT_MEMBER : "member of"
+    USER ||--o{ CLIENT_ACCESS : "authorized for"
+    USER ||--o| INVITE : "activated via"
+    ONBOARDING ||--o| VETTING : "has"
+    USER {
+        string email
+        enum   role "superadmin | admin | staff | client"
+        list   regions "North, South"
+        list   departments "Finance, Operations, ..."
+        string title
+        json   modules "exco, global, ..."
+        enum   status "invited | active | disabled"
+    }
+    INVITE { string token   date expiresAt }
+    EXCO_ASSIGNMENT { string division }
+    PROJECT_MEMBER { enum projectRole "manager | lead | member" }
+    CLIENT_ACCESS { string scope "read-only" }
+    VETTING { enum stage   enum outcome }
+    </pre>
+  </section>
+
+  <hr class="rule" style="margin-top:2.5rem;">
+
+  <!-- ============ INVITE FLOW ============ -->
+  <section>
+    <p class="eyebrow">Part 3</p>
+    <h2>Invite-only onboarding</h2>
+    <p>Self-registration is removed. An account can only exist if a SuperAdmin created it, so anyone whose email isn't already in the system simply cannot get in.</p>
+
+    <pre class="mermaid">
+sequenceDiagram
+    actor SA as SuperAdmin
+    participant Sys as SLiM
+    actor P as Invited person
+    SA->>Sys: Invite (email + tier + attributes + grants)
+    Sys->>Sys: Email already in use? → reject
+    Sys->>Sys: Create pending user (no password) + token
+    Sys->>P: Email “Set up your account” link
+    P->>Sys: Open link → set &amp; confirm password
+    Sys->>Sys: Mark account active
+    P->>Sys: Sign in (works only for active accounts)
+    </pre>
+
+    <ol class="steps">
+      <li><b>SuperAdmin invites</b> from Workspace Members → enters the email and multi-selects tier, region(s), department(s), title, and module grants (for a client, the authorized projects instead).</li>
+      <li><b>System validates</b> — rejects an email that already exists (“already in use”) and anything malformed.</li>
+      <li><b>Pending account created</b> with <span class="mono">status: invited</span>, no password, plus a signed, expiring invite token.</li>
+      <li><b>Email sent</b> with a one-time “Set up your account” link.</li>
+      <li><b>Person sets a password</b> (set + confirm) → <span class="mono">status: active</span>.</li>
+      <li><b>Login is gated</b> — the sign-up route is gone, so only pre-loaded, active accounts can authenticate. Outsiders are blocked at the door.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Note:</strong> this replaces the current open sign-up. We keep “forgot password”, but new accounts only ever originate from a SuperAdmin invite.
+    </div>
+  </section>
+
+  <hr class="rule" style="margin-top:2.5rem;">
+
+  <!-- ============ CLIENTS ============ -->
+  <section>
+    <p class="eyebrow">Part 4</p>
+    <h2>External clients</h2>
+    <p>Clients are invited the same way, but the invite captures <b>which projects</b> they may see and nothing else. They never touch internal sections.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:.2rem;">What a client sees</h3>
+        <ul style="font-size:.9rem;padding-left:1.1rem;">
+          <li>Only the projects on their authorized list</li>
+          <li>Read-only, with sensitive fields redacted (already partly built)</li>
+          <li>A focused dashboard — no registry, no other clients' data</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:.2rem;">What a client never sees</h3>
+        <ul style="font-size:.9rem;padding-left:1.1rem;">
+          <li>EXCO, Global, Divisions, Onboarding, Vetting</li>
+          <li>Workspace Members / other users</li>
+          <li>Any project they aren't explicitly authorized for</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" style="margin-top:2.5rem;">
+
+  <!-- ============ DECISIONS ============ -->
+  <section>
+    <p class="eyebrow">Over to you</p>
+    <h2>Decisions that shape the build</h2>
+    <div class="q"><b>Tiers</b> — confirm the four (SuperAdmin, Admin, Staff, Client) and their names. Should Admin also be able to invite, or SuperAdmin only?</div>
+    <div class="q"><b>Attribute lists</b> — are Region (North/South), the five Departments, and the Title list complete, or are there more?</div>
+    <div class="q"><b>Module access</b> — explicit toggles per user (recommended), or auto-derived from title (e.g. Executives always get EXCO)?</div>
+    <div class="q"><b>Division ownership</b> — pre-fill from Department × Region, then let SuperAdmin adjust (recommended), or always manual?</div>
+    <div class="q"><b>Vetting</b> — who holds the “vetting” capability, and should an Approved outcome auto-advance the client's onboarding status?</div>
+    <div class="q"><b>Clients</b> — authorized per individual project, or per grouping of projects?</div>
+  </section>
+
+  <p class="foot">SLiM v2 · access &amp; vetting design note — for review, not yet built. Diagrams are proposals; nothing here changes the app until confirmed.</p>
+
+</div>
+</div>

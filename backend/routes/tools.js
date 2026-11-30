@@ -1,0 +1,100 @@
+import express from "express";
+import { z } from "zod";
+import { validateRequest } from "zod-express-middleware";
+import authMiddleware from "../middleware/auth-middleware.js";
+import { requireRole } from "../middleware/role-middleware.js";
+import {
+  getProductWheel,
+  updateProductCategory,
+  updateProductSettings,
+} from "../controllers/tools-product-wheel.js";
+
+const router = express.Router();
+
+// Tools are for staff. Clients are refused here; whether someone may EDIT a
+// tool is decided inside the controller (admin tier or the tool's editor grant).
+const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
+
+const text = (max) => z.string().max(max);
+const list = (itemMax, maxItems) => z.array(text(itemMax)).max(maxItems);
+// Anything that becomes a link must be a normal web address (blocks javascript: links).
+const webUrl = z.string().max(300).refine((v) => v === "" || /^https?:\/\//i.test(v), "Must start with http:// or https://");
+const emailish = z.string().max(200).refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Not a valid email address");
+const slug = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "Use lower-case letters, numbers, - or _");
+
+const productBody = z
+  .object({
+    id: slug,
+    name: text(120).min(1),
+    what: text(300),
+    offer: text(2500),
+    ideal: list(160, 30),
+    benefits: list(300, 30),
+    opp: text(1500),
+    tech: list(300, 40).optional(),
+    help: text(600),
+    related: z.array(z.union([slug, z.object({ segment: slug, label: text(120) }).strict()])).max(20).optional(),
+    promo: text(60).optional(),
+    reseller: z.boolean().optional(),
+    verify: z.boolean().optional(),
+    ask: list(300, 6).optional(),
+    say: text(400).optional(),
+    label: list(40, 3).optional(),
+  })
+  .strict();
+
+router.get("/product-wheel", ...staff, getProductWheel);
+
+router.put(
+  "/product-wheel/categories/:slug",
+  ...staff,
+  validateRequest({
+    params: z.object({ slug }),
+    body: z
+      .object({
+        name: text(80).min(1),
+        tagline: text(200),
+        wheel: list(30, 3).min(1),
+        products: z.array(productBody).min(1).max(30),
+      })
+      .strict(),
+  }),
+  updateProductCategory
+);
+
+router.put(
+  "/product-wheel/settings",
+  ...staff,
+  validateRequest({
+    body: z
+      .object({
+        needs: z.array(z.object({ label: text(120).min(1), ids: z.array(slug).max(10) }).strict()).max(20),
+        contact: z
+          .object({
+            phoneLocal: text(40),
+            phoneIntl: text(40),
+            email: emailish,
+            ticket: webUrl,
+            site: webUrl,
+            crm: z
+              .object({
+                first: text(60),
+                name: text(100),
+                role: text(80),
+                initials: text(4),
+                office: text(40),
+                mobile: text(40),
+                email: emailish,
+                web: webUrl,
+                webLabel: text(80),
+              })
+              .strict(),
+          })
+          .strict(),
+      })
+      .strict(),
+  }),
+  updateProductSettings
+);
+
+export default router;

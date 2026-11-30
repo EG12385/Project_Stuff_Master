@@ -1,5 +1,5 @@
 import { signUpSchema } from '@/lib/schema';
-import React, { useEffect } from 'react'
+import React from 'react'
 import { useForm } from 'react-hook-form';
 import z from 'zod';
 import { zodResolver} from '@hookform/resolvers/zod';
@@ -10,7 +10,6 @@ import {
   CardHeader, 
   CardTitle 
 } from '@/components/ui/card';
-import background from '@/components/images/block4.jpg';
 //import sky from '@/components/images/sky.png';
 import { 
   Form, 
@@ -46,7 +45,6 @@ const form = useForm<SignupFormData>({
 
 const {mutate, isPending} = useSignUpMutation();
 
-useEffect( () => {document.body.style.backgroundImage =`url(${background})`})
 
 const handleOnSubmit = (values: SignupFormData) => {
   mutate(values, {
@@ -56,7 +54,7 @@ const handleOnSubmit = (values: SignupFormData) => {
         "Please check your email for a verification link. If you don't see it, please check your spam folder"
       });
       form.reset();
-      navigate("./sign-in");
+      navigate("/sign-in");
     },
         onError: (error: any) => {
         const errorMessage =

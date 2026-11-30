@@ -1,0 +1,352 @@
+<title>SLiM KPI & Reporting — Design Mockup</title>
+<style>
+  :root {
+    --ground:#f5f7fb; --surface:#ffffff; --surface-2:#eef2f8; --ink:#0f1b2d;
+    --muted:#5a6a82; --faint:#8a97ab; --border:#e2e7ef; --grid:#eef1f6;
+    --accent:#1f5fd6; --navy:#0b2147;
+    --s1:#2563eb; --s2:#0d9488; --s3:#f59e0b; --s4:#7c3aed; --s5:#db2777; --s6:#16a34a;
+    --good:#1a7f4b; --good-bg:#e4f3ea; --warn:#b45309; --warn-bg:#fbeedd; --bad:#b91c1c; --bad-bg:#fbe4e4;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --ground:#0b1220;--surface:#121c2e;--surface-2:#1a2740;--ink:#e9eef7;--muted:#9aa7bd;--faint:#6b7994;--border:#243149;--grid:#1c2740;
+    --accent:#6aa0ff;--navy:#9fc0ff;
+    --s1:#5c93ff;--s2:#2dd4bf;--s3:#fbbf24;--s4:#a78bfa;--s5:#f472b6;--s6:#4ade80;
+    --good:#5cc48b;--good-bg:#10331f;--warn:#e0a45f;--warn-bg:#3a2a12;--bad:#ef6b6b;--bad-bg:#3a1717;
+  }}
+  :root[data-theme="light"]{--ground:#f5f7fb;--surface:#ffffff;--surface-2:#eef2f8;--ink:#0f1b2d;--muted:#5a6a82;--faint:#8a97ab;--border:#e2e7ef;--grid:#eef1f6;--accent:#1f5fd6;--navy:#0b2147;--s1:#2563eb;--s2:#0d9488;--s3:#f59e0b;--s4:#7c3aed;--s5:#db2777;--s6:#16a34a;--good:#1a7f4b;--good-bg:#e4f3ea;--warn:#b45309;--warn-bg:#fbeedd;--bad:#b91c1c;--bad-bg:#fbe4e4;}
+  :root[data-theme="dark"]{--ground:#0b1220;--surface:#121c2e;--surface-2:#1a2740;--ink:#e9eef7;--muted:#9aa7bd;--faint:#6b7994;--border:#243149;--grid:#1c2740;--accent:#6aa0ff;--navy:#9fc0ff;--s1:#5c93ff;--s2:#2dd4bf;--s3:#fbbf24;--s4:#a78bfa;--s5:#f472b6;--s6:#4ade80;--good:#5cc48b;--good-bg:#10331f;--warn:#e0a45f;--warn-bg:#3a2a12;--bad:#ef6b6b;--bad-bg:#3a1717;}
+
+  *{box-sizing:border-box}
+  body{margin:0}
+  .page{background:var(--ground);color:var(--ink);font-family:var(--sans);line-height:1.5;padding:1.75rem 1.25rem 4rem}
+  .wrap{max-width:1180px;margin:0 auto}
+  .eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 .3rem}
+  h1{font-size:clamp(1.6rem,3vw,2.1rem);margin:0 0 .3rem;letter-spacing:-.02em}
+  h2{font-size:1.15rem;margin:2.4rem 0 .2rem;letter-spacing:-.01em}
+  h3{font-size:.95rem;margin:0}
+  p{color:var(--muted);margin:.35rem 0}
+  .lede{font-size:1.02rem;max-width:70ch}
+  .tabular{font-variant-numeric:tabular-nums}
+
+  .globalnote{display:flex;align-items:center;gap:.6rem;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--s2);border-radius:0 10px 10px 0;padding:.6rem .9rem;margin:1rem 0 .2rem;font-size:.86rem;color:var(--muted)}
+  .globalnote b{color:var(--ink)}
+
+  .tabbar{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.4rem 0 1rem;border-bottom:1px solid var(--border)}
+  .tab{font-size:.86rem;font-weight:600;padding:.55rem .9rem;border-bottom:2px solid transparent;color:var(--muted);cursor:default}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab .badge{font-size:.62rem;background:var(--surface-2);color:var(--faint);border-radius:999px;padding:.05rem .4rem;margin-left:.35rem}
+
+  /* KPI stat tiles */
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:.85rem}
+  @media(max-width:1000px){.tiles{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem .9rem;display:flex;flex-direction:column;gap:.35rem}
+  .tile .label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+  .tile .val{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .tile .row{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+  .delta{font-size:.74rem;font-weight:700;display:inline-flex;align-items:center;gap:.15rem}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  .spark{width:100%;height:22px;display:block}
+
+  .grid{display:grid;gap:1rem;margin-top:1rem}
+  .g-3{grid-template-columns:1.6fr 1fr 1fr}
+  .g-2{grid-template-columns:1fr 1fr}
+  @media(max-width:900px){.g-3,.g-2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem}
+  .card .head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}
+  .card .sub{font-size:.75rem;color:var(--faint)}
+  .legend{display:flex;flex-wrap:wrap;gap:.7rem;font-size:.74rem;color:var(--muted);margin-top:.5rem}
+  .legend span{display:inline-flex;align-items:center;gap:.35rem}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+  .chip{font-size:.7rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;display:inline-flex;align-items:center;gap:.25rem}
+  .chip.good{color:var(--good);background:var(--good-bg)} .chip.warn{color:var(--warn);background:var(--warn-bg)} .chip.bad{color:var(--bad);background:var(--bad-bg)}
+
+  /* budget bars */
+  .bbar{display:grid;grid-template-columns:92px 1fr 56px;align-items:center;gap:.5rem;margin:.5rem 0;font-size:.8rem}
+  .bbar .track{position:relative;height:20px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+  .bbar .fill{position:absolute;inset:0 auto 0 0;border-radius:5px}
+  .bbar .marker{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}
+
+  /* funnel */
+  .funnel{display:flex;flex-direction:column;gap:.3rem;margin-top:.3rem}
+  .fstage{margin:0 auto;color:#fff;font-size:.76rem;font-weight:600;border-radius:6px;padding:.4rem .6rem;display:flex;justify-content:space-between;gap:1rem}
+
+  /* division strip */
+  .divstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.2rem}
+  @media(max-width:760px){.divstrip{grid-template-columns:1fr 1fr}}
+  .divcard{border:1px solid var(--border);border-radius:10px;padding:.6rem .7rem;display:flex;flex-direction:column;gap:.3rem}
+  .divcard .n{font-size:.78rem;font-weight:800}
+  .divcard .m{font-size:.72rem;color:var(--muted)}
+  .divcard .mini{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+  .divcard .mini i{display:block;height:100%;border-radius:3px}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  @media(max-width:820px){.two-col{grid-template-columns:1fr}}
+  ul.tight{margin:.3rem 0;padding-left:1.1rem} ul.tight li{margin:.2rem 0;font-size:.9rem;color:var(--muted)}
+  ul.tight li b{color:var(--ink)}
+  .kv{font-family:var(--mono);font-size:.82rem}
+  .rule{height:1px;background:var(--border);border:0;margin:2.2rem 0 0}
+  .foot{margin-top:2.4rem;font-size:.8rem;color:var(--faint)}
+  .pill{display:inline-block;font-size:.68rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;background:var(--surface-2);color:var(--faint)}
+</style>
+
+<div class="page"><div class="wrap">
+
+  <p class="eyebrow">SLiM · proposed section</p>
+  <h1>KPI &amp; Reporting</h1>
+  <p class="lede">A single hub for executive scorecards, division KPIs, budget monitoring and reports — built for an ICT operator's metrics (recurring revenue, network SLA, support, sales pipeline). This is a design mockup with sample data; charts get live data + hover in the real build.</p>
+
+  <div class="globalnote">
+    <span class="chip good">Global</span>
+    <span><b>Visibility:</b> the section opens to Global members &amp; admins; each card carries a scope flag — the Executive Scorecard is Global-visible, while detailed Budget &amp; Finance stays restricted to Finance/admins.</span>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active">Executive Scorecard</div>
+    <div class="tab">KPIs by Division<span class="badge">9</span></div>
+    <div class="tab">Budget &amp; Finance</div>
+    <div class="tab">Reports<span class="badge">library</span></div>
+  </div>
+
+  <!-- KPI TILES -->
+  <div class="tiles">
+    <div class="tile">
+      <span class="label">Revenue YTD</span>
+      <div class="val tabular">R 14.6m</div>
+      <div class="row"><span class="delta up">▲ 8.2% vs target</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s1)" stroke-width="2" points="2,18 17,17 32,15 47,15 62,12 77,11 92,8 107,6 118,4"/></svg>
+    </div>
+    <div class="tile">
+      <span class="label">MRR</span>
+      <div class="val tabular">R 1.21m</div>
+      <div class="row"><span class="delta up">▲ 3.1% MoM</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s2)" stroke-width="2" points="2,16 17,15 32,15 47,13 62,12 77,11 92,10 107,8 118,7"/></svg>
+    </div>
+    <div class="tile">
+      <span class="label">Gross margin</span>
+      <div class="val tabular">42.8%</div>
+      <div class="row"><span class="delta up">▲ 1.4 pts</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s6)" stroke-width="2" points="2,12 17,13 32,11 47,12 62,10 77,11 92,9 107,9 118,8"/></svg>
+    </div>
+    <div class="tile">
+      <span class="label">Active services</span>
+      <div class="val tabular">8,420</div>
+      <div class="row"><span class="delta up">▲ 214 net</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s4)" stroke-width="2" points="2,17 17,16 32,14 47,13 62,12 77,10 92,9 107,7 118,6"/></svg>
+    </div>
+    <div class="tile">
+      <span class="label">Churn</span>
+      <div class="val tabular">1.9%</div>
+      <div class="row"><span class="delta down">▲ 0.3 pts</span><span class="chip warn">Watch</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s3)" stroke-width="2" points="2,14 17,13 32,14 47,12 62,13 77,12 92,13 107,11 118,12"/></svg>
+    </div>
+    <div class="tile">
+      <span class="label">NPS</span>
+      <div class="val tabular">+46</div>
+      <div class="row"><span class="delta up">▲ 4</span><span class="chip good">On target</span></div>
+      <svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><polyline fill="none" stroke="var(--s5)" stroke-width="2" points="2,15 17,14 32,13 47,13 62,11 77,10 92,10 107,8 118,7"/></svg>
+    </div>
+  </div>
+
+  <!-- ROW: revenue vs target | uptime gauge | product mix -->
+  <div class="grid g-3">
+    <!-- Revenue vs Target -->
+    <div class="card">
+      <div class="head"><h3>Revenue vs Target</h3><span class="sub">R'000 · rolling 12 months</span></div>
+      <svg viewBox="0 0 560 200" width="100%" role="img" aria-label="Revenue versus target, rolling 12 months">
+        <!-- gridlines -->
+        <g stroke="var(--grid)" stroke-width="1">
+          <line x1="40" y1="20" x2="550" y2="20"/><line x1="40" y1="65" x2="550" y2="65"/>
+          <line x1="40" y1="110" x2="550" y2="110"/><line x1="40" y1="155" x2="550" y2="155"/>
+        </g>
+        <!-- y labels -->
+        <g fill="var(--faint)" font-size="10" font-family="var(--mono)">
+          <text x="8" y="24">1500</text><text x="8" y="69">1100</text><text x="8" y="114">700</text><text x="16" y="159">300</text>
+        </g>
+        <!-- actual area -->
+        <path d="M40,150 L86,140 L132,142 L178,128 L224,112 L270,116 L316,96 L362,84 L408,88 L454,66 L500,54 L546,40 L546,160 L40,160 Z" fill="var(--s1)" opacity="0.12"/>
+        <!-- actual line -->
+        <polyline fill="none" stroke="var(--s1)" stroke-width="2.5" points="40,150 86,140 132,142 178,128 224,112 270,116 316,96 362,84 408,88 454,66 500,54 546,40"/>
+        <!-- target dashed -->
+        <polyline fill="none" stroke="var(--s3)" stroke-width="2" stroke-dasharray="5 4" points="40,140 86,136 132,130 178,124 224,120 270,116 316,108 362,104 408,100 454,92 500,86 546,74"/>
+        <!-- endpoint marker + label -->
+        <circle cx="546" cy="40" r="3.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="512" y="32" font-size="10" font-weight="700" fill="var(--ink)" font-family="var(--mono)">1,360</text>
+        <!-- x labels -->
+        <g fill="var(--faint)" font-size="9">
+          <text x="30" y="175">Jul</text><text x="122" y="175">Sep</text><text x="214" y="175">Nov</text><text x="306" y="175">Jan</text><text x="398" y="175">Mar</text><text x="490" y="175">May</text>
+        </g>
+      </svg>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--s1)"></i> Actual revenue</span>
+        <span><i class="dot" style="background:var(--s3)"></i> Target</span>
+      </div>
+    </div>
+
+    <!-- Uptime gauge -->
+    <div class="card">
+      <div class="head"><h3>Network SLA</h3><span class="sub">this month</span></div>
+      <svg viewBox="0 0 220 130" width="100%" role="img" aria-label="Network uptime gauge 99.95 percent">
+        <path d="M20,120 A90,90 0 0 1 200,120" fill="none" stroke="var(--surface-2)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M20,120 A90,90 0 0 1 196,110" fill="none" stroke="var(--s6)" stroke-width="16" stroke-linecap="round"/>
+        <text x="110" y="104" text-anchor="middle" font-size="30" font-weight="800" fill="var(--ink)" font-family="var(--mono)">99.95%</text>
+        <text x="110" y="122" text-anchor="middle" font-size="10" fill="var(--faint)">uptime · SLA target 99.9%</text>
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-top:.3rem">
+        <span class="chip good">Above SLA</span>
+        <span class="kv" style="color:var(--muted)">MTTR 42m · 3 incidents</span>
+      </div>
+    </div>
+
+    <!-- Revenue by product (donut) -->
+    <div class="card">
+      <div class="head"><h3>Revenue by product</h3><span class="sub">YTD mix</span></div>
+      <div style="display:flex;align-items:center;gap:.8rem">
+        <svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Revenue by product line donut">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--surface-2)" stroke-width="16"/>
+          <!-- segments: circumference 289; gaps via dashoffset -->
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--s1)" stroke-width="16" stroke-dasharray="98 191" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--s2)" stroke-width="16" stroke-dasharray="72 217" stroke-dashoffset="-98" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--s4)" stroke-width="16" stroke-dasharray="52 237" stroke-dashoffset="-170" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--s3)" stroke-width="16" stroke-dasharray="38 251" stroke-dashoffset="-222" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--s5)" stroke-width="16" stroke-dasharray="29 260" stroke-dashoffset="-260" transform="rotate(-90 60 60)"/>
+          <text x="60" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" font-family="var(--mono)">R14.6m</text>
+          <text x="60" y="72" text-anchor="middle" font-size="8" fill="var(--faint)">YTD</text>
+        </svg>
+        <div class="legend" style="flex-direction:column;gap:.3rem;margin-top:0">
+          <span><i class="dot" style="background:var(--s1)"></i> Connectivity 34%</span>
+          <span><i class="dot" style="background:var(--s2)"></i> Cloud &amp; Hosting 25%</span>
+          <span><i class="dot" style="background:var(--s4)"></i> Managed Services 18%</span>
+          <span><i class="dot" style="background:var(--s3)"></i> Voice / VoIP 13%</span>
+          <span><i class="dot" style="background:var(--s5)"></i> Hardware 10%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW: budget vs actual | sales funnel -->
+  <div class="grid g-2">
+    <div class="card">
+      <div class="head"><h3>Budget vs Actual</h3><span class="sub">by department · YTD · bar = actual, line = budget</span></div>
+      <div class="bbar"><span>Operations</span><div class="track"><div class="fill" style="width:78%;background:var(--s1)"></div><div class="marker" style="left:82%"></div></div><span class="tabular" style="color:var(--muted)">R4.1m</span></div>
+      <div class="bbar"><span>Connectivity</span><div class="track"><div class="fill" style="width:91%;background:var(--s2)"></div><div class="marker" style="left:85%"></div></div><span class="tabular" style="color:var(--muted)">R3.4m</span></div>
+      <div class="bbar"><span>Commercial</span><div class="track"><div class="fill" style="width:64%;background:var(--s4)"></div><div class="marker" style="left:70%"></div></div><span class="tabular" style="color:var(--muted)">R2.2m</span></div>
+      <div class="bbar"><span>Support</span><div class="track"><div class="fill" style="width:73%;background:var(--s5)"></div><div class="marker" style="left:72%"></div></div><span class="tabular" style="color:var(--muted)">R1.8m</span></div>
+      <div class="bbar"><span>Projects</span><div class="track"><div class="fill" style="width:58%;background:var(--s6)"></div><div class="marker" style="left:66%"></div></div><span class="tabular" style="color:var(--muted)">R1.3m</span></div>
+      <div class="legend"><span><i class="dot" style="background:var(--ink);width:2px;height:12px;border-radius:1px"></i> Budget marker</span><span>Bar length = actual spend</span></div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>Sales pipeline</h3><span class="sub">this quarter · value &amp; count</span></div>
+      <div class="funnel">
+        <div class="fstage" style="width:100%;background:var(--s1)"><span>Leads</span><span class="tabular">R 9.8m · 142</span></div>
+        <div class="fstage" style="width:82%;background:var(--s2)"><span>Qualified</span><span class="tabular">R 6.4m · 88</span></div>
+        <div class="fstage" style="width:60%;background:var(--s4)"><span>Proposal</span><span class="tabular">R 4.1m · 47</span></div>
+        <div class="fstage" style="width:42%;background:var(--s5)"><span>Negotiation</span><span class="tabular">R 2.6m · 23</span></div>
+        <div class="fstage" style="width:26%;background:var(--s6)"><span>Won</span><span class="tabular">R 1.5m · 12</span></div>
+      </div>
+      <div class="legend"><span>Win rate <b style="color:var(--ink)">27%</b></span><span>Avg deal <b style="color:var(--ink)">R 125k</b></span><span>Cycle <b style="color:var(--ink)">38 days</b></span></div>
+    </div>
+  </div>
+
+  <!-- Division KPI strip -->
+  <div class="card" style="margin-top:1rem">
+    <div class="head"><h3>KPIs by division</h3><span class="sub">headline metric per division · full drill-down on the “KPIs by Division” tab</span></div>
+    <div class="divstrip">
+      <div class="divcard"><span class="n" style="color:#D46D25">Executive</span><span class="m">Revenue vs target</span><div class="mini"><i style="width:88%;background:#D46D25"></i></div><span class="m tabular">108% · R14.6m</span></div>
+      <div class="divcard"><span class="n" style="color:#92003A">Finance</span><span class="m">Gross margin</span><div class="mini"><i style="width:71%;background:#92003A"></i></div><span class="m tabular">42.8% · DSO 39d</span></div>
+      <div class="divcard"><span class="n" style="color:#91008D">Operations</span><span class="m">Network uptime</span><div class="mini"><i style="width:99%;background:#91008D"></i></div><span class="m tabular">99.95% · 3 incidents</span></div>
+      <div class="divcard"><span class="n" style="color:#266210">Commercial [N]</span><span class="m">Pipeline / win rate</span><div class="mini"><i style="width:64%;background:#266210"></i></div><span class="m tabular">R5.2m · 29%</span></div>
+      <div class="divcard"><span class="n" style="color:#266210">Commercial [S]</span><span class="m">Pipeline / win rate</span><div class="mini"><i style="width:58%;background:#266210"></i></div><span class="m tabular">R4.6m · 25%</span></div>
+      <div class="divcard"><span class="n" style="color:#499A13">Enterprise</span><span class="m">New logos</span><div class="mini"><i style="width:70%;background:#499A13"></i></div><span class="m tabular">7 · R3.1m ARR</span></div>
+      <div class="divcard"><span class="n" style="color:#1B4EF5">Support [Resellers]</span><span class="m">SLA / CSAT</span><div class="mini"><i style="width:94%;background:#1B4EF5"></i></div><span class="m tabular">96% · 4.6/5</span></div>
+      <div class="divcard"><span class="n" style="color:#1B4EF5">Support [Service Edge]</span><span class="m">First response</span><div class="mini"><i style="width:82%;background:#1B4EF5"></i></div><span class="m tabular">1h 12m · 91%</span></div>
+      <div class="divcard"><span class="n" style="color:#C13383">Projects</span><span class="m">On-time delivery</span><div class="mini"><i style="width:76%;background:#C13383"></i></div><span class="m tabular">76% · 18 active</span></div>
+    </div>
+  </div>
+
+  <hr class="rule">
+
+  <!-- HOW IT'S ORGANISED -->
+  <h2>How I'd structure it</h2>
+  <p>Four tabs so the section can grow without becoming a wall of charts:</p>
+  <div class="two-col" style="margin-top:.6rem">
+    <div class="card">
+      <h3>1 · Executive Scorecard <span class="pill">Global-visible</span></h3>
+      <ul class="tight">
+        <li><b>KPI tiles</b> — the org's headline numbers with delta vs target + sparkline.</li>
+        <li><b>Revenue vs target</b>, product mix, network SLA, sales pipeline — the "one screen the exec team opens".</li>
+        <li>Everything on this tab is safe for Global members.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>2 · KPIs by Division <span class="pill">9 divisions</span></h3>
+      <ul class="tight">
+        <li>One panel per division (reusing the division colours), each owning its own KPI set.</li>
+        <li>Edited by the division's assigned members (same ownership model as EXCO).</li>
+        <li>Drill from a division tile straight into its metrics + trend.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3 · Budget &amp; Finance <span class="pill">restricted</span></h3>
+      <ul class="tight">
+        <li>Budget vs actual vs forecast, variance table, burn rate, spend by category.</li>
+        <li>Visible to Finance + admins only (a card-level scope flag), not all Global members.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>4 · Reports <span class="pill">library</span></h3>
+      <ul class="tight">
+        <li>Saved &amp; scheduled reports; export to Excel / PDF (same exporters as Onboarding).</li>
+        <li>Later: a lightweight report builder (pick metric + period + division).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ICT KPI catalogue -->
+  <h2>ICT metric catalogue (what these track)</h2>
+  <div class="two-col" style="margin-top:.6rem">
+    <div class="card">
+      <h3>Commercial &amp; financial</h3>
+      <ul class="tight">
+        <li><b>Recurring:</b> MRR / ARR, ARPU, net revenue retention, churn</li>
+        <li><b>Sales:</b> pipeline value, win rate, sales cycle, new logos</li>
+        <li><b>Finance:</b> gross margin, EBITDA, DSO, budget variance</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Operational &amp; service</h3>
+      <ul class="tight">
+        <li><b>Network:</b> uptime / availability %, SLA compliance, MTTR, incidents</li>
+        <li><b>Support:</b> tickets, first-response time, CSAT / NPS</li>
+        <li><b>Delivery:</b> fibre circuits provisioned, install lead time, on-time %</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- data + access -->
+  <h2>Data &amp; access model</h2>
+  <div class="two-col" style="margin-top:.6rem">
+    <div class="card">
+      <h3>Where the numbers come from</h3>
+      <ul class="tight">
+        <li><b>Metric records</b> — each KPI is a small time-series (metric, period, value, target, division). Charts read the series.</li>
+        <li><b>Manual entry now</b> by Finance / assigned members; <b>external sync later</b> via the Integrations credential store (billing, monitoring, CRM) — the API-keys piece we parked.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Who sees what</h3>
+      <ul class="tight">
+        <li>Section gated by a <span class="kv">reporting</span> / <span class="kv">global</span> module grant (+ admin tier).</li>
+        <li>Per-card <b>scope flag</b>: Global-visible (scorecard) vs restricted (finance).</li>
+        <li>Editing follows the division/finance ownership already built for EXCO members.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="foot">SLiM v2 · KPI &amp; Reporting design mockup — sample data, not live. Palette validated for colour-blind separation. On approval this becomes a real page: metric model + hooks, live charts with hover/tooltips + Excel/PDF export, wired to the module-grant visibility.</p>
+
+</div></div>

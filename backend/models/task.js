@@ -11,16 +11,29 @@ const taskSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["To Do", "In Progress", "Review", "Done"],
-      default: "To Do",
+      enum: ["New", "In Progress", "Under Review", "Complete", "Cancelled"],
+      default: "New",
     },
     priority: {
       type: String,
       enum: ["Low", "Medium", "High"],
       default: "Medium",
     },
+    phase: {
+      type: String,
+      enum: [
+        "Phase 1: Initiation",
+        "Phase 2: Planning",
+        "Phase 3: Execution",
+        "Phase 4: Monitoring & Onboarding",
+        "Phase 5: Project Closure",
+      ],
+    },
     assignees: [{ type: Schema.Types.ObjectId, ref: "User" }],
     watchers: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    // Predecessor tasks that must finish before this one starts (Gantt links).
+    dependencies: [{ type: Schema.Types.ObjectId, ref: "Task" }],
+    startDate: { type: Date },
     dueDate: { type: Date },
     completedAt: { type: Date },
     estimatedHours: { type: Number, min: 0 },

@@ -6,6 +6,12 @@ import { sendEmail } from "../libs/send-email.js";
 import aj from "../libs/arcjet.js";
 
 const registerUser = async (req, res) => {
+  // Self-registration is disabled — accounts are created by SuperAdmin invite only.
+  return res.status(403).json({
+    message: "Registration is invite-only. Please contact your administrator.",
+  });
+
+  // eslint-disable-next-line no-unreachable
   try {
     const { email, name, password } = req.body;
 
@@ -13,8 +19,7 @@ const registerUser = async (req, res) => {
     console.log("Arcjet decision", decision.isDenied());
 
     if (decision.isDenied()) {
-      res.writeHead(403, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ message: "Invalid email address" }));
+      return res.status(403).json({ message: "Invalid email address" });
     }
 
     const existingUser = await User.findOne({ email });
@@ -72,13 +77,17 @@ const registerUser = async (req, res) => {
 };
 
 const loginUser = async (req, res) => {
-
+  try {
     const { email, password } = req.body;
 
     const user = await User.findOne({ email }).select("+password");
 
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    if (user.status === "disabled") {
+      return res.status(403).json({ message: "This account has been blocked. Contact your administrator." });
     }
 
     if (!user.isEmailVerified) {
@@ -92,7 +101,9 @@ const loginUser = async (req, res) => {
             "Email not verified. Please check your email for the verification link.",
         });
       } else {
-        await Verification.findByIdAndDelete(existingVerification._id);
+        if (existingVerification) {
+          await Verification.findByIdAndDelete(existingVerification._id);
+        }
 
         const verificationToken = jwt.sign(
           { userId: user._id, purpose: "email-verification" },
@@ -119,7 +130,7 @@ const loginUser = async (req, res) => {
           });
         }
 
-        res.status(201).json({
+        return res.status(201).json({
           message:
             "Verification email sent to your email. Please check and verify your account.",
         });
@@ -131,12 +142,12 @@ const loginUser = async (req, res) => {
     if (!isPasswordValid) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
-  
 
+    // "Keep me signed in" extends the session to 30 days; otherwise 7.
     const token = jwt.sign(
       { userId: user._id, purpose: "login" },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: req.body.rememberMe ? "30d" : "7d" }
     );
 
     user.lastLogin = new Date();
@@ -145,30 +156,20 @@ const loginUser = async (req, res) => {
     const userData = user.toObject();
     delete userData.password;
 
+    if (!userData.role) {
+      userData.role = "user";
+    }
+
     res.status(200).json({
       message: "Login successful",
       token,
       user: userData,
     });
-    if (!token) {
-      return false;
-    }
-    try {
-      const decodedToken =jwtDecode(token);
-      const currentTime = Date.now() / 1000;
-      if (decodedToken.exp < currentTime) {
-        localStorage.clear();
-        console.log("User logged out due to expired token!");
-        return false;
-      }
-      return true;
-    
   } catch (error) {
-   localStorage.clear(); // Clear token on decoding error
-    console.log("Error decoding token, user logged out!");
-    return false;
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
   }
-  };
+};
 
 
   async function verifyEmail(req, res) {
@@ -341,9 +342,44 @@ const verifyResetPasswordTokenAndResetPassword = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
+
+// Accept an invite: verify the token, set the password, activate the account.
+const acceptInvite = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    let payload;
+    try {
+      payload = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(400).json({ message: "This invite link is invalid or has expired." });
+    }
+    if (payload?.purpose !== "invite") {
+      return res.status(400).json({ message: "This invite link is invalid." });
+    }
+
+    const user = await User.findById(payload.userId).select("+password");
+    if (!user) return res.status(404).json({ message: "Account not found." });
+    if (user.status === "active" && user.password) {
+      return res.status(400).json({ message: "This account is already active — please sign in." });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    user.status = "active";
+    user.isEmailVerified = true;
+    await user.save();
+
+    res.status(200).json({ message: "Account activated. You can now sign in." });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 export {
   registerUser,
   loginUser,
+  acceptInvite,
   verifyEmail,
   resetPasswordRequest,
   verifyResetPasswordTokenAndResetPassword,

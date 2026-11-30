@@ -134,9 +134,12 @@ export const StatisticsCharts = ({
             <ChartContainer
               className="h-[300px]"
               config={{
-                Completed: { color: "#10b981" },
-                "In Progress": { color: "#80A1BA" },
-                Planning: { color: "#80A1BA" },
+                New: { color: "#6b7280" },
+                Planning: { color: "#f59e0b" },
+                Execution: { color: "#3b82f6" },
+                "High Risk": { color: "#ef4444" },
+                Stabilization: { color: "#8b5cf6" },
+                "Signed-Off": { color: "#10b981" },
               }}
             >
               <PieChart>

@@ -70,8 +70,25 @@ const getWorkspaceDetails = async (req, res) => {
       });
     }
 
+    const isMember =
+      workspace.owner.toString() === req.user._id.toString() ||
+      workspace.members.some(
+        (member) => member.user._id.toString() === req.user._id.toString()
+      );
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: "You are not a member of this workspace",
+      });
+    }
+
     res.status(200).json(workspace);
-  } catch (error) {}
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
 };
 
 const getWorkspaceProjects = async (req, res) => {
@@ -135,6 +152,9 @@ const getWorkspaceStats = async (req, res) => {
           "tasks",
           "title status dueDate project updatedAt isArchived priority"
         )
+        .select(
+          "title status classification sponsor teamLead projectManager progress createdAt tasks"
+        )
         .sort({ createdAt: -1 }),
     ]);
 
@@ -143,21 +163,18 @@ const getWorkspaceStats = async (req, res) => {
     }, 0);
 
     const totalProjectInProgress = projects.filter(
-      (project) => project.status === "In Progress"
+      (project) => project.status === "Execution"
     ).length;
-    // const totalProjectCompleted = projects.filter(
-    //   (project) => project.status === "Completed"
-    // ).length;
 
     const totalTaskCompleted = projects.reduce((acc, project) => {
       return (
-        acc + project.tasks.filter((task) => task.status === "Done").length
+        acc + project.tasks.filter((task) => task.status === "Complete").length
       );
     }, 0);
 
     const totalTaskToDo = projects.reduce((acc, project) => {
       return (
-        acc + project.tasks.filter((task) => task.status === "To Do").length
+        acc + project.tasks.filter((task) => task.status === "New").length
       );
     }, 0);
 
@@ -220,13 +237,13 @@ const getWorkspaceStats = async (req, res) => {
 
           if (dayData) {
             switch (task.status) {
-              case "Done":
+              case "Complete":
                 dayData.completed++;
                 break;
               case "In Progress":
                 dayData.inProgress++;
                 break;
-              case "To Do":
+              case "New":
                 dayData.toDo++;
                 break;
             }
@@ -237,21 +254,33 @@ const getWorkspaceStats = async (req, res) => {
 
     // get project status distribution
     const projectStatusData = [
-      { name: "Completed", value: 0, color: "#10b981" },
-      { name: "In Progress", value: 0, color: "#3b82f6" },
+      { name: "New", value: 0, color: "#6b7280" },
       { name: "Planning", value: 0, color: "#f59e0b" },
+      { name: "Execution", value: 0, color: "#3b82f6" },
+      { name: "High Risk", value: 0, color: "#ef4444" },
+      { name: "Stabilization", value: 0, color: "#8b5cf6" },
+      { name: "Signed-Off", value: 0, color: "#10b981" },
     ];
 
     for (const project of projects) {
       switch (project.status) {
-        case "Completed":
+        case "New":
           projectStatusData[0].value++;
           break;
-        case "In Progress":
+        case "Planning":
           projectStatusData[1].value++;
           break;
-        case "Planning":
+        case "Execution":
           projectStatusData[2].value++;
+          break;
+        case "High Risk":
+          projectStatusData[3].value++;
+          break;
+        case "Stabilization":
+          projectStatusData[4].value++;
+          break;
+        case "Signed-Off":
+          projectStatusData[5].value++;
           break;
       }
     }
@@ -285,7 +314,7 @@ const getWorkspaceStats = async (req, res) => {
       );
 
       const completedTask = projectTask.filter(
-        (task) => task.status === "Done" && task.isArchived === false
+        (task) => task.status === "Complete" && task.isArchived === false
       );
 
       workspaceProductivityData.push({
@@ -304,8 +333,58 @@ const getWorkspaceStats = async (req, res) => {
       totalTaskInProgress,
     };
 
+    // Portfolio KPI cards — mirrors v1's SLiM Project Suite grouping
+    const portfolioStats = {
+      totalProjects,
+      inProgress: projects.filter((p) =>
+        ["Execution", "Planning"].includes(p.status)
+      ).length,
+      activeHypercare: projects.filter((p) =>
+        ["Stabilization", "High Risk"].includes(p.status)
+      ).length,
+      signedOff: projects.filter((p) => p.status === "Signed-Off").length,
+    };
+
+    const classificationCounts = {
+      Internal: 0,
+      Enterprise: 0,
+      Special: 0,
+      "Client Project": 0,
+    };
+    for (const project of projects) {
+      if (project.classification in classificationCounts) {
+        classificationCounts[project.classification]++;
+      }
+    }
+
+    const portfolio = projects.map((project) => {
+      // Progress is DERIVED from task completion, not the stored value.
+      const projTasks = project.tasks || [];
+      const derivedProgress = projTasks.length
+        ? Math.round(
+            (projTasks.filter((t) => t.status === "Complete").length /
+              projTasks.length) *
+              100
+          )
+        : 0;
+
+      return {
+        _id: project._id,
+        title: project.title,
+        status: project.status,
+        classification: project.classification,
+        sponsor: project.sponsor,
+        teamLead: project.teamLead,
+        projectManager: project.projectManager,
+        progress: derivedProgress,
+      };
+    });
+
     res.status(200).json({
       stats,
+      portfolioStats,
+      classificationCounts,
+      portfolio,
       taskTrendsData,
       projectStatusData,
       taskPriorityData,

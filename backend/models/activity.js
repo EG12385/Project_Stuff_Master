@@ -27,12 +27,15 @@ const activityLogSchema = new Schema(
         "joined_workspace",
         "transferred_workspace_ownership",
         "added_attachment",
+        "created_onboarding",
+        "updated_onboarding",
+        "deleted_onboarding",
       ],
     },
     resourceType: {
       type: String,
       required: true,
-      enum: ["Task", "Project", "Workspace", "Comment", "User"],
+      enum: ["Task", "Project", "Workspace", "Comment", "User", "Onboarding"],
     },
     resourceId: {
       type: Schema.Types.ObjectId,
