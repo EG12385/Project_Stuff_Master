@@ -1,12 +1,12 @@
 import ProductCategory from "../models/tools-product-category.js";
 import ProductSettings from "../models/tools-product-settings.js";
-import { isAdminTier } from "../libs/authz.js";
+import { wheelAccess } from "../libs/special-permissions.js";
 
 const SETTINGS_KEY = "product-wheel";
 
-// Admin tier always; anyone else needs the "Product Wheel editor" grant
-// (modules.productwheel), set by the Super Admin in Members.
-const canEditWheel = (user) => isAdminTier(user) || user?.modules?.productwheel === true;
+// Editing is granted per person in Members > "Special Permission":
+//   productwheel:all, productwheel:settings, productwheel:cat:<category>.
+// Admin tier may edit everything. See libs/special-permissions.js.
 
 // Documents use `slug`; the app (and the original wheel) call it `id`.
 const toApiProduct = (p) => {
@@ -48,12 +48,19 @@ const getProductWheel = async (req, res) => {
       .map((d) => ({ at: d.updatedAt, by: d.updatedBy?.name || null }))
       .sort((a, b) => new Date(b.at) - new Date(a.at));
 
+    const access = wheelAccess(req.user);
+    const editableCategories = categories.filter((c) => access.category(c.slug)).map((c) => c.slug);
+
     res.status(200).json({
       categories: categories.map(toApiCategory),
       needs: (settings?.needs || []).map((n) => ({ label: n.label, ids: [...n.ids] })),
       contact: settings?.contact ? JSON.parse(JSON.stringify(settings.contact)) : null,
       lastUpdated: stamps[0] || null,
-      permissions: { canEdit: canEditWheel(req.user) },
+      permissions: {
+        canEdit: editableCategories.length > 0 || access.settings,
+        categories: editableCategories,
+        settings: access.settings,
+      },
     });
   } catch (error) {
     console.log(error);
@@ -63,8 +70,8 @@ const getProductWheel = async (req, res) => {
 
 const updateProductCategory = async (req, res) => {
   try {
-    if (!canEditWheel(req.user)) {
-      return res.status(403).json({ message: "You do not have permission to edit the Product Wheel" });
+    if (!wheelAccess(req.user).category(req.params.slug)) {
+      return res.status(403).json({ message: "You do not have permission to edit this category" });
     }
     const cat = await ProductCategory.findOne({ slug: req.params.slug });
     if (!cat) return res.status(404).json({ message: "Category not found" });
@@ -110,8 +117,8 @@ const updateProductCategory = async (req, res) => {
 
 const updateProductSettings = async (req, res) => {
   try {
-    if (!canEditWheel(req.user)) {
-      return res.status(403).json({ message: "You do not have permission to edit the Product Wheel" });
+    if (!wheelAccess(req.user).settings) {
+      return res.status(403).json({ message: "You do not have permission to edit customer needs and contact details" });
     }
     const { needs, contact } = req.body;
     const settings = await ProductSettings.findOneAndUpdate(

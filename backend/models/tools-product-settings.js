@@ -25,7 +25,8 @@ const productSettingsSchema = new Schema(
         initials: { type: String, default: "" },
         office: { type: String, default: "" },
         mobile: { type: String, default: "" },
-        email: { type: String, default: "" },
+        email: { type: String, default: "" }, // address shown on screen
+        sendTo: { type: String, default: "" }, // where emails really go (testing); empty = use the shown address
         web: { type: String, default: "" },
         webLabel: { type: String, default: "" },
       },

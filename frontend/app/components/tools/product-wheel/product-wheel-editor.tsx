@@ -83,9 +83,11 @@ function ProductPicker({
 }
 
 /* ---------------- Categories & products ---------------- */
-function CategoryEditor({ data, canEditAll }: { data: WheelData; canEditAll: boolean }) {
-  const [catId, setCatId] = useState(data.categories[0]?.id ?? "");
-  const cat = data.categories.find((c) => c.id === catId) ?? data.categories[0];
+function CategoryEditor({ data }: { data: WheelData }) {
+  // Only the categories this person has been given the right to edit.
+  const editable = data.categories.filter((c) => (data.permissions.categories ?? []).includes(c.id));
+  const [catId, setCatId] = useState(editable[0]?.id ?? "");
+  const cat = editable.find((c) => c.id === catId) ?? editable[0];
   const save = useUpdateWheelCategory();
 
   const [name, setName] = useState("");
@@ -162,7 +164,7 @@ function CategoryEditor({ data, canEditAll }: { data: WheelData; canEditAll: boo
         <Field label="Category">
           <Select value={cat.id} onValueChange={setCatId}>
             <SelectTrigger className="w-64"><SelectValue /></SelectTrigger>
-            <SelectContent>{data.categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+            <SelectContent>{editable.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
         <Button onClick={submit} disabled={save.isPending} className="ml-auto gap-1.5"><Save className="size-4" />{save.isPending ? "Saving…" : "Save this category"}</Button>
@@ -232,7 +234,6 @@ function CategoryEditor({ data, canEditAll }: { data: WheelData; canEditAll: boo
           );
         })}
       </div>
-      {!canEditAll && null}
     </div>
   );
 }
@@ -298,13 +299,13 @@ function NeedsAndContact({ data }: { data: WheelData }) {
             <p className="text-xs text-muted-foreground">Shown in the “Talk to …” banner and the “Need help?” section.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            <Field label="First name"><Input value={contact.crm.first} onChange={(e) => setCrm("first", e.target.value)} /></Field>
-            <Field label="Full name"><Input value={contact.crm.name} onChange={(e) => setCrm("name", e.target.value)} /></Field>
-            <Field label="Role"><Input value={contact.crm.role} onChange={(e) => setCrm("role", e.target.value)} /></Field>
+            <Field label="Contact name" hint="Shown under the “Talk to an ICTGlobe professional” banner."><Input value={contact.crm.name} onChange={(e) => setCrm("name", e.target.value)} /></Field>
+            <Field label="Role (optional)"><Input value={contact.crm.role} onChange={(e) => setCrm("role", e.target.value)} /></Field>
             <Field label="Initials" hint="Shown in the round badge."><Input value={contact.crm.initials} maxLength={4} onChange={(e) => setCrm("initials", e.target.value)} /></Field>
-            <Field label="Office phone"><Input value={contact.crm.office} onChange={(e) => setCrm("office", e.target.value)} /></Field>
-            <Field label="Mobile"><Input value={contact.crm.mobile} onChange={(e) => setCrm("mobile", e.target.value)} /></Field>
-            <Field label="Email"><Input type="email" value={contact.crm.email} onChange={(e) => setCrm("email", e.target.value)} /></Field>
+            <Field label="Second phone (optional)"><Input value={contact.crm.office} onChange={(e) => setCrm("office", e.target.value)} /></Field>
+            <Field label="Phone number"><Input value={contact.crm.mobile} onChange={(e) => setCrm("mobile", e.target.value)} /></Field>
+            <Field label="Email shown"><Input type="email" value={contact.crm.email} onChange={(e) => setCrm("email", e.target.value)} /></Field>
+            <Field label="Send emails to (testing)" hint="Leave empty to send to the email shown. While testing, enter your own address here."><Input type="email" value={contact.crm.sendTo ?? ""} onChange={(e) => setCrm("sendTo", e.target.value)} /></Field>
             <Field label="Website address" hint="Must start with https://"><Input value={contact.crm.web} onChange={(e) => setCrm("web", e.target.value)} /></Field>
             <Field label="Website label"><Input value={contact.crm.webLabel} onChange={(e) => setCrm("webLabel", e.target.value)} /></Field>
           </div>
@@ -323,15 +324,17 @@ function NeedsAndContact({ data }: { data: WheelData }) {
 }
 
 export function ProductWheelEditor({ data }: { data: WheelData }) {
+  const canCategories = (data.permissions.categories ?? []).length > 0;
+  const canSettings = !!data.permissions.settings;
   return (
     <div className="rounded-xl border bg-background p-4 md:p-6">
-      <Tabs defaultValue="categories">
+      <Tabs defaultValue={canCategories ? "categories" : "needs"}>
         <TabsList>
-          <TabsTrigger value="categories">Categories &amp; products</TabsTrigger>
-          <TabsTrigger value="needs">Customer needs &amp; contact</TabsTrigger>
+          {canCategories && <TabsTrigger value="categories">Categories &amp; products</TabsTrigger>}
+          {canSettings && <TabsTrigger value="needs">Customer needs &amp; contact</TabsTrigger>}
         </TabsList>
-        <TabsContent value="categories" className="pt-4"><CategoryEditor data={data} canEditAll={data.permissions.canEdit} /></TabsContent>
-        <TabsContent value="needs" className="pt-4"><NeedsAndContact data={data} /></TabsContent>
+        {canCategories && <TabsContent value="categories" className="pt-4"><CategoryEditor data={data} /></TabsContent>}
+        {canSettings && <TabsContent value="needs" className="pt-4"><NeedsAndContact data={data} /></TabsContent>}
       </Tabs>
     </div>
   );

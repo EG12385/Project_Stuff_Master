@@ -7,7 +7,7 @@ import { sendEmail } from "../libs/send-email.js";
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.find({})
-      .select("name email role status regions departments title modules profilePicture")
+      .select("name email role status regions departments title modules specialPermissions profilePicture")
       .sort({ name: 1 });
 
     res.status(200).json(users);
@@ -21,7 +21,7 @@ const getAllUsers = async (req, res) => {
 // and returns a set-password link (also emailed best-effort).
 const inviteUser = async (req, res) => {
   try {
-    const { email, name, role, regions, departments, title, modules, authorizedProjects } = req.body;
+    const { email, name, role, regions, departments, title, modules, specialPermissions, authorizedProjects } = req.body;
 
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -36,6 +36,7 @@ const inviteUser = async (req, res) => {
       departments: departments || [],
       title: title || undefined,
       modules: modules || {},
+      specialPermissions: specialPermissions || {},
       authorizedProjects: authorizedProjects || [],
       status: "invited",
       isEmailVerified: true, // invite email proves ownership; no separate verify step
@@ -79,7 +80,7 @@ const adminUpdateUser = async (req, res) => {
 
     const allowed = [
       "name", "profilePicture", "role", "status",
-      "regions", "departments", "title", "modules", "authorizedProjects",
+      "regions", "departments", "title", "modules", "specialPermissions", "authorizedProjects",
     ];
     for (const field of allowed) {
       if (req.body[field] !== undefined) user[field] = req.body[field];

@@ -14,6 +14,7 @@ export interface User {
   departments?: string[];
   title?: string;
   modules?: Record<string, boolean>;
+  specialPermissions?: Record<string, boolean>;
 }
 
 export interface Workspace {

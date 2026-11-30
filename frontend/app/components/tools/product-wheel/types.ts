@@ -49,6 +49,8 @@ export interface WheelContact {
     office: string;
     mobile: string;
     email: string;
+    /** where emails really go while testing; empty = the address above */
+    sendTo?: string;
     web: string;
     webLabel: string;
   };
@@ -59,5 +61,6 @@ export interface WheelData {
   needs: WheelNeed[];
   contact: WheelContact | null;
   lastUpdated: { at: string; by: string | null } | null;
-  permissions: { canEdit: boolean };
+  /** canEdit = may edit anything; categories = ids of the categories this person may edit */
+  permissions: { canEdit: boolean; categories: string[]; settings: boolean };
 }

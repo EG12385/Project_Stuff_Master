@@ -1,58 +1,124 @@
-import { useEffect } from "react";
-import { useSearchParams } from "react-router";
-import { Pencil, Eye, Wrench } from "lucide-react";
+import { useEffect, type ComponentType } from "react";
+import { Link, useSearchParams } from "react-router";
+import { ArrowLeft, Eye, Pencil, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProductWheelQuery } from "@/hooks/use-product-wheel";
 import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
+import { AgentsArt, ArchitectArt, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
-// Every tool the portal offers. Add new tools here as they are built.
-const TOOLS = [
-  { id: "product-wheel", name: "Product Wheel", blurb: "A reseller guide to what ICTGlobe offers." },
+// Every tool the portal offers. Add a tool here as it is built: set `ready: true`
+// and give it a page below. Tools that are not ready show "Soon..." instead of "Open".
+interface ToolInfo {
+  id: string;
+  name: string;
+  blurb: string;
+  ready: boolean;
+  Art: ComponentType;
+}
+const TOOLS: ToolInfo[] = [
+  { id: "product-wheel", name: "Product Wheel", ready: true, Art: WheelPreview,
+    blurb: "A reseller guide to what ICTGlobe offers: browse by category, search, or start from a customer need." },
+  { id: "sales-calculator", name: "Sales Calculator", ready: false, Art: CalculatorArt,
+    blurb: "Work out a customer quote quickly and consistently." },
+  { id: "solutions-architect", name: "Solutions Architect", ready: false, Art: ArchitectArt,
+    blurb: "Describe a customer scenario and get suggested products, questions to ask and what to check." },
+  { id: "intelligent-agents", name: "Globe Intelligent Agents", ready: false, Art: AgentsArt,
+    blurb: "AI helpers that work with ICTGlobe's products and data." },
 ];
 
-export default function Tools() {
-  const [params, setParams] = useSearchParams();
-  const toolId = TOOLS.some((t) => t.id === params.get("tool")) ? params.get("tool")! : TOOLS[0].id;
-  const editing = params.get("edit") === "1";
-  const tool = TOOLS.find((t) => t.id === toolId)!;
+/* ---------------- landing: four cards ---------------- */
+function ToolCard({ tool }: { tool: ToolInfo }) {
+  return (
+    <Card className="flex flex-col gap-0 overflow-hidden p-0">
+      <div className="aspect-[16/10] bg-gradient-to-br from-blue-50 to-indigo-50 p-4" aria-hidden={!tool.ready}>
+        <div className="mx-auto h-full w-full max-w-[260px] select-none pointer-events-none"><tool.Art /></div>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h2 className="text-lg font-semibold">{tool.name}</h2>
+        <p className="flex-1 text-sm text-muted-foreground">{tool.blurb}</p>
+        {tool.ready ? (
+          <Button asChild className="mt-3 w-full">
+            <Link to={`/tools?tool=${tool.id}`}>Open</Link>
+          </Button>
+        ) : (
+          <Button variant="outline" disabled className="mt-3 w-full">Soon...</Button>
+        )}
+      </div>
+    </Card>
+  );
+}
 
+/* ---------------- an open tool ---------------- */
+function ProductWheelTool({ editing, onEdit }: { editing: boolean; onEdit: (on: boolean) => void }) {
   const { data, isLoading, isError } = useProductWheelQuery();
   const canEdit = !!data?.permissions.canEdit;
 
   // Someone without edit rights who opens an ?edit=1 link just sees the tool.
   useEffect(() => {
-    if (data && !canEdit && editing) setParams({ tool: toolId }, { replace: true });
-  }, [data, canEdit, editing, toolId, setParams]);
-
-  const set = (next: Record<string, string>) => setParams(next);
+    if (data && !canEdit && editing) onEdit(false);
+  }, [data, canEdit, editing, onEdit]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-blue-700 dark:text-blue-400">
-            <Wrench className="size-6" />Tools
-          </h1>
-          <p className="text-sm text-muted-foreground">{tool.blurb}</p>
+    <div className="space-y-4">
+      {canEdit && (
+        <div className="flex justify-end">
+          {editing
+            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View tool</Button>
+            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit tool</Button>}
         </div>
-        <div className="flex items-center gap-2">
-          <Select value={toolId} onValueChange={(v) => set({ tool: v })}>
-            <SelectTrigger className="w-52" aria-label="Choose a tool"><SelectValue /></SelectTrigger>
-            <SelectContent>{TOOLS.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
-          </Select>
-          {canEdit && (
-            editing
-              ? <Button variant="outline" className="gap-1.5" onClick={() => set({ tool: toolId })}><Eye className="size-4" />View tool</Button>
-              : <Button variant="outline" className="gap-1.5" onClick={() => set({ tool: toolId, edit: "1" })}><Pencil className="size-4" />Edit tool</Button>
-          )}
-        </div>
-      </div>
-
+      )}
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {isError && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
       {data && (editing && canEdit ? <ProductWheelEditor data={data} /> : <ProductWheel data={data} />)}
+    </div>
+  );
+}
+
+export default function Tools() {
+  const [params, setParams] = useSearchParams();
+  const open = TOOLS.find((t) => t.id === params.get("tool") && t.ready) ?? null;
+  const editing = params.get("edit") === "1";
+
+  const go = (value: string) => setParams(value === "all" ? {} : { tool: value });
+  const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, edit: "1" } : open ? { tool: open.id } : {}, { replace: true });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          {open && (
+            <Link to="/tools" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="size-4" /> All tools
+            </Link>
+          )}
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Wrench className="size-6 text-primary" /> {open ? open.name : "Tools"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {open ? open.blurb : "Choose a tool to open. More tools are on the way."}
+          </p>
+        </div>
+        <Select value={open ? open.id : "all"} onValueChange={go}>
+          <SelectTrigger className="w-60" aria-label="Choose a tool"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All tools</SelectItem>
+            {TOOLS.map((t) => (
+              <SelectItem key={t.id} value={t.id} disabled={!t.ready}>{t.name}{t.ready ? "" : " (soon)"}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {open ? (
+        <ProductWheelTool editing={editing} onEdit={setEditing} />
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          {TOOLS.map((t) => <ToolCard key={t.id} tool={t} />)}
+        </div>
+      )}
     </div>
   );
 }

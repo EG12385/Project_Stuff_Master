@@ -1,0 +1,31 @@
+// "Special Permission" = fine-grained EDIT rights, set per person in Members.
+// Section access (who can VIEW a section) is separate (user.modules).
+// Keys must match backend/libs/special-permissions.js.
+//
+//   productwheel:all                 everything in the Product Wheel
+//   productwheel:settings            customer needs + contact details
+//   productwheel:cat:<category id>   one category and its products
+
+export interface SpecialPermissionOption { key: string; label: string }
+export interface SpecialPermissionGroup { id: string; title: string; hint: string; options: SpecialPermissionOption[] }
+
+// The Product Wheel's six categories (the wheel has a fixed set of categories).
+export const WHEEL_CATEGORIES: { id: string; name: string }[] = [
+  { id: "connectivity", name: "Connectivity" },
+  { id: "voice", name: "Voice & Collaboration" },
+  { id: "callint", name: "Call Intelligence" },
+  { id: "cloud", name: "Cloud & Data Centre" },
+  { id: "managed", name: "Security & Managed Services" },
+  { id: "platforms", name: "Platforms & Partner Growth" },
+];
+
+// Add a group here whenever a new tool gets editable content.
+export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
+  {
+    id: "productwheel",
+    title: "Tools: Product Wheel",
+    hint: "Who looks after each category's products. Customer needs and contact details are edited by admins for now.",
+    // (The backend also understands productwheel:all and productwheel:settings; not offered yet.)
+    options: WHEEL_CATEGORIES.map((c) => ({ key: `productwheel:cat:${c.id}`, label: c.name })),
+  },
+];

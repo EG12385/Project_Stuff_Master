@@ -1,1119 +1,1120 @@
 {
- "contact": {
-  "phoneLocal": "+27 861 999 109",
-  "phoneIntl": "+27 21 201 2000",
-  "email": "info@ictglobe.com",
-  "ticket": "https://ictglobe.com/log-a-support-ticket/",
-  "site": "https://ictglobe.com/",
-  "crm": {
-   "first": "John",
-   "name": "John Botha",
-   "role": "Profit Engineer",
-   "initials": "JB",
-   "office": "",
-   "mobile": "+27 63 156 9549",
-   "email": "John.botha@ictglobe.com",
-   "web": "",
-   "webLabel": ""
-  }
- },
- "categories": [
-  {
-   "id": "connectivity",
-   "name": "Connectivity",
-   "wheel": [
-    "Connectivity"
-   ],
-   "icon": "conn",
-   "color": "--c0",
-   "tagline": "Get customers online, from the city office to the remote farm.",
-   "products": [
-    {
-     "id": "fttb",
-     "name": "Business Fibre (FTTB)",
-     "what": "Fast, dedicated fibre internet brought straight into a business premises.",
-     "offer": "Enterprise-grade fibre with uncontended bandwidth, equal upload and download speeds, an uptime guarantee and 24/7 local support from ICTGlobe's network engineers. Primary links to single site businesses & branches Layer 2 & Layer 3. Aggregate links for use in MTB such as Hotels, Apartments and business parks.",
-     "ideal": [
-      "Head Offices and branches",
-      "Businesses on cloud apps",
-      "Companies using VoIP"
-     ],
-     "benefits": [
-      "Consistent speed, even when everyone is online",
-      "Fast uploads for video calls, backups and cloud apps",
-      "Fast as Possible deployment/installation and easy to scale as the business grows"
-     ],
-     "opp": "Solves slow or unstable internet and is the natural first step for any customer wanting to scale their business with cloud based systems or VoIP.",
-     "ask": [
-      "“Does your internet slow down when the whole office is online?”",
-      "“Do you have intermittent speeds and reliability?”"
-     ],
-     "tech": [
-      "Dedicated, uncontended bandwidth",
-      "Symmetrical upload and download speeds",
-      "Built-in security and uptime guarantee",
-      "Installation subject to feasibility at the address",
-      "Usage specific costing and focus"
-     ],
-     "help": "Ask John, your Profit Engineer, for a feasibility check on the customer's address for best options based on client need before quoting.",
-     "related": [
-      "microwave",
-      "faas",
-      "sip",
-      {
-       "segment": "voice",
-       "label": "VOIP PBX Solution"
-      }
-     ]
-    },
-    {
-     "id": "ftth",
-     "name": "Home Fibre (FTTH)",
-     "what": "Affordable fibre internet for homes and remote workers.",
-     "offer": "Fibre to the Home across South African fibre networks, with speeds from 50Mbps to 1Gbps.",
-     "ideal": [
-      "Work-from-home staff",
-      "Remote workers",
-      "Residential estates"
-     ],
-     "benefits": [
-      "Fibre speeds at a home-friendly price",
-      "Coverage across multiple fibre networks",
-      "Easy to bundle with a business phone line"
-     ],
-     "opp": "Great for businesses with remote staff who need reliable home internet, and an easy door-opener for voice and backup sales.",
-     "ask": [
-      "“How many of your team work from home, and how's their internet?”",
-      "“Does your remote staff access cloud systems specific to your business?”"
-     ],
-     "tech": [
-      "Speeds from 50Mbps to 1Gbps Broadband solutions",
-      "Available speeds depend on the fibre network at the address"
-     ],
-     "help": "Confirm network coverage at the address with John, your Profit Engineer.",
-     "related": [
-      {
-       "segment": "voice",
-       "label": "VOIP PBX Solution"
-      },
-      "storvault"
-     ]
-    },
-    {
-     "id": "microwave",
-     "name": "Microwave Links",
-     "what": "High-speed wireless links beamed to the site, with no fibre trenching needed.",
-     "offer": "Stable, business-grade wireless links that are typically installed with shorter lead times than FTTB links, with scalable plans for SMEs and enterprises and 24/7 local support.",
-     "ideal": [
-      "Areas without fibre",
-      "Temporary or new sites",
-      "Businesses needing a Failover link for redundancy"
-     ],
-     "benefits": [
-      "Online quickly, without waiting for fibre",
-      "Secure and stable for business applications",
-      "Works well as a failover next to fibre"
-     ],
-     "opp": "Solves “fibre isn't available at our building” and “we can't afford to go offline when the fibre breaks”.",
-     "ask": [
-      "“What happens to your business when the fibre internet goes down?”",
-      "“How much does each hour of ‘disconnect’ cost your business?”"
-     ],
-     "tech": [
-      "Wireless link to the customer's site",
-      "A site survey confirms line of sight and feasibility",
-      "Can run as primary or backup connectivity"
-     ],
-     "help": "Request feasibility and a site survey through John, your Profit Engineer.",
-     "related": [
-      "fttb",
-      "lte",
-      "faas"
-     ]
-    },
-    {
-     "id": "lte",
-     "name": "LTE & 5G",
-     "what": "Internet over the mobile network through a router and SIM. Plug in and go.",
-     "offer": "High-speed LTE and 5G with nationwide coverage, flexible data plans and pricing, simple setup and 24/7 technical support.",
-     "ideal": [
-      "Mobile teams",
-      "Pop-up and site offices",
-      "Remote workers",
-      "Backup internet"
-     ],
-     "benefits": [
-      "No cabling or fixed-line installation",
-      "Up and running fast",
-      "Flexible data plans to match usage"
-     ],
-     "opp": "Solves the gap while a new branch waits for fibre, and gives any customer a low-cost backup connection.",
-     "ask": [
-      "“Are you opening a new site, or do you need something while fibre is installed?”"
-     ],
-     "tech": [
-      "Speeds depend on network coverage at the location",
-      "5G where available, LTE elsewhere",
-      "Plug-and-play router setup"
-     ],
-     "help": "Check coverage at the customer's address with John, your Profit Engineer.",
-     "related": [
-      "microwave",
-      "fttb",
-      {
-       "segment": "voice",
-       "label": "VOIP Solutions"
-      }
-     ]
-    },
-    {
-     "id": "vsat",
-     "name": "Satellite Internet (VSAT)",
-     "what": "Always-on satellite internet that works almost anywhere.",
-     "offer": "Satellite connectivity for rural, agricultural and remote industrial sites across South Africa and the continent, scalable from a single site to large networks.",
-     "ideal": [
-      "Farms and agriculture",
-      "Mining operations",
-      "Rural businesses",
-      "Remote sites"
-     ],
-     "benefits": [
-      "Connects places where nothing else reaches",
-      "Not affected by local line outages or cable theft",
-      "Grows from one site to many"
-     ],
-     "opp": "Solves “there's no signal and no fibre out here” for agriculture, mining and remote operations.",
-     "ask": [
-      "“Do any of your sites struggle to get connected at all?”"
-     ],
-     "tech": [
-      "Satellite dish installed on site with a clear view of the sky",
-      "Response times are higher than fibre, so discuss voice and video use",
-      "Coverage across South Africa and the continent"
-     ],
-     "help": "John, your Profit Engineer, can scope the site and recommend the right package.",
-     "related": [
-      "lte",
-      "callvault",
-      "faas"
-     ]
-    },
-    {
-     "id": "multilink",
-     "name": "ICTGlobe Multi-Link (IML)",
-     "reseller": true,
-     "what": "You become the ISP. A platform that lets resellers connect to many fibre networks through one connection that they manage for optimum efficiency.",
-     "offer": "A national interconnect for open-access fibre networks, with tools to plan coverage, schedule installs, manage work orders, monitor services and get consulting from fibre-industry specialists.",
-     "ideal": [
-      "ISPs and resellers building a fibre footprint",
-      "Resellers selling fibre under their own brand"
-     ],
-     "benefits": [
-      "One physical interconnect to many fibre networks",
-      "Tools to plan, install, manage and monitor subscribers",
-      "Simpler management between fibre network operators"
-     ],
-     "opp": "Helps you offer fibre nationally under your own ISP brand, without building interconnects to every network yourself.",
-     "say": "If connectivity growth is your focus, IML has a solution for you.",
-     "tech": [
-      "National interconnect at Isando, Cape Town and Durban",
-      "Managed PPPoE environment",
-      "RADIUS services to automate the subscriber experience",
-      "National long-distance backhaul"
-     ],
-     "help": "Speak to John, your Profit Engineer, about becoming an ICTGlobe Multi-Link (IML) reseller.",
-     "related": [
-      "ftth",
-      "fttb",
-      "ninja",
-      "colo"
-     ]
+  "contact": {
+    "phoneLocal": "+27 861 999 109",
+    "phoneIntl": "+27 21 201 2000",
+    "email": "info@ictglobe.com",
+    "ticket": "https://ictglobe.com/log-a-support-ticket/",
+    "site": "https://ictglobe.com/",
+    "crm": {
+      "first": "ICTGlobe",
+      "name": "ICTGlobe Professional Services",
+      "role": "",
+      "initials": "IG",
+      "office": "",
+      "mobile": "+27 12 880 0000",
+      "email": "info@ictglobe.com",
+      "web": "",
+      "webLabel": "",
+      "sendTo": "estelle.gerber@ictglobe.com"
     }
-   ]
   },
-  {
-   "id": "voice",
-   "name": "Voice & Collaboration",
-   "wheel": [
-    "Voice &",
-    "Collaboration"
-   ],
-   "icon": "voice",
-   "color": "--c1",
-   "tagline": "Business phone systems and calling that work from anywhere.",
-   "products": [
+  "categories": [
     {
-     "id": "3cx",
-     "name": "3CX Hosted & Annual Licenses",
-     "what": "A complete business phone system for calls, video and chat on desk phones, PC or mobile.",
-     "offer": "ICTGlobe is a 3CX Titanium partner in the SADC region. 3CX can run on-premise, in the cloud or hosted, with ICTGlobe helping choose and implement the right setup.",
-     "ideal": [
-      "Businesses replacing an old PBX",
-      "Hybrid and remote teams",
-      "Customer-facing teams"
-     ],
-     "benefits": [
-      "Can save up to 80% compared to traditional phone systems",
-      "Take calls anywhere with mobile and desktop apps",
-      "Live chat, WhatsApp and CRM integration built in"
-     ],
-     "opp": "Solves high phone bills, ageing PBX hardware and staff who can't take calls away from their desk.",
-     "ask": [
-      "“How old is your current phone system, and can your team take calls from home?”"
-     ],
-     "tech": [
-      "Licensed per concurrent call, not per user",
-      "Works with a wide range of IP phones and softphones",
-      "Integrates with CRMs and Google Workspace",
-      "Free app-free web conferencing and updates"
-     ],
-     "help": "ICTGlobe's 3CX specialists can help size the licence and plan the deployment.",
-     "related": [
-      "sip",
-      "callvault",
-      "integration",
-      "fttb"
-     ]
+      "id": "connectivity",
+      "name": "Connectivity",
+      "wheel": [
+        "Connectivity"
+      ],
+      "icon": "conn",
+      "color": "--c0",
+      "tagline": "Get customers online, from the city office to the remote farm.",
+      "products": [
+        {
+          "id": "fttb",
+          "name": "Business Fibre (FTTB)",
+          "what": "Fast, dedicated fibre internet brought straight into a business premises.",
+          "offer": "Enterprise-grade fibre with uncontended bandwidth, equal upload and download speeds, an uptime guarantee and 24/7 local support from ICTGlobe's network engineers. Primary links to single site businesses & branches Layer 2 & Layer 3. Aggregate links for use in MTB such as Hotels, Apartments and business parks.",
+          "ideal": [
+            "Head Offices and branches",
+            "Businesses on cloud apps",
+            "Companies using VoIP"
+          ],
+          "benefits": [
+            "Consistent speed, even when everyone is online",
+            "Fast uploads for video calls, backups and cloud apps",
+            "Fast as Possible deployment/installation and easy to scale as the business grows"
+          ],
+          "opp": "Solves slow or unstable internet and is the natural first step for any customer wanting to scale their business with cloud based systems or VoIP.",
+          "ask": [
+            "“Does your internet slow down when the whole office is online?”",
+            "“Do you have intermittent speeds and reliability?”"
+          ],
+          "tech": [
+            "Dedicated, uncontended bandwidth",
+            "Symmetrical upload and download speeds",
+            "Built-in security and uptime guarantee",
+            "Installation subject to feasibility at the address",
+            "Usage specific costing and focus"
+          ],
+          "help": "Ask an ICTGlobe professional for a feasibility check on the customer's address for best options based on client need before quoting.",
+          "related": [
+            "microwave",
+            "faas",
+            "sip",
+            {
+              "segment": "voice",
+              "label": "VOIP PBX Solution"
+            }
+          ]
+        },
+        {
+          "id": "ftth",
+          "name": "Home Fibre (FTTH)",
+          "what": "Affordable fibre internet for homes and remote workers.",
+          "offer": "Fibre to the Home across South African fibre networks, with speeds from 50Mbps to 1Gbps.",
+          "ideal": [
+            "Work-from-home staff",
+            "Remote workers",
+            "Residential estates"
+          ],
+          "benefits": [
+            "Fibre speeds at a home-friendly price",
+            "Coverage across multiple fibre networks",
+            "Easy to bundle with a business phone line"
+          ],
+          "opp": "Great for businesses with remote staff who need reliable home internet, and an easy door-opener for voice and backup sales.",
+          "ask": [
+            "“How many of your team work from home, and how's their internet?”",
+            "“Does your remote staff access cloud systems specific to your business?”"
+          ],
+          "tech": [
+            "Speeds from 50Mbps to 1Gbps Broadband solutions",
+            "Available speeds depend on the fibre network at the address"
+          ],
+          "help": "Confirm network coverage at the address with an ICTGlobe professional.",
+          "related": [
+            {
+              "segment": "voice",
+              "label": "VOIP PBX Solution"
+            },
+            "storvault"
+          ]
+        },
+        {
+          "id": "microwave",
+          "name": "Microwave Links",
+          "what": "High-speed wireless links beamed to the site, with no fibre trenching needed.",
+          "offer": "Stable, business-grade wireless links that are typically installed with shorter lead times than FTTB links, with scalable plans for SMEs and enterprises and 24/7 local support.",
+          "ideal": [
+            "Areas without fibre",
+            "Temporary or new sites",
+            "Businesses needing a Failover link for redundancy"
+          ],
+          "benefits": [
+            "Online quickly, without waiting for fibre",
+            "Secure and stable for business applications",
+            "Works well as a failover next to fibre"
+          ],
+          "opp": "Solves “fibre isn't available at our building” and “we can't afford to go offline when the fibre breaks”.",
+          "ask": [
+            "“What happens to your business when the fibre internet goes down?”",
+            "“How much does each hour of ‘disconnect’ cost your business?”"
+          ],
+          "tech": [
+            "Wireless link to the customer's site",
+            "A site survey confirms line of sight and feasibility",
+            "Can run as primary or backup connectivity"
+          ],
+          "help": "Request feasibility and a site survey through an ICTGlobe professional.",
+          "related": [
+            "fttb",
+            "lte",
+            "faas"
+          ]
+        },
+        {
+          "id": "lte",
+          "name": "LTE & 5G",
+          "what": "Internet over the mobile network through a router and SIM. Plug in and go.",
+          "offer": "High-speed LTE and 5G with nationwide coverage, flexible data plans and pricing, simple setup and 24/7 technical support.",
+          "ideal": [
+            "Mobile teams",
+            "Pop-up and site offices",
+            "Remote workers",
+            "Backup internet"
+          ],
+          "benefits": [
+            "No cabling or fixed-line installation",
+            "Up and running fast",
+            "Flexible data plans to match usage"
+          ],
+          "opp": "Solves the gap while a new branch waits for fibre, and gives any customer a low-cost backup connection.",
+          "ask": [
+            "“Are you opening a new site, or do you need something while fibre is installed?”"
+          ],
+          "tech": [
+            "Speeds depend on network coverage at the location",
+            "5G where available, LTE elsewhere",
+            "Plug-and-play router setup"
+          ],
+          "help": "Check coverage at the customer's address with an ICTGlobe professional.",
+          "related": [
+            "microwave",
+            "fttb",
+            {
+              "segment": "voice",
+              "label": "VOIP Solutions"
+            }
+          ]
+        },
+        {
+          "id": "vsat",
+          "name": "Satellite Internet (VSAT)",
+          "what": "Always-on satellite internet that works almost anywhere.",
+          "offer": "Satellite connectivity for rural, agricultural and remote industrial sites across South Africa and the continent, scalable from a single site to large networks.",
+          "ideal": [
+            "Farms and agriculture",
+            "Mining operations",
+            "Rural businesses",
+            "Remote sites"
+          ],
+          "benefits": [
+            "Connects places where nothing else reaches",
+            "Not affected by local line outages or cable theft",
+            "Grows from one site to many"
+          ],
+          "opp": "Solves “there's no signal and no fibre out here” for agriculture, mining and remote operations.",
+          "ask": [
+            "“Do any of your sites struggle to get connected at all?”"
+          ],
+          "tech": [
+            "Satellite dish installed on site with a clear view of the sky",
+            "Response times are higher than fibre, so discuss voice and video use",
+            "Coverage across South Africa and the continent"
+          ],
+          "help": "An ICTGlobe professional can scope the site and recommend the right package.",
+          "related": [
+            "lte",
+            "callvault",
+            "faas"
+          ]
+        },
+        {
+          "id": "multilink",
+          "name": "ICTGlobe Multi-Link (IML)",
+          "reseller": true,
+          "what": "You become the ISP. A platform that lets resellers connect to many fibre networks through one connection that they manage for optimum efficiency.",
+          "offer": "A national interconnect for open-access fibre networks, with tools to plan coverage, schedule installs, manage work orders, monitor services and get consulting from fibre-industry specialists.",
+          "ideal": [
+            "ISPs and resellers building a fibre footprint",
+            "Resellers selling fibre under their own brand"
+          ],
+          "benefits": [
+            "One physical interconnect to many fibre networks",
+            "Tools to plan, install, manage and monitor subscribers",
+            "Simpler management between fibre network operators"
+          ],
+          "opp": "Helps you offer fibre nationally under your own ISP brand, without building interconnects to every network yourself.",
+          "say": "If connectivity growth is your focus, IML has a solution for you.",
+          "tech": [
+            "National interconnect at Isando, Cape Town and Durban",
+            "Managed PPPoE environment",
+            "RADIUS services to automate the subscriber experience",
+            "National long-distance backhaul"
+          ],
+          "help": "Speak to an ICTGlobe professional about becoming an ICTGlobe Multi-Link (IML) reseller.",
+          "related": [
+            "ftth",
+            "fttb",
+            "ninja",
+            "colo"
+          ]
+        }
+      ]
     },
     {
-     "id": "vpbx",
-     "name": "VPBX Cloud PBX",
-     "what": "ICTGlobe's cloud-hosted phone system, with no PBX box on site.",
-     "offer": "A full-featured cloud PBX with call routing, auto attendant, voicemail-to-email, call recording, ring groups and real-time reporting, managed online.",
-     "ideal": [
-      "Small and medium businesses",
-      "New offices",
-      "Businesses with an ageing PBX"
-     ],
-     "benefits": [
-      "No phone system hardware to buy or maintain",
-      "Professional call handling like menus and ring groups",
-      "Users can manage their own settings"
-     ],
-     "opp": "Solves the “our phone system is dying and we don't want to buy another box” problem for SMEs.",
-     "ask": [
-      "“What happens to calls when nobody is at reception?”"
-     ],
-     "tech": [
-      "Multi-level IVR menus and time-of-day routing",
-      "Hunt lists, ring groups and call recording",
-      "Real-time and historical call reports",
-      "Voicemail-to-email with password protection"
-     ],
-     "help": "John, your Profit Engineer, can quote VPBX with voice lines as a bundle.",
-     "related": [
-      "sip",
-      "calltms",
-      "ftth"
-     ]
+      "id": "voice",
+      "name": "Voice & Collaboration",
+      "wheel": [
+        "Voice &",
+        "Collaboration"
+      ],
+      "icon": "voice",
+      "color": "--c1",
+      "tagline": "Business phone systems and calling that work from anywhere.",
+      "products": [
+        {
+          "id": "3cx",
+          "name": "3CX Hosted & Annual Licenses",
+          "what": "A complete business phone system for calls, video and chat on desk phones, PC or mobile.",
+          "offer": "ICTGlobe is a 3CX Titanium partner in the SADC region. 3CX can run on-premise, in the cloud or hosted, with ICTGlobe helping choose and implement the right setup.",
+          "ideal": [
+            "Businesses replacing an old PBX",
+            "Hybrid and remote teams",
+            "Customer-facing teams"
+          ],
+          "benefits": [
+            "Can save up to 80% compared to traditional phone systems",
+            "Take calls anywhere with mobile and desktop apps",
+            "Live chat, WhatsApp and CRM integration built in"
+          ],
+          "opp": "Solves high phone bills, ageing PBX hardware and staff who can't take calls away from their desk.",
+          "ask": [
+            "“How old is your current phone system, and can your team take calls from home?”"
+          ],
+          "tech": [
+            "Licensed per concurrent call, not per user",
+            "Works with a wide range of IP phones and softphones",
+            "Integrates with CRMs and Google Workspace",
+            "Free app-free web conferencing and updates"
+          ],
+          "help": "ICTGlobe's 3CX specialists can help size the licence and plan the deployment.",
+          "related": [
+            "sip",
+            "callvault",
+            "integration",
+            "fttb"
+          ]
+        },
+        {
+          "id": "vpbx",
+          "name": "VPBX Cloud PBX",
+          "what": "ICTGlobe's cloud-hosted phone system, with no PBX box on site.",
+          "offer": "A full-featured cloud PBX with call routing, auto attendant, voicemail-to-email, call recording, ring groups and real-time reporting, managed online.",
+          "ideal": [
+            "Small and medium businesses",
+            "New offices",
+            "Businesses with an ageing PBX"
+          ],
+          "benefits": [
+            "No phone system hardware to buy or maintain",
+            "Professional call handling like menus and ring groups",
+            "Users can manage their own settings"
+          ],
+          "opp": "Solves the “our phone system is dying and we don't want to buy another box” problem for SMEs.",
+          "ask": [
+            "“What happens to calls when nobody is at reception?”"
+          ],
+          "tech": [
+            "Multi-level IVR menus and time-of-day routing",
+            "Hunt lists, ring groups and call recording",
+            "Real-time and historical call reports",
+            "Voicemail-to-email with password protection"
+          ],
+          "help": "An ICTGlobe professional can quote VPBX with voice lines as a bundle.",
+          "related": [
+            "sip",
+            "calltms",
+            "ftth"
+          ]
+        },
+        {
+          "id": "vodia",
+          "name": "Vodia PBX",
+          "what": "A cloud phone system that turns any device into a business phone.",
+          "offer": "Vodia PBX with call centre features, conferencing, paging, CRM integrations and interoperability with Microsoft Teams.",
+          "ideal": [
+            "Microsoft Teams users",
+            "Call centres",
+            "Teams working across many devices"
+          ],
+          "benefits": [
+            "Works on desk phones, mobiles, laptops and tablets",
+            "Call centre tools such as agent groups and call-backs",
+            "Connects with Microsoft Teams and CRMs"
+          ],
+          "opp": "Solves the need to make real phone calls from Teams, or to run a small call centre without complex hardware.",
+          "ask": [
+            "“Does your team already live in Microsoft Teams?”"
+          ],
+          "tech": [
+            "Can act as a session border controller for Microsoft Teams",
+            "Provisioning templates for many VoIP phones",
+            "Scheduled and ad-hoc conference calls",
+            "Detailed user, manager and admin reporting"
+          ],
+          "help": "Ask an ICTGlobe professional for a Vodia demo.",
+          "related": [
+            "teams",
+            "sip",
+            "callai"
+          ]
+        },
+        {
+          "id": "snaptel",
+          "name": "Snaptel Cloud PBX",
+          "verify": true,
+          "what": "A modern, all-in-one cloud business phone system with smart call flows.",
+          "offer": "A cloud-hosted business phone system with smart call flows that get every caller to the right person, managed online with no PBX box on site.",
+          "ideal": [
+            "Small and medium businesses",
+            "Businesses replacing an old PBX",
+            "Teams that want simple call routing"
+          ],
+          "benefits": [
+            "No phone system hardware on site",
+            "Smart call flows get callers to the right person",
+            "Works for office and remote staff"
+          ],
+          "opp": "Gives you another cloud PBX option, so you can match the right platform to each client.",
+          "ask": [
+            "“How do callers find the right person in your business today?”"
+          ],
+          "tech": [
+            "Cloud-hosted PBX",
+            "Configurable call flows and routing",
+            "Pairs with ICTGlobe voice lines"
+          ],
+          "help": "Ask an ICTGlobe professional for a Snaptel demo and to confirm features and pricing.",
+          "related": [
+            "sip",
+            "callvault",
+            "vpbx"
+          ]
+        },
+        {
+          "id": "sip",
+          "name": "Voice Lines & SIP Trunks",
+          "what": "Internet-based phone lines and numbers that plug into a business phone system.",
+          "offer": "ICTGlobe owns and operates its own network under a Tier 1 ICASA licence, with direct connections to Vodacom, MTN and Cell C, delivering clear calls at competitive rates.",
+          "ideal": [
+            "Any business with a PBX",
+            "3CX, Vodia or VPBX customers",
+            "Businesses on legacy lines"
+          ],
+          "benefits": [
+            "Lower call costs",
+            "Clear, reliable call quality",
+            "Keep existing numbers through number porting"
+          ],
+          "opp": "Every phone system sale needs voice lines, and customers on expensive legacy lines can save immediately.",
+          "ask": [
+            "“What does your business spend on calls each month?”"
+          ],
+          "tech": [
+            "SIP trunks and VoIP numbers",
+            "Own interconnect and networking facilities",
+            "Number porting managed through the ICTNinja portal"
+          ],
+          "help": "Start number porting and line setup through the ICTNinja portal, or ask an ICTGlobe professional.",
+          "related": [
+            "3cx",
+            "vpbx",
+            "callvault"
+          ]
+        },
+        {
+          "id": "teams",
+          "name": "Microsoft Teams Calling",
+          "verify": true,
+          "what": "Make and receive normal phone calls directly inside Microsoft Teams.",
+          "offer": "ICTGlobe integration services connect Microsoft Teams to a business phone system, such as Vodia, and ICTGlobe voice lines.",
+          "ideal": [
+            "Microsoft 365 businesses",
+            "Hybrid teams already using Teams"
+          ],
+          "benefits": [
+            "One app for chat, meetings and phone calls",
+            "Less need for separate desk phones",
+            "Keep the business's existing numbers"
+          ],
+          "opp": "Customers already paying for Microsoft 365 can turn Teams into their phone system.",
+          "ask": [
+            "“Would your team prefer to take calls in Teams?”"
+          ],
+          "tech": [
+            "Vodia PBX can act as the bridge between Teams and the phone network",
+            "Calls terminate on ICTGlobe SIP trunks",
+            "Microsoft licensing requirements apply"
+          ],
+          "help": "Confirm the Teams licensing and integration scope with an ICTGlobe professional.",
+          "related": [
+            "vodia",
+            "integration",
+            "storvault"
+          ]
+        }
+      ]
     },
     {
-     "id": "vodia",
-     "name": "Vodia PBX",
-     "what": "A cloud phone system that turns any device into a business phone.",
-     "offer": "Vodia PBX with call centre features, conferencing, paging, CRM integrations and interoperability with Microsoft Teams.",
-     "ideal": [
-      "Microsoft Teams users",
-      "Call centres",
-      "Teams working across many devices"
-     ],
-     "benefits": [
-      "Works on desk phones, mobiles, laptops and tablets",
-      "Call centre tools such as agent groups and call-backs",
-      "Connects with Microsoft Teams and CRMs"
-     ],
-     "opp": "Solves the need to make real phone calls from Teams, or to run a small call centre without complex hardware.",
-     "ask": [
-      "“Does your team already live in Microsoft Teams?”"
-     ],
-     "tech": [
-      "Can act as a session border controller for Microsoft Teams",
-      "Provisioning templates for many VoIP phones",
-      "Scheduled and ad-hoc conference calls",
-      "Detailed user, manager and admin reporting"
-     ],
-     "help": "Ask John, your Profit Engineer, for a Vodia demo.",
-     "related": [
-      "teams",
-      "sip",
-      "callai"
-     ]
+      "id": "callint",
+      "name": "Call Intelligence",
+      "wheel": [
+        "Call",
+        "Intelligence"
+      ],
+      "icon": "callint",
+      "color": "--c2",
+      "tagline": "Turn every business call into proof, insight and better service.",
+      "products": [
+        {
+          "id": "callvault",
+          "name": "CallVault",
+          "what": "Secure, tamper-proof cloud storage for call recordings.",
+          "offer": "POPIA-compliant, fully encrypted and searchable call recordings, stored separately from the customer's phone system, with tight control over who can listen.",
+          "ideal": [
+            "Financial services",
+            "Legal and healthcare",
+            "Call centres",
+            "Businesses that settle disputes by phone"
+          ],
+          "benefits": [
+            "Recordings can't be tampered with",
+            "Find any past call quickly",
+            "Control and log who accesses recordings"
+          ],
+          "opp": "Solves compliance requirements, “he said, she said” disputes and the need for real calls to train staff.",
+          "ask": [
+            "“If a client disputed a phone conversation, could you prove what was said?”"
+          ],
+          "tech": [
+            "256-bit encryption",
+            "Two-factor authentication to access recordings",
+            "Multiple logins and access levels per company",
+            "Access logs and time-stamped recordings"
+          ],
+          "help": "Book a CallVault demo for your customer through ICTGlobe.",
+          "related": [
+            "callai",
+            "calltms",
+            "3cx"
+          ]
+        },
+        {
+          "id": "callai",
+          "name": "CallAI",
+          "what": "AI that analyses recorded calls and highlights what matters.",
+          "offer": "Speech-to-text and language analysis that scans every conversation for sentiment, intent and keywords, so managers can spot trends and customer issues.",
+          "ideal": [
+            "Sales teams",
+            "Service desks",
+            "Contact centres"
+          ],
+          "benefits": [
+            "Spot unhappy customers early",
+            "Coach staff using real call examples",
+            "Find buying signals and upsell moments"
+          ],
+          "opp": "Solves the problem of managers who can't listen to every call but need to know what customers are saying.",
+          "ask": [
+            "“How do you know what customers are really saying on calls?”"
+          ],
+          "tech": [
+            "Speech-to-text transcription",
+            "Natural language processing for sentiment, intent and keywords",
+            "Works with recordings stored in CallVault"
+          ],
+          "help": "Book a CallAI demo for your customer through ICTGlobe.",
+          "related": [
+            "callvault",
+            "calltms",
+            "aluxium"
+          ]
+        },
+        {
+          "id": "calltms",
+          "name": "CallTMS",
+          "what": "Dashboards for the whole phone system, like Power BI for voice.",
+          "offer": "Real-time dashboards and historical analytics covering call volumes, response times, cost breakdowns and campaign results.",
+          "ideal": [
+            "Operations managers",
+            "Contact centres",
+            "Multi-branch businesses"
+          ],
+          "benefits": [
+            "See missed and dropped calls clearly",
+            "Understand and control call costs",
+            "Staff the phones at the right times"
+          ],
+          "opp": "Solves “we don't know how many calls we miss” and unexplained phone bills.",
+          "ask": [
+            "“Do you know how many calls you missed last month?”"
+          ],
+          "tech": [
+            "Real-time and historical dashboards",
+            "Call volume, response time and cost analytics",
+            "Campaign success tracking"
+          ],
+          "help": "Book a CallTMS demo for your customer through ICTGlobe.",
+          "related": [
+            "callai",
+            "vpbx",
+            "3cx"
+          ]
+        },
+        {
+          "id": "aluxium",
+          "name": "Aluxium CRM & Contact Centre",
+          "verify": true,
+          "what": "CRM and contact centre software in one place.",
+          "offer": "The Aluxium CRM and Contact Centre solution, integrated with the phone system to improve customer interactions.",
+          "ideal": [
+            "Customer service teams",
+            "Sales teams",
+            "Contact centres"
+          ],
+          "benefits": [
+            "Customer information on screen when they call",
+            "All customer interactions in one place",
+            "Faster, more personal service"
+          ],
+          "opp": "Solves customer records kept in spreadsheets and service teams that can't see a customer's history.",
+          "ask": [
+            "“Where do you keep track of your customers and their queries?”"
+          ],
+          "tech": [
+            "CRM and contact centre in one platform",
+            "Integrates with the business phone system"
+          ],
+          "help": "Book a demo through an ICTGlobe professional.",
+          "related": [
+            "callai",
+            "integration",
+            "3cx"
+          ]
+        }
+      ]
     },
     {
-     "id": "snaptel",
-     "name": "Snaptel Cloud PBX",
-     "verify": true,
-     "what": "A modern, all-in-one cloud business phone system with smart call flows.",
-     "offer": "A cloud-hosted business phone system with smart call flows that get every caller to the right person, managed online with no PBX box on site.",
-     "ideal": [
-      "Small and medium businesses",
-      "Businesses replacing an old PBX",
-      "Teams that want simple call routing"
-     ],
-     "benefits": [
-      "No phone system hardware on site",
-      "Smart call flows get callers to the right person",
-      "Works for office and remote staff"
-     ],
-     "opp": "Gives you another cloud PBX option, so you can match the right platform to each client.",
-     "ask": [
-      "“How do callers find the right person in your business today?”"
-     ],
-     "tech": [
-      "Cloud-hosted PBX",
-      "Configurable call flows and routing",
-      "Pairs with ICTGlobe voice lines"
-     ],
-     "help": "Ask John, your Profit Engineer, for a Snaptel demo and to confirm features and pricing.",
-     "related": [
-      "sip",
-      "callvault",
-      "vpbx"
-     ]
+      "id": "cloud",
+      "name": "Cloud & Data Centre",
+      "wheel": [
+        "Cloud &",
+        "Data Centre"
+      ],
+      "icon": "cloud",
+      "color": "--c3",
+      "tagline": "Hosting, backup and email from ICTGlobe's Tier 3 data centre in Centurion.",
+      "products": [
+        {
+          "id": "vms",
+          "name": "Cloud Hosting & Virtual Servers",
+          "what": "Business servers hosted in ICTGlobe's data centre instead of in the office.",
+          "offer": "Customised cloud hosting, virtual servers and infrastructure as a service in ICTGlobe's Tier 3 data centre, with 24/7 expert support.",
+          "ideal": [
+            "Businesses with ageing on-site servers",
+            "Growing applications",
+            "Teams needing remote access"
+          ],
+          "benefits": [
+            "No server room to power, cool or maintain",
+            "Scale up without buying hardware",
+            "24/7 support from ICTGlobe's team"
+          ],
+          "opp": "Solves a server that's due for replacement, and the risk of power cuts taking business systems offline.",
+          "ask": [
+            "“When is your office server due for replacement?”"
+          ],
+          "tech": [
+            "Virtual server hosting and cloud-based IaaS",
+            "Layer 2 services",
+            "Consolidation and optimisation of existing systems",
+            "Hosted in a Tier 3 data centre"
+          ],
+          "help": "ICTGlobe will scope a cloud solution around the customer's needs and budget.",
+          "related": [
+            "storvault",
+            "bcdr",
+            "managed"
+          ]
+        },
+        {
+          "id": "colo",
+          "name": "Colocation",
+          "what": "Secure space in a data centre for the customer's own servers and equipment.",
+          "offer": "Colocation and meet-me-room services in ICTGlobe's Tier 3 data centre, with 24-hour security, biometric access, double backup generators and a 99.999% uptime guarantee.",
+          "ideal": [
+            "Enterprises with their own servers",
+            "ISPs and network operators",
+            "Businesses at risk from power cuts"
+          ],
+          "benefits": [
+            "Power, cooling and fire protection handled",
+            "High physical security",
+            "Easy connections to other networks"
+          ],
+          "opp": "Solves the risk of an office server room during outages, and gives ISPs a place to interconnect.",
+          "ask": [
+            "“What protects your servers when the power goes off?”"
+          ],
+          "tech": [
+            "Biometric access control and CCTV with 1-year retention",
+            "Double backup generators and automated UPS switchover",
+            "Water-cooled, hot-air containment",
+            "Two-stage fire detection with FM-200 gas suppression"
+          ],
+          "help": "Arrange a data centre visit or quote through an ICTGlobe professional.",
+          "related": [
+            "vms",
+            "multilink",
+            "bcdr"
+          ]
+        },
+        {
+          "id": "storvault",
+          "name": "StorVault Backup",
+          "what": "Automatic, encrypted cloud backup for business data.",
+          "offer": "Backup and recovery for laptops, desktops, business data and Microsoft 365, stored securely in South Africa and managed through a self-service portal.",
+          "ideal": [
+            "Every business",
+            "Microsoft 365 users",
+            "Small offices without IT staff"
+          ],
+          "benefits": [
+            "Recover quickly from ransomware or accidental deletion",
+            "Data stays in South Africa",
+            "Simple to set up and manage"
+          ],
+          "opp": "Many Microsoft 365 customers assume their data is backed up. StorVault closes that gap.",
+          "ask": [
+            "“If someone deleted your mailbox today, could you get it back?”"
+          ],
+          "tech": [
+            "Advanced encryption",
+            "Personal, business and Microsoft 365 backup plans",
+            "Self-service portal",
+            "Long-term cloud storage"
+          ],
+          "help": "An ICTGlobe professional can recommend the right StorVault plan.",
+          "related": [
+            "faas",
+            "bcdr",
+            "icewarp"
+          ]
+        },
+        {
+          "id": "icewarp",
+          "name": "IceWarp",
+          "what": "Business email, chat, documents and video meetings in one platform.",
+          "offer": "IceWarp's all-in-one collaboration suite, trusted by 15 million users worldwide, available in the cloud or on-premise.",
+          "ideal": [
+            "SMEs wanting one collaboration tool",
+            "Businesses reviewing email costs"
+          ],
+          "benefits": [
+            "Email, chat and documents under one login",
+            "Secure email with anti-spam and antivirus",
+            "Syncs across mobile devices"
+          ],
+          "opp": "Solves scattered tools and gives cost-conscious customers a complete email and collaboration suite.",
+          "ask": [
+            "“How many different tools does your team use for email, chat and files?”"
+          ],
+          "tech": [
+            "Email server with anti-spam and antivirus",
+            "TeamChat with external guest access",
+            "Online document editing with version control",
+            "Video conferencing with screen sharing and recording"
+          ],
+          "help": "Ask an ICTGlobe professional for an IceWarp demo.",
+          "related": [
+            "storvault",
+            "vms"
+          ]
+        },
+        {
+          "id": "bcdr",
+          "name": "Business Continuity & Disaster Recovery",
+          "what": "A plan and platform to keep the business running when systems fail.",
+          "offer": "Business continuity planning and implementation, plus disaster recovery road-mapping, delivered by ICTGlobe's data centre team.",
+          "ideal": [
+            "Regulated industries",
+            "Enterprises",
+            "Businesses that can't afford downtime"
+          ],
+          "benefits": [
+            "A clear plan for what happens in an outage",
+            "Less downtime when something goes wrong",
+            "Confidence for directors and auditors"
+          ],
+          "opp": "Most relevant after an outage or cyber incident, or when an audit asks for a recovery plan.",
+          "ask": [
+            "“How long could your business run if your main systems went down?”"
+          ],
+          "tech": [
+            "Business continuity planning and implementation",
+            "Disaster recovery road-mapping",
+            "Transformation and automated systems management"
+          ],
+          "help": "ICTGlobe's data centre team can run a continuity assessment with the customer.",
+          "related": [
+            "vms",
+            "storvault",
+            "colo"
+          ]
+        },
+        {
+          "id": "m365",
+          "name": "Microsoft 365 Hosting",
+          "what": "Microsoft 365 licensing and provisioning, with local support and Rand billing.",
+          "offer": "Microsoft 365 licences supplied and set up through ICTGlobe, billed in Rand with local South African support.",
+          "ideal": [
+            "Businesses moving to Microsoft 365",
+            "Clients paying for licences on a foreign card",
+            "Growing teams adding users"
+          ],
+          "benefits": [
+            "Rand billing, with no foreign-currency surprises",
+            "Local support for setup and users",
+            "One supplier for licences, backup and connectivity"
+          ],
+          "opp": "Opens the door to StorVault backup, Teams Calling and managed IT on the same account.",
+          "ask": [
+            "“Who manages your Microsoft 365 licences, and how are they billed?”"
+          ],
+          "tech": [
+            "Microsoft 365 licensing and provisioning",
+            "User and licence setup",
+            "Pairs with StorVault Microsoft 365 backup"
+          ],
+          "help": "Ask an ICTGlobe professional to confirm licence options and pricing.",
+          "related": [
+            "storvault",
+            "teams",
+            "managed"
+          ]
+        }
+      ]
     },
     {
-     "id": "sip",
-     "name": "Voice Lines & SIP Trunks",
-     "what": "Internet-based phone lines and numbers that plug into a business phone system.",
-     "offer": "ICTGlobe owns and operates its own network under a Tier 1 ICASA licence, with direct connections to Vodacom, MTN and Cell C, delivering clear calls at competitive rates.",
-     "ideal": [
-      "Any business with a PBX",
-      "3CX, Vodia or VPBX customers",
-      "Businesses on legacy lines"
-     ],
-     "benefits": [
-      "Lower call costs",
-      "Clear, reliable call quality",
-      "Keep existing numbers through number porting"
-     ],
-     "opp": "Every phone system sale needs voice lines, and customers on expensive legacy lines can save immediately.",
-     "ask": [
-      "“What does your business spend on calls each month?”"
-     ],
-     "tech": [
-      "SIP trunks and VoIP numbers",
-      "Own interconnect and networking facilities",
-      "Number porting managed through the ICTNinja portal"
-     ],
-     "help": "Start number porting and line setup through the ICTNinja portal, or ask John, your Profit Engineer.",
-     "related": [
-      "3cx",
-      "vpbx",
-      "callvault"
-     ]
+      "id": "managed",
+      "name": "Security & Managed Services",
+      "wheel": [
+        "Security &",
+        "Managed"
+      ],
+      "icon": "sec",
+      "color": "--c4",
+      "tagline": "Protect the network and take IT off the customer's plate.",
+      "products": [
+        {
+          "id": "faas",
+          "name": "Firewall as a Service",
+          "what": "Enterprise-grade network security, managed from the cloud.",
+          "offer": "Firewall as a Service powered by Fortinet FortiGate, with central cloud management, intrusion prevention and real-time threat filtering. Resellers can grow margins as certified Fortinet resellers.",
+          "ideal": [
+            "Any business on the internet",
+            "Multi-branch organisations",
+            "Compliance-driven industries"
+          ],
+          "benefits": [
+            "Blocks threats before they reach the network",
+            "No firewall hardware to manage on site",
+            "Scales easily across branches"
+          ],
+          "opp": "Pairs with every connectivity sale. Once the customer has a new line, the next question is who protects it.",
+          "ask": [
+            "“What's protecting your network from attacks right now?”"
+          ],
+          "tech": [
+            "Fortinet FortiGate firewalls",
+            "Intrusion detection and prevention",
+            "Centralised cloud-based management",
+            "Compliance-ready configurations"
+          ],
+          "help": "An ICTGlobe professional can size the right firewall for the customer.",
+          "related": [
+            "fttb",
+            "managed",
+            "storvault"
+          ]
+        },
+        {
+          "id": "managed",
+          "name": "Managed IT Services",
+          "what": "ICTGlobe's certified team looks after the customer's IT day to day.",
+          "offer": "Management of servers, networks, devices and cloud systems, with 24/7 proactive monitoring, security management, monthly health reports and predictable monthly pricing.",
+          "ideal": [
+            "SMEs without in-house IT",
+            "Busy internal IT teams",
+            "Growing businesses"
+          ],
+          "benefits": [
+            "Issues fixed before they cause downtime",
+            "Predictable monthly IT costs",
+            "Monthly reports on system health"
+          ],
+          "opp": "Solves “we don't have an IT person” and overloaded IT teams.",
+          "ask": [
+            "“Who looks after your IT when something breaks?”"
+          ],
+          "tech": [
+            "Real-time monitoring and performance tuning",
+            "Multi-layered security and routine audits",
+            "Monthly reporting on health, usage and incidents",
+            "Customisable to the customer's infrastructure"
+          ],
+          "help": "ICTGlobe will scope a managed service around the customer's environment.",
+          "related": [
+            "faas",
+            "sla",
+            "vms"
+          ]
+        },
+        {
+          "id": "integration",
+          "name": "Integration Services",
+          "what": "Connecting the phone system to the tools a business already uses.",
+          "offer": "ICTGlobe integration specialists handle CRM integrations, Microsoft Teams phone system integrations and VoIP deployment and management.",
+          "ideal": [
+            "Businesses using a CRM",
+            "Microsoft Teams users",
+            "New phone system projects"
+          ],
+          "benefits": [
+            "Less switching between applications",
+            "Calls linked to customer records",
+            "Smoother day-to-day workflows"
+          ],
+          "opp": "Adds value to every 3CX or Vodia sale where the customer already uses a CRM or Teams.",
+          "ask": [
+            "“Which CRM or business tools does your team use every day?”"
+          ],
+          "tech": [
+            "CRM integrations",
+            "Microsoft Teams business phone integrations",
+            "VoIP system deployment and management"
+          ],
+          "help": "Share the customer's CRM details with an ICTGlobe professional to confirm compatibility.",
+          "related": [
+            "3cx",
+            "teams",
+            "aluxium"
+          ]
+        },
+        {
+          "id": "sla",
+          "name": "Custom Service Level Agreements",
+          "what": "Written commitments on response times and uptime.",
+          "offer": "Clearly defined SLAs covering VoIP, technical support, network performance and connectivity, with clear escalation paths and levels tailored to the customer.",
+          "ideal": [
+            "Municipalities and the public sector",
+            "Enterprises",
+            "Businesses where downtime costs money"
+          ],
+          "benefits": [
+            "Clear accountability on both sides",
+            "Known response and escalation times",
+            "SLA levels matched to the budget"
+          ],
+          "opp": "Helps win tenders and enterprise deals that require formal service commitments.",
+          "ask": [
+            "“Does your tender or procurement process require an SLA?”"
+          ],
+          "tech": [
+            "SLAs for VoIP, support, network uptime and connectivity",
+            "Defined roles, response times and escalation procedures",
+            "Customisable SLA levels"
+          ],
+          "help": "An ICTGlobe professional can prepare an SLA proposal for the customer.",
+          "related": [
+            "managed",
+            "fttb",
+            "sip"
+          ]
+        }
+      ]
     },
     {
-     "id": "teams",
-     "name": "Microsoft Teams Calling",
-     "verify": true,
-     "what": "Make and receive normal phone calls directly inside Microsoft Teams.",
-     "offer": "ICTGlobe integration services connect Microsoft Teams to a business phone system, such as Vodia, and ICTGlobe voice lines.",
-     "ideal": [
-      "Microsoft 365 businesses",
-      "Hybrid teams already using Teams"
-     ],
-     "benefits": [
-      "One app for chat, meetings and phone calls",
-      "Less need for separate desk phones",
-      "Keep the business's existing numbers"
-     ],
-     "opp": "Customers already paying for Microsoft 365 can turn Teams into their phone system.",
-     "ask": [
-      "“Would your team prefer to take calls in Teams?”"
-     ],
-     "tech": [
-      "Vodia PBX can act as the bridge between Teams and the phone network",
-      "Calls terminate on ICTGlobe SIP trunks",
-      "Microsoft licensing requirements apply"
-     ],
-     "help": "Confirm the Teams licensing and integration scope with John, your Profit Engineer.",
-     "related": [
-      "vodia",
-      "integration",
-      "storvault"
-     ]
+      "id": "platforms",
+      "name": "Platforms & Partner Growth",
+      "wheel": [
+        "Platforms &",
+        "Growth"
+      ],
+      "icon": "plat",
+      "color": "--c5",
+      "tagline": "Business software for customers, plus tools to grow your reseller business.",
+      "products": [
+        {
+          "id": "ninja",
+          "name": "ICTNinja Portal",
+          "reseller": true,
+          "what": "The self-help portal for running your ICTGlobe reseller business.",
+          "offer": "One portal for client profiles, reporting, VPS management, VoIP solutions and number porting, built exclusively for ICTGlobe resellers.",
+          "ideal": [
+            "Every ICTGlobe reseller"
+          ],
+          "benefits": [
+            "Manage all your clients in one place",
+            "Handle number porting and VoIP yourself",
+            "Reporting at your fingertips"
+          ],
+          "opp": "Saves you time on admin so you can spend more of it selling.",
+          "tech": [
+            "Client profiles and reporting",
+            "VPS management",
+            "VoIP services and number porting"
+          ],
+          "help": "Contact ICTGlobe if you need portal access or training.",
+          "related": [
+            "sip",
+            "multilink"
+          ]
+        },
+        {
+          "id": "ictdigital",
+          "name": "ICTDigital Marketing",
+          "reseller": true,
+          "what": "Marketing support that raises awareness on your behalf.",
+          "offer": "Targeted campaigns, industry events and thought-leadership content to help ICTGlobe partners reach a wider audience.",
+          "ideal": [
+            "Resellers growing their brand",
+            "Partners entering new markets"
+          ],
+          "benefits": [
+            "More visibility for your business",
+            "Campaigns backed by ICT expertise",
+            "Presence at industry events"
+          ],
+          "opp": "Helps you generate more leads for the products on this wheel.",
+          "tech": [
+            "Targeted campaigns",
+            "Event participation",
+            "Content and social engagement"
+          ],
+          "help": "Ask an ICTGlobe professional about current co-marketing opportunities.",
+          "related": [
+            "ictforum",
+            "ninja"
+          ]
+        },
+        {
+          "id": "ictforum",
+          "name": "ICTforum",
+          "reseller": true,
+          "what": "An online community for ICT businesses.",
+          "offer": "A forum created by ICTGlobe where industry professionals connect, share ideas, discuss challenges and explore partnerships.",
+          "ideal": [
+            "Resellers and ICT professionals"
+          ],
+          "benefits": [
+            "Learn from other ICT businesses",
+            "Find partnership opportunities",
+            "Stay close to industry trends"
+          ],
+          "opp": "Helps you find partners to deliver bigger, multi-product deals.",
+          "tech": [
+            "Online discussion forum for ICT businesses"
+          ],
+          "help": "Ask an ICTGlobe professional how to join.",
+          "related": [
+            "ictdigital",
+            "ninja"
+          ]
+        },
+        {
+          "id": "academy",
+          "name": "ICTGlobe Academy",
+          "reseller": true,
+          "what": "Training for you and your team on the ICTGlobe product range.",
+          "offer": "Free online training through the ICTGlobe Academy, so your team can learn the products and sell them with confidence.",
+          "ideal": [
+            "Every ICTGlobe reseller",
+            "New sales and support staff"
+          ],
+          "benefits": [
+            "Learn the products you don't sell yet",
+            "Get new staff up to speed faster",
+            "Open more conversations with confidence"
+          ],
+          "opp": "A better-trained team spots more opportunities across the wheel.",
+          "tech": [
+            "Online courses at training.ictglobe.com",
+            "Courses grouped by product category"
+          ],
+          "help": "Ask an ICTGlobe professional for Academy access.",
+          "related": [
+            "ninja",
+            "ictdigital",
+            "ictforum"
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "callint",
-   "name": "Call Intelligence",
-   "wheel": [
-    "Call",
-    "Intelligence"
-   ],
-   "icon": "callint",
-   "color": "--c2",
-   "tagline": "Turn every business call into proof, insight and better service.",
-   "products": [
+  ],
+  "needs": [
     {
-     "id": "callvault",
-     "name": "CallVault",
-     "what": "Secure, tamper-proof cloud storage for call recordings.",
-     "offer": "POPIA-compliant, fully encrypted and searchable call recordings, stored separately from the customer's phone system, with tight control over who can listen.",
-     "ideal": [
-      "Financial services",
-      "Legal and healthcare",
-      "Call centres",
-      "Businesses that settle disputes by phone"
-     ],
-     "benefits": [
-      "Recordings can't be tampered with",
-      "Find any past call quickly",
-      "Control and log who accesses recordings"
-     ],
-     "opp": "Solves compliance requirements, “he said, she said” disputes and the need for real calls to train staff.",
-     "ask": [
-      "“If a client disputed a phone conversation, could you prove what was said?”"
-     ],
-     "tech": [
-      "256-bit encryption",
-      "Two-factor authentication to access recordings",
-      "Multiple logins and access levels per company",
-      "Access logs and time-stamped recordings"
-     ],
-     "help": "Book a CallVault demo for your customer through ICTGlobe.",
-     "related": [
-      "callai",
-      "calltms",
-      "3cx"
-     ]
+      "label": "Internet is slow or unreliable",
+      "ids": [
+        "fttb",
+        "microwave",
+        "faas"
+      ]
     },
     {
-     "id": "callai",
-     "name": "CallAI",
-     "what": "AI that analyses recorded calls and highlights what matters.",
-     "offer": "Speech-to-text and language analysis that scans every conversation for sentiment, intent and keywords, so managers can spot trends and customer issues.",
-     "ideal": [
-      "Sales teams",
-      "Service desks",
-      "Contact centres"
-     ],
-     "benefits": [
-      "Spot unhappy customers early",
-      "Coach staff using real call examples",
-      "Find buying signals and upsell moments"
-     ],
-     "opp": "Solves the problem of managers who can't listen to every call but need to know what customers are saying.",
-     "ask": [
-      "“How do you know what customers are really saying on calls?”"
-     ],
-     "tech": [
-      "Speech-to-text transcription",
-      "Natural language processing for sentiment, intent and keywords",
-      "Works with recordings stored in CallVault"
-     ],
-     "help": "Book a CallAI demo for your customer through ICTGlobe.",
-     "related": [
-      "callvault",
-      "calltms",
-      "aluxium"
-     ]
+      "label": "No fibre at the site",
+      "ids": [
+        "microwave",
+        "lte",
+        "vsat"
+      ]
     },
     {
-     "id": "calltms",
-     "name": "CallTMS",
-     "what": "Dashboards for the whole phone system, like Power BI for voice.",
-     "offer": "Real-time dashboards and historical analytics covering call volumes, response times, cost breakdowns and campaign results.",
-     "ideal": [
-      "Operations managers",
-      "Contact centres",
-      "Multi-branch businesses"
-     ],
-     "benefits": [
-      "See missed and dropped calls clearly",
-      "Understand and control call costs",
-      "Staff the phones at the right times"
-     ],
-     "opp": "Solves “we don't know how many calls we miss” and unexplained phone bills.",
-     "ask": [
-      "“Do you know how many calls you missed last month?”"
-     ],
-     "tech": [
-      "Real-time and historical dashboards",
-      "Call volume, response time and cost analytics",
-      "Campaign success tracking"
-     ],
-     "help": "Book a CallTMS demo for your customer through ICTGlobe.",
-     "related": [
-      "callai",
-      "vpbx",
-      "3cx"
-     ]
+      "label": "Needs a backup connection",
+      "ids": [
+        "lte",
+        "microwave",
+        "fttb"
+      ]
     },
     {
-     "id": "aluxium",
-     "name": "Aluxium CRM & Contact Centre",
-     "verify": true,
-     "what": "CRM and contact centre software in one place.",
-     "offer": "The Aluxium CRM and Contact Centre solution, integrated with the phone system to improve customer interactions.",
-     "ideal": [
-      "Customer service teams",
-      "Sales teams",
-      "Contact centres"
-     ],
-     "benefits": [
-      "Customer information on screen when they call",
-      "All customer interactions in one place",
-      "Faster, more personal service"
-     ],
-     "opp": "Solves customer records kept in spreadsheets and service teams that can't see a customer's history.",
-     "ask": [
-      "“Where do you keep track of your customers and their queries?”"
-     ],
-     "tech": [
-      "CRM and contact centre in one platform",
-      "Integrates with the business phone system"
-     ],
-     "help": "Book a demo through John, your Profit Engineer.",
-     "related": [
-      "callai",
-      "integration",
-      "3cx"
-     ]
+      "label": "Old phone system or high call costs",
+      "ids": [
+        "3cx",
+        "vpbx",
+        "sip"
+      ]
+    },
+    {
+      "label": "Staff work from home",
+      "ids": [
+        "3cx",
+        "teams",
+        "ftth",
+        "lte"
+      ]
+    },
+    {
+      "label": "Must record or review calls",
+      "ids": [
+        "callvault",
+        "callai",
+        "calltms"
+      ]
+    },
+    {
+      "label": "Worried about data loss or ransomware",
+      "ids": [
+        "storvault",
+        "faas",
+        "bcdr"
+      ]
+    },
+    {
+      "label": "Ageing server in the office",
+      "ids": [
+        "vms",
+        "colo",
+        "managed"
+      ]
+    },
+    {
+      "label": "No in-house IT support",
+      "ids": [
+        "managed",
+        "faas",
+        "sla"
+      ]
+    },
+    {
+      "label": "Uses Microsoft 365 or Teams",
+      "ids": [
+        "m365",
+        "teams",
+        "storvault",
+        "integration"
+      ]
     }
-   ]
-  },
-  {
-   "id": "cloud",
-   "name": "Cloud & Data Centre",
-   "wheel": [
-    "Cloud &",
-    "Data Centre"
-   ],
-   "icon": "cloud",
-   "color": "--c3",
-   "tagline": "Hosting, backup and email from ICTGlobe's Tier 3 data centre in Centurion.",
-   "products": [
-    {
-     "id": "vms",
-     "name": "Cloud Hosting & Virtual Servers",
-     "what": "Business servers hosted in ICTGlobe's data centre instead of in the office.",
-     "offer": "Customised cloud hosting, virtual servers and infrastructure as a service in ICTGlobe's Tier 3 data centre, with 24/7 expert support.",
-     "ideal": [
-      "Businesses with ageing on-site servers",
-      "Growing applications",
-      "Teams needing remote access"
-     ],
-     "benefits": [
-      "No server room to power, cool or maintain",
-      "Scale up without buying hardware",
-      "24/7 support from ICTGlobe's team"
-     ],
-     "opp": "Solves a server that's due for replacement, and the risk of power cuts taking business systems offline.",
-     "ask": [
-      "“When is your office server due for replacement?”"
-     ],
-     "tech": [
-      "Virtual server hosting and cloud-based IaaS",
-      "Layer 2 services",
-      "Consolidation and optimisation of existing systems",
-      "Hosted in a Tier 3 data centre"
-     ],
-     "help": "ICTGlobe will scope a cloud solution around the customer's needs and budget.",
-     "related": [
-      "storvault",
-      "bcdr",
-      "managed"
-     ]
-    },
-    {
-     "id": "colo",
-     "name": "Colocation",
-     "what": "Secure space in a data centre for the customer's own servers and equipment.",
-     "offer": "Colocation and meet-me-room services in ICTGlobe's Tier 3 data centre, with 24-hour security, biometric access, double backup generators and a 99.999% uptime guarantee.",
-     "ideal": [
-      "Enterprises with their own servers",
-      "ISPs and network operators",
-      "Businesses at risk from power cuts"
-     ],
-     "benefits": [
-      "Power, cooling and fire protection handled",
-      "High physical security",
-      "Easy connections to other networks"
-     ],
-     "opp": "Solves the risk of an office server room during outages, and gives ISPs a place to interconnect.",
-     "ask": [
-      "“What protects your servers when the power goes off?”"
-     ],
-     "tech": [
-      "Biometric access control and CCTV with 1-year retention",
-      "Double backup generators and automated UPS switchover",
-      "Water-cooled, hot-air containment",
-      "Two-stage fire detection with FM-200 gas suppression"
-     ],
-     "help": "Arrange a data centre visit or quote through John, your Profit Engineer.",
-     "related": [
-      "vms",
-      "multilink",
-      "bcdr"
-     ]
-    },
-    {
-     "id": "storvault",
-     "name": "StorVault Backup",
-     "what": "Automatic, encrypted cloud backup for business data.",
-     "offer": "Backup and recovery for laptops, desktops, business data and Microsoft 365, stored securely in South Africa and managed through a self-service portal.",
-     "ideal": [
-      "Every business",
-      "Microsoft 365 users",
-      "Small offices without IT staff"
-     ],
-     "benefits": [
-      "Recover quickly from ransomware or accidental deletion",
-      "Data stays in South Africa",
-      "Simple to set up and manage"
-     ],
-     "opp": "Many Microsoft 365 customers assume their data is backed up. StorVault closes that gap.",
-     "ask": [
-      "“If someone deleted your mailbox today, could you get it back?”"
-     ],
-     "tech": [
-      "Advanced encryption",
-      "Personal, business and Microsoft 365 backup plans",
-      "Self-service portal",
-      "Long-term cloud storage"
-     ],
-     "help": "John, your Profit Engineer, can recommend the right StorVault plan.",
-     "related": [
-      "faas",
-      "bcdr",
-      "icewarp"
-     ]
-    },
-    {
-     "id": "icewarp",
-     "name": "IceWarp",
-     "what": "Business email, chat, documents and video meetings in one platform.",
-     "offer": "IceWarp's all-in-one collaboration suite, trusted by 15 million users worldwide, available in the cloud or on-premise.",
-     "ideal": [
-      "SMEs wanting one collaboration tool",
-      "Businesses reviewing email costs"
-     ],
-     "benefits": [
-      "Email, chat and documents under one login",
-      "Secure email with anti-spam and antivirus",
-      "Syncs across mobile devices"
-     ],
-     "opp": "Solves scattered tools and gives cost-conscious customers a complete email and collaboration suite.",
-     "ask": [
-      "“How many different tools does your team use for email, chat and files?”"
-     ],
-     "tech": [
-      "Email server with anti-spam and antivirus",
-      "TeamChat with external guest access",
-      "Online document editing with version control",
-      "Video conferencing with screen sharing and recording"
-     ],
-     "help": "Ask John, your Profit Engineer, for an IceWarp demo.",
-     "related": [
-      "storvault",
-      "vms"
-     ]
-    },
-    {
-     "id": "bcdr",
-     "name": "Business Continuity & Disaster Recovery",
-     "what": "A plan and platform to keep the business running when systems fail.",
-     "offer": "Business continuity planning and implementation, plus disaster recovery road-mapping, delivered by ICTGlobe's data centre team.",
-     "ideal": [
-      "Regulated industries",
-      "Enterprises",
-      "Businesses that can't afford downtime"
-     ],
-     "benefits": [
-      "A clear plan for what happens in an outage",
-      "Less downtime when something goes wrong",
-      "Confidence for directors and auditors"
-     ],
-     "opp": "Most relevant after an outage or cyber incident, or when an audit asks for a recovery plan.",
-     "ask": [
-      "“How long could your business run if your main systems went down?”"
-     ],
-     "tech": [
-      "Business continuity planning and implementation",
-      "Disaster recovery road-mapping",
-      "Transformation and automated systems management"
-     ],
-     "help": "ICTGlobe's data centre team can run a continuity assessment with the customer.",
-     "related": [
-      "vms",
-      "storvault",
-      "colo"
-     ]
-    },
-    {
-     "id": "m365",
-     "name": "Microsoft 365 Hosting",
-     "what": "Microsoft 365 licensing and provisioning, with local support and Rand billing.",
-     "offer": "Microsoft 365 licences supplied and set up through ICTGlobe, billed in Rand with local South African support.",
-     "ideal": [
-      "Businesses moving to Microsoft 365",
-      "Clients paying for licences on a foreign card",
-      "Growing teams adding users"
-     ],
-     "benefits": [
-      "Rand billing, with no foreign-currency surprises",
-      "Local support for setup and users",
-      "One supplier for licences, backup and connectivity"
-     ],
-     "opp": "Opens the door to StorVault backup, Teams Calling and managed IT on the same account.",
-     "ask": [
-      "“Who manages your Microsoft 365 licences, and how are they billed?”"
-     ],
-     "tech": [
-      "Microsoft 365 licensing and provisioning",
-      "User and licence setup",
-      "Pairs with StorVault Microsoft 365 backup"
-     ],
-     "help": "Ask John, your Profit Engineer, to confirm licence options and pricing.",
-     "related": [
-      "storvault",
-      "teams",
-      "managed"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "managed",
-   "name": "Security & Managed Services",
-   "wheel": [
-    "Security &",
-    "Managed"
-   ],
-   "icon": "sec",
-   "color": "--c4",
-   "tagline": "Protect the network and take IT off the customer's plate.",
-   "products": [
-    {
-     "id": "faas",
-     "name": "Firewall as a Service",
-     "what": "Enterprise-grade network security, managed from the cloud.",
-     "offer": "Firewall as a Service powered by Fortinet FortiGate, with central cloud management, intrusion prevention and real-time threat filtering. Resellers can grow margins as certified Fortinet resellers.",
-     "ideal": [
-      "Any business on the internet",
-      "Multi-branch organisations",
-      "Compliance-driven industries"
-     ],
-     "benefits": [
-      "Blocks threats before they reach the network",
-      "No firewall hardware to manage on site",
-      "Scales easily across branches"
-     ],
-     "opp": "Pairs with every connectivity sale. Once the customer has a new line, the next question is who protects it.",
-     "ask": [
-      "“What's protecting your network from attacks right now?”"
-     ],
-     "tech": [
-      "Fortinet FortiGate firewalls",
-      "Intrusion detection and prevention",
-      "Centralised cloud-based management",
-      "Compliance-ready configurations"
-     ],
-     "help": "John, your Profit Engineer, can size the right firewall for the customer.",
-     "related": [
-      "fttb",
-      "managed",
-      "storvault"
-     ]
-    },
-    {
-     "id": "managed",
-     "name": "Managed IT Services",
-     "what": "ICTGlobe's certified team looks after the customer's IT day to day.",
-     "offer": "Management of servers, networks, devices and cloud systems, with 24/7 proactive monitoring, security management, monthly health reports and predictable monthly pricing.",
-     "ideal": [
-      "SMEs without in-house IT",
-      "Busy internal IT teams",
-      "Growing businesses"
-     ],
-     "benefits": [
-      "Issues fixed before they cause downtime",
-      "Predictable monthly IT costs",
-      "Monthly reports on system health"
-     ],
-     "opp": "Solves “we don't have an IT person” and overloaded IT teams.",
-     "ask": [
-      "“Who looks after your IT when something breaks?”"
-     ],
-     "tech": [
-      "Real-time monitoring and performance tuning",
-      "Multi-layered security and routine audits",
-      "Monthly reporting on health, usage and incidents",
-      "Customisable to the customer's infrastructure"
-     ],
-     "help": "ICTGlobe will scope a managed service around the customer's environment.",
-     "related": [
-      "faas",
-      "sla",
-      "vms"
-     ]
-    },
-    {
-     "id": "integration",
-     "name": "Integration Services",
-     "what": "Connecting the phone system to the tools a business already uses.",
-     "offer": "ICTGlobe integration specialists handle CRM integrations, Microsoft Teams phone system integrations and VoIP deployment and management.",
-     "ideal": [
-      "Businesses using a CRM",
-      "Microsoft Teams users",
-      "New phone system projects"
-     ],
-     "benefits": [
-      "Less switching between applications",
-      "Calls linked to customer records",
-      "Smoother day-to-day workflows"
-     ],
-     "opp": "Adds value to every 3CX or Vodia sale where the customer already uses a CRM or Teams.",
-     "ask": [
-      "“Which CRM or business tools does your team use every day?”"
-     ],
-     "tech": [
-      "CRM integrations",
-      "Microsoft Teams business phone integrations",
-      "VoIP system deployment and management"
-     ],
-     "help": "Share the customer's CRM details with John, your Profit Engineer, to confirm compatibility.",
-     "related": [
-      "3cx",
-      "teams",
-      "aluxium"
-     ]
-    },
-    {
-     "id": "sla",
-     "name": "Custom Service Level Agreements",
-     "what": "Written commitments on response times and uptime.",
-     "offer": "Clearly defined SLAs covering VoIP, technical support, network performance and connectivity, with clear escalation paths and levels tailored to the customer.",
-     "ideal": [
-      "Municipalities and the public sector",
-      "Enterprises",
-      "Businesses where downtime costs money"
-     ],
-     "benefits": [
-      "Clear accountability on both sides",
-      "Known response and escalation times",
-      "SLA levels matched to the budget"
-     ],
-     "opp": "Helps win tenders and enterprise deals that require formal service commitments.",
-     "ask": [
-      "“Does your tender or procurement process require an SLA?”"
-     ],
-     "tech": [
-      "SLAs for VoIP, support, network uptime and connectivity",
-      "Defined roles, response times and escalation procedures",
-      "Customisable SLA levels"
-     ],
-     "help": "John, your Profit Engineer, can prepare an SLA proposal for the customer.",
-     "related": [
-      "managed",
-      "fttb",
-      "sip"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "platforms",
-   "name": "Platforms & Partner Growth",
-   "wheel": [
-    "Platforms &",
-    "Growth"
-   ],
-   "icon": "plat",
-   "color": "--c5",
-   "tagline": "Business software for customers, plus tools to grow your reseller business.",
-   "products": [
-    {
-     "id": "ninja",
-     "name": "ICTNinja Portal",
-     "reseller": true,
-     "what": "The self-help portal for running your ICTGlobe reseller business.",
-     "offer": "One portal for client profiles, reporting, VPS management, VoIP solutions and number porting, built exclusively for ICTGlobe resellers.",
-     "ideal": [
-      "Every ICTGlobe reseller"
-     ],
-     "benefits": [
-      "Manage all your clients in one place",
-      "Handle number porting and VoIP yourself",
-      "Reporting at your fingertips"
-     ],
-     "opp": "Saves you time on admin so you can spend more of it selling.",
-     "tech": [
-      "Client profiles and reporting",
-      "VPS management",
-      "VoIP services and number porting"
-     ],
-     "help": "Contact ICTGlobe if you need portal access or training.",
-     "related": [
-      "sip",
-      "multilink"
-     ]
-    },
-    {
-     "id": "ictdigital",
-     "name": "ICTDigital Marketing",
-     "reseller": true,
-     "what": "Marketing support that raises awareness on your behalf.",
-     "offer": "Targeted campaigns, industry events and thought-leadership content to help ICTGlobe partners reach a wider audience.",
-     "ideal": [
-      "Resellers growing their brand",
-      "Partners entering new markets"
-     ],
-     "benefits": [
-      "More visibility for your business",
-      "Campaigns backed by ICT expertise",
-      "Presence at industry events"
-     ],
-     "opp": "Helps you generate more leads for the products on this wheel.",
-     "tech": [
-      "Targeted campaigns",
-      "Event participation",
-      "Content and social engagement"
-     ],
-     "help": "Ask John, your Profit Engineer, about current co-marketing opportunities.",
-     "related": [
-      "ictforum",
-      "ninja"
-     ]
-    },
-    {
-     "id": "ictforum",
-     "name": "ICTforum",
-     "reseller": true,
-     "what": "An online community for ICT businesses.",
-     "offer": "A forum created by ICTGlobe where industry professionals connect, share ideas, discuss challenges and explore partnerships.",
-     "ideal": [
-      "Resellers and ICT professionals"
-     ],
-     "benefits": [
-      "Learn from other ICT businesses",
-      "Find partnership opportunities",
-      "Stay close to industry trends"
-     ],
-     "opp": "Helps you find partners to deliver bigger, multi-product deals.",
-     "tech": [
-      "Online discussion forum for ICT businesses"
-     ],
-     "help": "Ask John, your Profit Engineer, how to join.",
-     "related": [
-      "ictdigital",
-      "ninja"
-     ]
-    },
-    {
-     "id": "academy",
-     "name": "ICTGlobe Academy",
-     "reseller": true,
-     "what": "Training for you and your team on the ICTGlobe product range.",
-     "offer": "Free online training through the ICTGlobe Academy, so your team can learn the products and sell them with confidence.",
-     "ideal": [
-      "Every ICTGlobe reseller",
-      "New sales and support staff"
-     ],
-     "benefits": [
-      "Learn the products you don't sell yet",
-      "Get new staff up to speed faster",
-      "Open more conversations with confidence"
-     ],
-     "opp": "A better-trained team spots more opportunities across the wheel.",
-     "tech": [
-      "Online courses at training.ictglobe.com",
-      "Courses grouped by product category"
-     ],
-     "help": "Ask John, your Profit Engineer, for Academy access.",
-     "related": [
-      "ninja",
-      "ictdigital",
-      "ictforum"
-     ]
-    }
-   ]
-  }
- ],
- "needs": [
-  {
-   "label": "Internet is slow or unreliable",
-   "ids": [
-    "fttb",
-    "microwave",
-    "faas"
-   ]
-  },
-  {
-   "label": "No fibre at the site",
-   "ids": [
-    "microwave",
-    "lte",
-    "vsat"
-   ]
-  },
-  {
-   "label": "Needs a backup connection",
-   "ids": [
-    "lte",
-    "microwave",
-    "fttb"
-   ]
-  },
-  {
-   "label": "Old phone system or high call costs",
-   "ids": [
-    "3cx",
-    "vpbx",
-    "sip"
-   ]
-  },
-  {
-   "label": "Staff work from home",
-   "ids": [
-    "3cx",
-    "teams",
-    "ftth",
-    "lte"
-   ]
-  },
-  {
-   "label": "Must record or review calls",
-   "ids": [
-    "callvault",
-    "callai",
-    "calltms"
-   ]
-  },
-  {
-   "label": "Worried about data loss or ransomware",
-   "ids": [
-    "storvault",
-    "faas",
-    "bcdr"
-   ]
-  },
-  {
-   "label": "Ageing server in the office",
-   "ids": [
-    "vms",
-    "colo",
-    "managed"
-   ]
-  },
-  {
-   "label": "No in-house IT support",
-   "ids": [
-    "managed",
-    "faas",
-    "sla"
-   ]
-  },
-  {
-   "label": "Uses Microsoft 365 or Teams",
-   "ids": [
-    "m365",
-    "teams",
-    "storvault",
-    "integration"
-   ]
-  }
- ]
+  ]
 }

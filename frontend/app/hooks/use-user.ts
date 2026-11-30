@@ -33,6 +33,7 @@ export interface MemberSettings {
   departments?: string[];
   title?: string;
   modules?: Record<string, boolean>;
+  specialPermissions?: Record<string, boolean>;
   authorizedProjects?: string[];
 }
 

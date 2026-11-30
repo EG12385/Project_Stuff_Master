@@ -32,6 +32,9 @@ password: {
  title: { type: String },
  // Explicit section access grants (SuperAdmin-set): { exco: true, global: true }
  modules: { type: Object, default: {} },
+ // Fine-grained EDIT rights (SuperAdmin-set), e.g. { "productwheel:cat:connectivity": true }.
+ // See libs/special-permissions.js.
+ specialPermissions: { type: Object, default: {} },
  // Clients: which projects they may view.
  authorizedProjects: [{ type: Schema.Types.ObjectId, ref: "Project" }],
  profilePicture: { type: String },

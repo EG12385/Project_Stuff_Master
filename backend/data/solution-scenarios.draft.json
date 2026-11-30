@@ -1,0 +1,747 @@
+{
+  "version": "0.1",
+  "status": "DRAFT - for validation by ICTGlobe Professional Services",
+  "source": "Product catalogue (backend/data/product-wheel.seed.json). No prices, speeds, SLAs or coverage have been added.",
+  "drafted": "2026-11-30",
+  "scenarios": [
+    {
+      "status": "draft",
+      "id": "small-office-phone-replacement",
+      "title": "Small office replacing an old phone system",
+      "customerType": "Small or medium business with one office",
+      "situation": "Our phone system is old and our call bills are too high.",
+      "profile": "Single office using an ageing PBX or legacy phone lines. Number of users and simultaneous calls to be confirmed in discovery.",
+      "needChips": [
+        "Old phone system or high call costs"
+      ],
+      "questionsToAsk": [
+        "What phone system and lines do you have today, and how old is it?",
+        "How many people need a phone, and how many calls are usually on at the same time?",
+        "Do you want to keep your existing phone numbers?",
+        "How reliable is your internet connection at the office?",
+        "Do staff need to take calls away from their desks (mobile or laptop)?",
+        "Would you rather have no equipment on site, or are you happy to keep a phone system of your own?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "vpbx",
+            "why": "Cloud-hosted phone system with no PBX box to buy or maintain, plus menus, ring groups, voicemail-to-email and call recording."
+          },
+          {
+            "productId": "sip",
+            "why": "Every phone system needs voice lines. Customers on legacy lines can save on call costs, and existing numbers can be kept through number porting."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "3cx",
+            "why": "Alternative where the customer wants the choice of on-premise, cloud or hosted, and apps on mobile and desktop. Licensed per concurrent call."
+          },
+          {
+            "productId": "snaptel",
+            "why": "Another cloud PBX option with smart call flows, to match the right platform to the client. Features and pricing still need confirming."
+          },
+          {
+            "productId": "fttb",
+            "why": "If the office internet is not stable enough to carry business calls, a dedicated fibre link is the natural first step."
+          },
+          {
+            "productId": "calltms",
+            "why": "If the customer does not know how many calls they miss or why the phone bill is high."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Numbers to be ported: start the process through the ICTNinja portal.",
+        "Quality of the existing internet link at the site. If it is weak, request a fibre feasibility check for the address.",
+        "Whether the customer's existing handsets will work with the chosen platform (3CX works with a wide range of IP phones; the catalogue does not say the same for the other platforms)."
+      ],
+      "talkingPoints": [
+        "No phone system hardware to buy, power or maintain (VPBX).",
+        "Keep your existing numbers through number porting, and lower call costs on ICTGlobe voice lines.",
+        "3CX is described as able to save up to 80% compared with traditional phone systems. Use that claim for 3CX only."
+      ],
+      "watchOuts": [
+        "Which phone platform to propose (VPBX, 3CX, Snaptel) is not decided by any written rule yet. Ask Professional Services.",
+        "Do not quote Snaptel features or prices until they are confirmed.",
+        "Call quality depends on the internet connection, so settle connectivity before the phone quote."
+      ],
+      "confirmWithProfessionalServices": [
+        "Which platform fits this customer, and how to size it (users, concurrent calls).",
+        "Handset re-use and any number-porting complications."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "multi-site-reliable-connectivity",
+      "title": "Multi-site business with unreliable internet",
+      "customerType": "Business with a head office and branches",
+      "situation": "Our internet keeps dropping and the branches are slow. We cannot afford to be offline.",
+      "profile": "Head office plus branches, using cloud apps and possibly VoIP. Number of sites and addresses to be confirmed.",
+      "needChips": [
+        "Internet is slow or unreliable",
+        "Needs a backup connection"
+      ],
+      "questionsToAsk": [
+        "How many sites are there, and what are their addresses?",
+        "Which cloud applications and phone services depend on the internet?",
+        "What does an hour of downtime cost at each site?",
+        "Who provides your links today, and what goes wrong?",
+        "Does every site need a backup link, or only the main ones?",
+        "Who looks after your network security, and who manages IT day to day?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "fttb",
+            "why": "Dedicated, uncontended fibre with equal upload and download speeds, an uptime guarantee and 24/7 local support. Primary links for the head office and branches."
+          },
+          {
+            "productId": "faas",
+            "why": "Managed firewall (Fortinet FortiGate) with central cloud management, scalable across branches. Pairs with every connectivity sale."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "microwave",
+            "why": "A failover link that works well next to fibre, and a way to get a site online quickly where fibre is delayed."
+          },
+          {
+            "productId": "lte",
+            "why": "A low-cost backup connection with no cabling, or a stop-gap while a branch waits for fibre."
+          },
+          {
+            "productId": "sla",
+            "why": "If the customer needs written response times and escalation paths, for example for tenders or enterprise requirements."
+          },
+          {
+            "productId": "managed",
+            "why": "If there is no in-house IT, or the internal team is overloaded."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Fibre feasibility at every address (FTTB installation is subject to feasibility).",
+        "A site survey for any microwave link to confirm line of sight.",
+        "LTE or 5G coverage at each site that would use it. Speed depends on coverage.",
+        "Firewall sizing for each site."
+      ],
+      "talkingPoints": [
+        "Consistent speed even when everyone is online, and fast uploads for video calls, backups and cloud apps.",
+        "A second link means one fault does not stop the business.",
+        "One managed firewall approach across all branches instead of separate boxes to look after."
+      ],
+      "watchOuts": [
+        "Do not quote before feasibility is confirmed. Fibre is not available at every address.",
+        "Speeds on LTE and 5G depend on coverage at the site.",
+        "Costing is usage specific, so prices cannot be assumed from one site to another."
+      ],
+      "confirmWithProfessionalServices": [
+        "How the primary and backup links should be designed together, including Layer 2 versus Layer 3 needs.",
+        "Any SLA wording or levels the customer asks for."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "remote-farm-or-mine",
+      "title": "Remote farm, mine or rural site with no fibre",
+      "customerType": "Farm, mining operation or remote industrial site",
+      "situation": "There is no signal and no fibre out here, but we need to be online.",
+      "profile": "A remote site, possibly growing to several sites. Mobile coverage on site is unknown.",
+      "needChips": [
+        "No fibre at the site"
+      ],
+      "questionsToAsk": [
+        "Where exactly is the site, and does the dish location have a clear view of the sky?",
+        "What will the connection be used for (email, cloud systems, cameras, voice or video calls)?",
+        "How many sites are there now, and could there be more?",
+        "Is there any mobile signal at the site today?",
+        "What happens to the business if the connection is down?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "vsat",
+            "why": "Always-on satellite internet that works almost anywhere, is not affected by local line outages or cable theft, and grows from one site to many."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "lte",
+            "why": "If there is mobile coverage at the site, it can be a simpler option or a low-cost backup."
+          },
+          {
+            "productId": "microwave",
+            "why": "Where there is a suitable point nearby, a microwave link can suit areas without fibre. A site survey confirms feasibility."
+          },
+          {
+            "productId": "faas",
+            "why": "To protect the site once it is online."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Satellite needs a dish with a clear view of the sky.",
+        "Check LTE or 5G coverage first. If it exists it may be simpler.",
+        "A microwave option needs a site survey for line of sight."
+      ],
+      "talkingPoints": [
+        "Connects places where nothing else reaches, across South Africa and the continent.",
+        "Not affected by local line outages or cable theft.",
+        "Scales from a single site to a large network."
+      ],
+      "watchOuts": [
+        "Satellite has higher response times than fibre. Discuss voice and video use before promising it.",
+        "Packages, speeds and prices are not in the product information. Do not quote numbers."
+      ],
+      "confirmWithProfessionalServices": [
+        "Any site that needs voice or video calls, or several remote sites.",
+        "Which package suits the site, and whether satellite, LTE or microwave fits best."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "regulated-practice-calls-and-data",
+      "title": "Healthcare, legal or financial practice that records calls and must protect data",
+      "customerType": "Healthcare, legal or financial services practice",
+      "situation": "We need to record calls and prove what was said, and we cannot afford to lose our data.",
+      "profile": "Regulated or audit-sensitive practice. Calls are recorded or need to be. Sensitive client information on laptops, desktops and possibly Microsoft 365.",
+      "needChips": [
+        "Must record or review calls",
+        "Worried about data loss or ransomware"
+      ],
+      "questionsToAsk": [
+        "Which rules or audits apply to your calls and data? Ask the customer to check with their compliance officer.",
+        "Are calls recorded today, and where are the recordings kept?",
+        "Who needs to listen to recordings, and who must be blocked from them?",
+        "What needs backing up (laptops, desktops, business data, Microsoft 365)?",
+        "Have you had an outage or cyber incident, or has an auditor asked for a recovery plan?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "callvault",
+            "why": "Encrypted, searchable call recordings stored separately from the phone system, with access control, access logs and time-stamped recordings. Described as POPIA-compliant."
+          },
+          {
+            "productId": "storvault",
+            "why": "Automatic, encrypted backup for laptops, desktops, business data and Microsoft 365, stored in South Africa."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "bcdr",
+            "why": "When an audit asks for a recovery plan, or after an outage or cyber incident."
+          },
+          {
+            "productId": "vpbx",
+            "why": "If the phone system is also being replaced. VPBX includes call recording."
+          },
+          {
+            "productId": "faas",
+            "why": "Managed firewall for any business on the internet, including compliance-driven industries."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Which phone system the customer has, and whether its recordings can be stored in CallVault (the catalogue does not say).",
+        "What data must be backed up, and which StorVault plan fits (personal, business or Microsoft 365).",
+        "Any sector rules on how long recordings and backups must be kept."
+      ],
+      "talkingPoints": [
+        "Recordings cannot be tampered with, any past call can be found quickly, and who listens is logged.",
+        "Recover quickly from ransomware or accidental deletion, with data kept in South Africa.",
+        "Gives directors and auditors a clear story on calls and data."
+      ],
+      "watchOuts": [
+        "Do not tell the customer they will be compliant. Say what the products do, and let their compliance officer decide.",
+        "Retention periods and sector requirements are not in the catalogue."
+      ],
+      "confirmWithProfessionalServices": [
+        "How to connect the customer's phone system to CallVault.",
+        "What can safely be said about POPIA and sector rules."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "hotel-or-multi-tenant-building",
+      "title": "Hotel, apartments or business park needing a dependable internet link",
+      "customerType": "Hospitality or multi-tenant building",
+      "situation": "Lots of people depend on our internet and it needs to stay up.",
+      "profile": "Hotel, apartment block or business park. Number of rooms, units or tenants and the current link are to be confirmed.",
+      "needChips": [
+        "Internet is slow or unreliable",
+        "Needs a backup connection"
+      ],
+      "questionsToAsk": [
+        "How many rooms, units or tenants will share the connection?",
+        "What link do you have today, and what complaints do you get?",
+        "What does it cost you when the connection is down?",
+        "Is fibre already available at the address, and from which network?",
+        "Who looks after the network inside the building?",
+        "Do you also need a new phone system for reception and staff?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "fttb",
+            "why": "The catalogue lists aggregate fibre links for multi-tenant buildings such as hotels, apartments and business parks. Uncontended bandwidth, 24/7 local support."
+          },
+          {
+            "productId": "microwave",
+            "why": "A failover link next to fibre, so an outage on one link does not take the building offline."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "faas",
+            "why": "Protects the network once the new link is in."
+          },
+          {
+            "productId": "sla",
+            "why": "If the customer needs written response and escalation times."
+          },
+          {
+            "productId": "vpbx",
+            "why": "If the reception and staff phone system is also due for replacement."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Fibre feasibility at the address, and an aggregate link sized to actual usage (costing is usage specific).",
+        "A site survey if microwave is proposed as the second link."
+      ],
+      "talkingPoints": [
+        "Consistent speed even when many people are online.",
+        "A second link keeps the building connected if one link fails.",
+        "24/7 local support from ICTGlobe's network engineers."
+      ],
+      "watchOuts": [
+        "Wi-Fi and cabling inside the building are not in the catalogue. Do not promise them.",
+        "Bandwidth size and price must come from the usage, not from a general rule."
+      ],
+      "confirmWithProfessionalServices": [
+        "Aggregate link design for the number of rooms or tenants.",
+        "Whether and how the internal network can be handled."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "remote-customer-facing-team",
+      "title": "Customer-facing team working from home and on the move",
+      "customerType": "Hybrid or remote team that deals with customers",
+      "situation": "Our people work from home, and I need them to take calls and to know customers are being looked after.",
+      "profile": "Staff split between home and office. Customer calls matter. May already use a CRM.",
+      "needChips": [
+        "Staff work from home",
+        "Must record or review calls"
+      ],
+      "questionsToAsk": [
+        "How many people work from home, and how many are in the office?",
+        "Do they handle customer calls? Do those calls need recording or reporting?",
+        "How good is each person's home internet?",
+        "Do you use a CRM, and would you like call details linked to customer records?",
+        "Do you use Microsoft Teams, or need call centre features such as agent groups?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "3cx",
+            "why": "Business phone system with calls, video and chat on desk phone, PC or mobile, built-in WhatsApp and CRM integration. Licensed per concurrent call."
+          },
+          {
+            "productId": "sip",
+            "why": "Voice lines and numbers for the phone system."
+          },
+          {
+            "productId": "ftth",
+            "why": "Fibre for homes and remote workers at a home-friendly price, across several fibre networks."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "lte",
+            "why": "For staff or mobile teams with no fibre at home."
+          },
+          {
+            "productId": "callvault",
+            "why": "If calls must be recorded and kept safely."
+          },
+          {
+            "productId": "callai",
+            "why": "To spot unhappy customers and coach staff from real call examples."
+          },
+          {
+            "productId": "calltms",
+            "why": "Dashboards showing missed and dropped calls and phone costs."
+          },
+          {
+            "productId": "aluxium",
+            "why": "CRM and contact centre linked to the phone system. The catalogue says it needs confirming."
+          },
+          {
+            "productId": "integration",
+            "why": "To link the phone system with the customer's existing CRM."
+          },
+          {
+            "productId": "vodia",
+            "why": "If the team needs call centre features or works with Microsoft Teams."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Fibre coverage at each person's home address. Available speeds depend on the network there.",
+        "3CX licence size (it is licensed per concurrent call).",
+        "Which CRM the customer uses and whether it is compatible."
+      ],
+      "talkingPoints": [
+        "Staff can take calls anywhere with mobile and desktop apps.",
+        "Home fibre is easy to bundle with the business phone line.",
+        "Managers can see missed calls, costs and what customers are saying."
+      ],
+      "watchOuts": [
+        "Home connections are outside the business's control. Set expectations on quality.",
+        "Aluxium scope and pricing need confirming before it is quoted."
+      ],
+      "confirmWithProfessionalServices": [
+        "A larger team or a real call centre, where the platform choice matters (3CX or Vodia).",
+        "CRM integration scope."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "ageing-server-to-cloud",
+      "title": "Ageing office server and power-cut risk",
+      "customerType": "SME or larger business with an on-site server",
+      "situation": "Our server is old, and when the power goes out we are down.",
+      "profile": "On-site server holding business systems. Replacement is due or overdue. What runs on it is to be confirmed.",
+      "needChips": [
+        "Ageing server in the office",
+        "No in-house IT support"
+      ],
+      "questionsToAsk": [
+        "What runs on the server today (applications, files, email)?",
+        "How old is it, and when is it due for replacement?",
+        "How many people use it, and do they need remote access?",
+        "How reliable is the office internet?",
+        "How is it backed up today, and when was a restore last tested?",
+        "How much downtime can the business tolerate, and who manages IT?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "vms",
+            "why": "Virtual servers in ICTGlobe's Tier 3 data centre. No server room to power, cool or maintain, scale without buying hardware, 24/7 support."
+          },
+          {
+            "productId": "storvault",
+            "why": "Automatic, encrypted backup kept in South Africa, with a self-service portal."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "fttb",
+            "why": "Cloud systems depend on the office internet. Fibre is the natural first step for cloud-based systems."
+          },
+          {
+            "productId": "colo",
+            "why": "If the customer wants to keep their own servers but house them in the data centre."
+          },
+          {
+            "productId": "bcdr",
+            "why": "A written continuity and recovery plan, useful after an outage or when asked by auditors."
+          },
+          {
+            "productId": "managed",
+            "why": "If there is no in-house IT person. ICTGlobe looks after servers, networks and devices with 24/7 monitoring."
+          },
+          {
+            "productId": "icewarp",
+            "why": "If email is part of the move or the customer wants one email and collaboration suite."
+          },
+          {
+            "productId": "faas",
+            "why": "To protect the connection to the cloud."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "A list of what runs on the server and how much data there is (migration scope).",
+        "The office internet must be good enough to work with systems in the cloud.",
+        "Software licences for what will move."
+      ],
+      "talkingPoints": [
+        "No server room to power, cool or maintain, and no single office server taken down by a power cut.",
+        "Scale up without buying hardware.",
+        "ICTGlobe's own Tier 3 data centre in Centurion with 24/7 expert support."
+      ],
+      "watchOuts": [
+        "Cloud hosting is scoped around the customer's needs and budget. There is no standard price to quote.",
+        "Do not promise a migration timeframe.",
+        "Everything depends on the internet connection at the office."
+      ],
+      "confirmWithProfessionalServices": [
+        "Migration scope, and whether cloud hosting or colocation suits better.",
+        "When a continuity assessment is worth proposing."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "ransomware-and-data-loss",
+      "title": "Business worried about ransomware and losing data",
+      "customerType": "Any business, especially small offices without IT staff",
+      "situation": "I have heard about ransomware and I am not sure our data is backed up.",
+      "profile": "Data on laptops, desktops, a server or Microsoft 365. Little or no IT support. Current backup and firewall setup unknown.",
+      "needChips": [
+        "Worried about data loss or ransomware",
+        "No in-house IT support"
+      ],
+      "questionsToAsk": [
+        "What data matters most, and where does it live?",
+        "How is it backed up today, and has a restore ever been tested?",
+        "Do you use Microsoft 365, and do you assume it is backed up?",
+        "What firewall is in place, and who looks after it?",
+        "Has there been an incident before, or does an insurer or auditor ask for protection?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "storvault",
+            "why": "Automatic, encrypted backup. Recover quickly from ransomware or accidental deletion. Includes Microsoft 365 backup, with data kept in South Africa."
+          },
+          {
+            "productId": "faas",
+            "why": "Managed firewall that blocks threats before they reach the network, with no firewall hardware to manage on site."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "bcdr",
+            "why": "A written plan for what happens in an outage, useful after an incident or for auditors."
+          },
+          {
+            "productId": "managed",
+            "why": "If there is nobody in-house to look after security and systems, with 24/7 monitoring and monthly reports."
+          },
+          {
+            "productId": "sla",
+            "why": "If the customer needs written response and escalation commitments."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "A list of what must be backed up, and which StorVault plan type fits (personal, business or Microsoft 365).",
+        "Firewall sizing for the customer.",
+        "Internet capacity for the backup to run."
+      ],
+      "talkingPoints": [
+        "Many Microsoft 365 customers assume their data is backed up. StorVault closes that gap.",
+        "Easy to set up and manage through a self-service portal.",
+        "The firewall stops threats at the door and the backup is the safety net."
+      ],
+      "watchOuts": [
+        "A backup does not stop an attack. Present it as recovery, with the firewall as protection.",
+        "Business continuity is a planning service, not an instant fix."
+      ],
+      "confirmWithProfessionalServices": [
+        "Recovery time and recovery point expectations the customer has.",
+        "Any customer that has just had an incident."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "microsoft-365-teams-phone",
+      "title": "Microsoft 365 business that wants phone calls inside Teams",
+      "customerType": "Microsoft 365 customer, hybrid teams",
+      "situation": "We already live in Teams. Can we make and take normal phone calls in it?",
+      "profile": "Business on Microsoft 365 using Teams for chat and meetings. Phone numbers and current phone system to be confirmed.",
+      "needChips": [
+        "Uses Microsoft 365 or Teams"
+      ],
+      "questionsToAsk": [
+        "Which Microsoft 365 plans and licences do you have today?",
+        "How many people need a phone number, and do you want to keep the existing numbers?",
+        "Do you still need desk phones, or will staff use computers and mobiles?",
+        "Is there a call centre or reception that needs more than basic calling?",
+        "Do you use a CRM that should link to calls?",
+        "How is Microsoft 365 data backed up today?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "teams",
+            "why": "Normal phone calls inside Teams, so one app covers chat, meetings and calls and existing numbers can be kept."
+          },
+          {
+            "productId": "vodia",
+            "why": "The catalogue describes Vodia as able to act as the bridge between Teams and the phone network."
+          },
+          {
+            "productId": "sip",
+            "why": "Calls terminate on ICTGlobe SIP trunks, and number porting covers existing numbers."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "integration",
+            "why": "ICTGlobe integration specialists handle Teams phone system integrations and CRM integrations."
+          },
+          {
+            "productId": "m365",
+            "why": "Licences through ICTGlobe in Rand with local support, if the customer is moving or adding users."
+          },
+          {
+            "productId": "storvault",
+            "why": "Microsoft 365 backup. Many customers assume it is already covered."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Microsoft licensing requirements apply. Confirm what the customer needs before quoting.",
+        "Numbers to be ported through the ICTNinja portal.",
+        "Internet quality for voice."
+      ],
+      "talkingPoints": [
+        "One app for chat, meetings and phone calls, and less need for separate desk phones.",
+        "Customers already paying for Microsoft 365 can turn Teams into their phone system.",
+        "Rand billing and local support if licences also come through ICTGlobe."
+      ],
+      "watchOuts": [
+        "The catalogue gives limited detail on Teams Calling. Confirm scope and pricing before quoting.",
+        "Microsoft licensing is the customer's cost and is not part of the voice price."
+      ],
+      "confirmWithProfessionalServices": [
+        "Licensing requirements and the exact integration design.",
+        "Any call centre use."
+      ]
+    },
+    {
+      "status": "draft",
+      "id": "reseller-growing-partner",
+      "title": "Reseller wanting to sell more ICTGlobe services",
+      "customerType": "ICTGlobe reseller or partner",
+      "situation": "I want to sell more of what ICTGlobe offers, and maybe offer fibre under my own brand.",
+      "profile": "Existing or new reseller. What they sell today, team size and ambitions to be confirmed.",
+      "needChips": [],
+      "questionsToAsk": [
+        "What do you sell to your customers today?",
+        "Which product categories are you not selling yet?",
+        "Who sells and who supports in your team, and how many are there?",
+        "Do you want to offer fibre as your own ISP brand, or just resell it?",
+        "How do you get new leads at the moment?"
+      ],
+      "recommended": {
+        "core": [
+          {
+            "productId": "ninja",
+            "why": "One portal for client profiles, reporting, VPS management, VoIP solutions and number porting, built for ICTGlobe resellers."
+          },
+          {
+            "productId": "academy",
+            "why": "Free online training to learn the products the reseller does not yet sell and to bring new staff up to speed."
+          }
+        ],
+        "optional": [
+          {
+            "productId": "multilink",
+            "why": "For ISPs and resellers building a fibre footprint under their own brand, with one interconnect to many fibre networks."
+          },
+          {
+            "productId": "faas",
+            "why": "Resellers can grow margins as certified Fortinet resellers."
+          },
+          {
+            "productId": "sip",
+            "why": "A voice line sale goes with every phone system, and porting is done through the ICTNinja portal."
+          },
+          {
+            "productId": "ictdigital",
+            "why": "Marketing support to reach a wider audience."
+          },
+          {
+            "productId": "ictforum",
+            "why": "An online community to find partners for bigger, multi-product deals."
+          }
+        ]
+      },
+      "checkBeforeQuoting": [
+        "Portal access and training: contact ICTGlobe.",
+        "What certification is needed to resell Fortinet firewalls (the catalogue says certified Fortinet resellers).",
+        "Multi-Link is for building a fibre footprint, so first confirm that is the customer's goal."
+      ],
+      "talkingPoints": [
+        "The ICTNinja portal saves time on admin so there is more time to sell.",
+        "A better-trained team spots more opportunities across the whole range.",
+        "Multi-Link lets you offer fibre nationally under your own ISP brand without building every interconnect yourself."
+      ],
+      "watchOuts": [
+        "Multi-Link is a platform for resellers and ISPs. It is not an end-customer product.",
+        "Do not state margins or onboarding steps. They are not in the catalogue."
+      ],
+      "confirmWithProfessionalServices": [
+        "Requirements and onboarding for Multi-Link resellers.",
+        "Margin and co-marketing arrangements."
+      ]
+    }
+  ],
+  "openQuestionsForExperts": [
+    {
+      "group": "Dependencies and prerequisites",
+      "questions": [
+        "What does each product need first? For example the minimum internet needed for hosted voice, and what a cloud move needs from the office link.",
+        "Which products must always be sold together, and which are only good together?",
+        "Can CallVault store recordings from every phone platform (3CX, VPBX, Vodia, Snaptel), or only some?"
+      ]
+    },
+    {
+      "group": "Choosing between similar products",
+      "questions": [
+        "When should a rep propose VPBX, 3CX, Vodia or Snaptel? Please write the rules in plain words.",
+        "When is microwave better than LTE or 5G as a backup link, and when is satellite the right answer?",
+        "When is Home Fibre (FTTH) acceptable for a business site and when must it be Business Fibre (FTTB)?"
+      ]
+    },
+    {
+      "group": "Sizing",
+      "questions": [
+        "Rules of thumb for sizing: bandwidth per user or per concurrent call, 3CX licences, firewall models, backup storage.",
+        "How many users can a single link realistically serve before an aggregate link or second link is needed?"
+      ]
+    },
+    {
+      "group": "Exclusions and limits",
+      "questions": [
+        "What does the catalogue not cover that customers will ask for? Examples seen while drafting: Wi-Fi and in-building cabling, handsets and routers, site-to-site VPN, SD-WAN, power backup.",
+        "What are the known limits of satellite (voice and video), LTE and 5G (coverage), and fibre (which networks)?"
+      ]
+    },
+    {
+      "group": "Pricing and timing",
+      "questions": [
+        "Which indicative price ranges or lead times, if any, may reps quote without Professional Services?",
+        "Typical installation times for fibre, microwave and satellite."
+      ]
+    },
+    {
+      "group": "Compliance wording",
+      "questions": [
+        "What exactly may reps say about POPIA and sector rules for CallVault, StorVault and the data centre?",
+        "What retention periods are customers in regulated sectors typically asked to meet?"
+      ]
+    },
+    {
+      "group": "Items the catalogue marks as needing confirmation",
+      "questions": [
+        "Snaptel Cloud PBX, Microsoft Teams Calling and Aluxium CRM & Contact Centre: what can be said and what is the scope?"
+      ]
+    },
+    {
+      "group": "Escalation",
+      "questions": [
+        "When must a rep stop and bring in Professional Services, for example number of sites, number of users or any regulated customer?",
+        "What should a rep send to Professional Services so they can answer quickly?"
+      ]
+    }
+  ]
+}

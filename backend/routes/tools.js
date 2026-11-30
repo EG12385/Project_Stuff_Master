@@ -85,6 +85,7 @@ router.put(
                 office: text(40),
                 mobile: text(40),
                 email: emailish,
+                sendTo: emailish.optional(),
                 web: webUrl,
                 webLabel: text(80),
               })

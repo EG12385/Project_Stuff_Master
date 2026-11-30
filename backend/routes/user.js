@@ -12,6 +12,8 @@ import {
 import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 
+import { SPECIAL_KEY } from "../libs/special-permissions.js";
+
 const router = express.Router();
 
 router.get(
@@ -35,6 +37,7 @@ router.post(
       departments: z.array(z.string()).optional(),
       title: z.string().optional(),
       modules: z.record(z.boolean()).optional(),
+      specialPermissions: z.record(z.string().regex(SPECIAL_KEY), z.boolean()).optional(),
       authorizedProjects: z.array(z.string()).optional(),
     }),
   }),
@@ -83,6 +86,7 @@ router.patch(
       departments: z.array(z.string()).optional(),
       title: z.string().optional(),
       modules: z.record(z.boolean()).optional(),
+      specialPermissions: z.record(z.string().regex(SPECIAL_KEY), z.boolean()).optional(),
       authorizedProjects: z.array(z.string()).optional(),
     }),
   }),

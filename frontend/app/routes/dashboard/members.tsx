@@ -23,6 +23,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/provider/auth-context";
 import type { User } from "@/types";
+import { SPECIAL_PERMISSION_GROUPS } from "@/lib/special-permissions";
 
 /* ---- Taxonomy (kept here for now; will move to a shared constant later) ---- */
 const ROLES = [
@@ -33,6 +34,7 @@ const ROLES = [
 ];
 const REGIONS = ["North", "South"];
 const DEPARTMENTS = ["Finance", "Operations", "Commercial", "Support", "Projects"];
+
 const TITLES = [
   "Executive", "Regional Head", "Manager", "Team Leader",
   "Sales Representative", "Account Manager", "CRM", "Field Services", "Support",
@@ -40,7 +42,6 @@ const TITLES = [
 const MODULES = [
   { k: "exco", l: "EXCO" }, { k: "global", l: "Global" },
   { k: "onboarding", l: "Onboarding" }, { k: "vetting", l: "Vetting" },
-  { k: "productwheel", l: "Product Wheel editor" },
 ];
 
 const ROLE_BADGE: Record<string, string> = {
@@ -104,10 +105,11 @@ type Form = {
   name: string; email: string; role: string;
   regions: string[]; departments: string[]; title: string;
   modules: Record<string, boolean>;
+  specialPermissions: Record<string, boolean>;
 };
 const emptyForm = (): Form => ({
   name: "", email: "", role: "user",
-  regions: [], departments: [], title: "", modules: {},
+  regions: [], departments: [], title: "", modules: {}, specialPermissions: {},
 });
 
 /* ---- Shared attribute fields (invite + edit) ---- */
@@ -116,6 +118,11 @@ const AttributeFields = ({ form, set }: { form: Form; set: (f: Partial<Form>) =>
     set({ [key]: form[key].includes(v) ? form[key].filter((x) => x !== v) : [...form[key], v] } as Partial<Form>);
   const toggleModule = (k: string) =>
     set({ modules: { ...form.modules, [k]: !form.modules[k] } });
+  const toggleSpecial = (k: string) => {
+    const next = { ...form.specialPermissions };
+    if (next[k]) delete next[k]; else next[k] = true;
+    set({ specialPermissions: next });
+  };
 
   return (
     <div className="space-y-4">
@@ -154,6 +161,25 @@ const AttributeFields = ({ form, set }: { form: Form; set: (f: Partial<Form>) =>
           onToggle={toggleModule}
         />
       </div>
+      {form.role !== "client" && (
+        <div className="space-y-2">
+          <div>
+            <label className="text-sm font-medium text-foreground">Special permission</label>
+            <p className="text-xs text-muted-foreground">Edit rights for specific content. This is separate from which sections a member can view.</p>
+          </div>
+          {SPECIAL_PERMISSION_GROUPS.map((g) => (
+            <div key={g.id} className="space-y-1.5 rounded-lg border p-3">
+              <p className="text-sm font-medium text-foreground">{g.title}</p>
+              <p className="text-xs text-muted-foreground">{g.hint}</p>
+              <ChipToggle
+                options={g.options.map((o) => ({ v: o.key, l: o.label }))}
+                selected={g.options.filter((o) => form.specialPermissions[o.key]).map((o) => o.key)}
+                onToggle={toggleSpecial}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -222,6 +248,7 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
     name: user.name, email: user.email, role: user.role,
     regions: user.regions ?? [], departments: user.departments ?? [],
     title: user.title ?? "", modules: user.modules ?? {},
+    specialPermissions: user.specialPermissions ?? {},
   });
   const set = (f: Partial<Form>) => setForm((prev) => ({ ...prev, ...f }));
   const update = useAdminUpdateUser();

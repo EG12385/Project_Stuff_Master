@@ -304,7 +304,7 @@ export function ProductWheel({ data }: { data: WheelData }) {
       `What ICTGlobe offers: ${p.offer}`, "",
       `Ideal for: ${p.ideal.join(", ")}`, "",
       "Key benefits:", ...p.benefits.map((b) => `- ${b}`),
-      ...(contact ? ["", `Contact: ${contact.crm.name}, ${contact.crm.role} | ${contact.crm.mobile} | ${contact.crm.email}`] : []),
+      ...(contact ? ["", `Contact: ${[contact.crm.name, contact.crm.role].filter(Boolean).join(", ")} | ${contact.crm.mobile} | ${contact.crm.email}`] : []),
     ].join("\n");
   };
 
@@ -329,24 +329,24 @@ export function ProductWheel({ data }: { data: WheelData }) {
     const tel = (n: string) => n.replace(/\s/g, "");
     const subject = product ? `Reseller enquiry: ${product}` : "Reseller enquiry from the Product Wheel";
     const body = product
-      ? `Hi ${crm.first},\n\nI'd like to find out more about ${product} for one of my customers.\n\nCustomer name:\nSite / address:\nWhat they need:\n\nThanks,\n`
-      : `Hi ${crm.first},\n\nI'd like some help with an ICTGlobe product for one of my customers.\n\nCustomer name:\nProduct / service:\nWhat they need:\n\nThanks,\n`;
-    const mailto = `mailto:${crm.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      ? `Hi there,\n\nI'd like to find out more about ${product} for one of my customers.\n\nCustomer name:\nSite / address:\nWhat they need:\n\nThanks,\n`
+      : `Hi there,\n\nI'd like some help with an ICTGlobe product for one of my customers.\n\nCustomer name:\nProduct / service:\nWhat they need:\n\nThanks,\n`;
+    const mailto = `mailto:${crm.sendTo || crm.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     return (
       <div className="crm">
-        <a className="crm-cta" href={mailto} target="_blank" rel="noopener noreferrer" aria-label={`Email ${crm.name}${product ? " about " + product : ""}`}>
+        <a className="crm-cta" href={mailto} target="_blank" rel="noopener noreferrer" aria-label={`Email ICTGlobe${product ? " about " + product : ""}`}>
           <span className="crm-av" aria-hidden="true">{crm.initials}</span>
-          <span><b>Talk to {crm.first}, your {crm.role}</b><small>{product ? `Email ${crm.first} about ${product}` : `Send ${crm.first} an email`}</small></span>
-          <span className="go"><IcMail /><span>Email {crm.first}</span></span>
+          <span><b>Talk to an ICTGlobe professional</b><small>{product ? `Send an email about ${product}` : "Send an email"}</small></span>
+          <span className="go"><IcMail /><span>Email ICTGlobe</span></span>
         </a>
         <div className="crm-body">
-          <p className="crm-name"><b>{crm.name}</b> <span>· {crm.role}</span></p>
+          <p className="crm-name"><b>{crm.name}</b>{crm.role && <span> · {crm.role}</span>}</p>
           <p className="crm-links">
             {crm.office && <><a href={`tel:${tel(crm.office)}`}>{crm.office}</a><span className="sep">·</span></>}
             <a href={`tel:${tel(crm.mobile)}`}>{crm.mobile}</a><span className="sep">·</span>
             <a href={mailto} target="_blank" rel="noopener noreferrer">{crm.email}</a>
             {crm.web && /^https?:\/\//i.test(crm.web) && <><span className="sep">·</span><a href={crm.web} target="_blank" rel="noopener noreferrer">{crm.webLabel}</a></>}
-            <button className="crm-copy" type="button" onClick={() => copyText(crm.email, `${crm.first}'s email address copied.`)}>Copy email</button>
+            <button className="crm-copy" type="button" onClick={() => copyText(crm.email, "Email address copied.")}>Copy email</button>
           </p>
         </div>
       </div>
@@ -441,7 +441,7 @@ export function ProductWheel({ data }: { data: WheelData }) {
             <h3>What does ICTGlobe offer?</h3>
             <p>{p.offer}</p>
             {p.verify && contact && (
-              <div className="note">The website gives limited detail on this product. Confirm scope and pricing with {contact.crm.first}, your {contact.crm.role}, before quoting.</div>
+              <div className="note">The website gives limited detail on this product. Confirm scope and pricing with an ICTGlobe professional before quoting.</div>
             )}
           </div>
           <div className="d-sec"><h3>{isRes ? "Made for" : "Ideal for"}</h3><div className="chips">{p.ideal.map((x, k) => <span key={k} className="chip">{x}</span>)}</div></div>
@@ -470,7 +470,7 @@ export function ProductWheel({ data }: { data: WheelData }) {
                   {/^https?:\/\//i.test(contact.ticket) && (
                     <a className="contact" href={contact.ticket} target="_blank" rel="noopener noreferrer"><IcTicket /><span>Log a support ticket<small>24/7 support</small></span></a>
                   )}
-                  <a className="contact" href={`tel:${contact.crm.mobile.replace(/\s/g, "")}`}><IcPhone /><span>{contact.crm.mobile}<small>{contact.crm.first}, your {contact.crm.role}</small></span></a>
+                  <a className="contact" href={`tel:${contact.crm.mobile.replace(/\s/g, "")}`}><IcPhone /><span>{contact.crm.mobile}<small>{contact.crm.name}</small></span></a>
                 </div>
               </div>
             </div>
@@ -614,7 +614,7 @@ export function ProductWheel({ data }: { data: WheelData }) {
       </main>
 
       <p className="foot-note">
-        Product information is summarised from ictglobe.com for reseller discovery. Coverage, pricing and availability are confirmed per quote by your ICTGlobe {contact?.crm.role ?? "contact"}.
+        Product information is summarised from ictglobe.com for reseller discovery. Coverage, pricing and availability are confirmed per quote by your ICTGlobe Professional.
         {data.lastUpdated && (
           <span className="upd">Last updated {new Date(data.lastUpdated.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{data.lastUpdated.by ? ` by ${data.lastUpdated.by}` : ""}.</span>
         )}
