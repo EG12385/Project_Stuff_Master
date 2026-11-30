@@ -124,18 +124,25 @@ export function AgentAvatar({ agent, mood = "idle", index = 0, gesture = null }:
         <path d="M212 114q16 12 -9 22" fill="none" stroke={d} strokeWidth={3.5} strokeLinecap="round" />
         <circle className="ag-mic" cx={202} cy={136} r={4.5} fill={c} />
 
-        {/* the arm: pops out of the body with a rounded hand giving a thumbs-up. At the end the thumbs-up is bigger
-            and bolder, and it comes with a wink. */}
+        {/* the arm: pops out of the body with a thumbs-up. At the end the thumbs-up is bigger and bolder, and it comes with a wink. */}
         {gesture && (() => {
           const big = gesture === "thumbsBig";
           return (
             <g className={`ag-arm ${big ? "ag-emph" : ""}`}>
-              <line x1={192} y1={150} x2={big ? 238 : 228} y2={big ? 106 : 122} stroke={d} strokeWidth={big ? 13 : 10} strokeLinecap="round" />
-              <line x1={192} y1={150} x2={big ? 238 : 228} y2={big ? 106 : 122} stroke={c} strokeWidth={big ? 7 : 5} strokeLinecap="round" opacity={0.6} />
-              <g transform={big ? "translate(247 98) scale(2)" : "translate(234 116)"} fill="#fff" stroke={d} strokeWidth={big ? 1 : 1.6} strokeLinejoin="round">
-                <rect x={-11} y={-4} width={22} height={19} rx={9.5} />
-                <rect x={-4} y={big ? -23 : -20} width={10} height={big ? 22 : 19} rx={5} transform="rotate(-6)" />
-                <ellipse cx={-4.5} cy={4} rx={3} ry={2} fill="rgba(20,30,90,.1)" stroke="none" />
+              <line x1={192} y1={150} x2={big ? 234 : 228} y2={big ? 108 : 122} stroke={d} strokeWidth={big ? 13 : 10} strokeLinecap="round" />
+              <line x1={192} y1={150} x2={big ? 234 : 228} y2={big ? 108 : 122} stroke={c} strokeWidth={big ? 7 : 5} strokeLinecap="round" opacity={0.6} />
+              {/* a thumbs-up like the emoji, in the agent's own colours: thumb up, four curled fingers, a cuff */}
+              <g transform={big ? "translate(257 92) scale(1.7)" : "translate(243.5 111) scale(1.15)"} stroke={d} strokeWidth={big ? 1.1 : 1.4} strokeLinejoin="round">
+                <rect x={-8.5} y={-17} width={10} height={22} rx={5} transform="rotate(-7 -3 5)" fill={c} />
+                <rect x={-8} y={-1} width={25} height={19} rx={6} fill={c} />
+                <g fill={c}>
+                  <rect x={0} y={0.5} width={18} height={4.8} rx={2.4} />
+                  <rect x={0} y={5.4} width={18.5} height={4.8} rx={2.4} />
+                  <rect x={0} y={10.3} width={18} height={4.8} rx={2.4} />
+                  <rect x={0} y={15} width={14} height={4.4} rx={2.2} />
+                </g>
+                <rect x={-18} y={0} width={9} height={19} rx={2.5} fill={d} stroke="none" />
+                <ellipse cx={-5.5} cy={-9} rx={1.8} ry={5} fill="#fff" opacity={0.5} stroke="none" transform="rotate(-7 -3 5)" />
               </g>
             </g>
           );

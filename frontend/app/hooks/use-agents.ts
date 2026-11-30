@@ -8,6 +8,8 @@ export interface AgentFeedbackData {
   windowDays: number;
   lowAverage: number;
   minRatings: number;
+  /** monthly numbers kept for good (no names, no comments), so improvement can be measured */
+  history: { month: string; agentId: string; path: string; count: number; avg: number; dist: number[] }[];
   byAgent: { agentId: string; avg: number; count: number }[];
   byPath: { agentId: string; path: string; avg: number; count: number; lastAt: string; flagged: boolean }[];
   entries: AgentFeedbackEntry[];

@@ -1,6 +1,20 @@
 import SolutionRequest from "../models/tools-solution-request.js";
 import SolutionRequestArchive from "../models/tools-solution-request-archive.js";
 import AgentFeedback from "../models/tools-agent-feedback.js";
+import AgentFeedbackArchive from "../models/tools-agent-feedback-archive.js";
+
+// Groups ratings into month -> agent -> path with a count, a sum and the 1..5 spread (numbers only).
+export function summariseFeedback(entries) {
+  const rows = new Map();
+  for (const e of entries) {
+    const month = new Date(e.createdAt).toISOString().slice(0, 7);
+    const key = `${month}|${e.agentId}|${e.path || ""}`;
+    if (!rows.has(key)) rows.set(key, { month, agentId: e.agentId, path: e.path || "", count: 0, sum: 0, dist: [0, 0, 0, 0, 0] });
+    const r = rows.get(key);
+    r.count++; r.sum += e.rating; r.dist[e.rating - 1]++;
+  }
+  return [...rows.values()];
+}
 
 // Questions-log retention for the Solutions Architect:
 //  - every CLOSED month gets a counts-only summary in the archive (kept for good), made
@@ -45,6 +59,12 @@ export async function runRetention({ now = new Date(), dryRun = false } = {}) {
   if (!dryRun) {
     for (const [m, bucket] of fresh) await SolutionRequestArchive.insertMany(toRows(m, bucket), { ordered: false }).catch(() => {});
   }
+
+  // 1b) the same for agent ratings: a numbers-only summary of every closed month that has none yet
+  const ratedDone = new Set((await AgentFeedbackArchive.distinct("month")));
+  const closedRatings = await AgentFeedback.find({ createdAt: { $lt: startOfThisMonth } }, "agentId path rating createdAt").lean();
+  const freshRatings = summariseFeedback(closedRatings).filter((r) => !ratedDone.has(r.month));
+  if (!dryRun && freshRatings.length) await AgentFeedbackArchive.insertMany(freshRatings, { ordered: false }).catch(() => {});
 
   // 2) delete raw entries past the retention period (their months are closed, so summarised above)
   const expired = await SolutionRequest.countDocuments({ createdAt: { $lt: cutoff } });

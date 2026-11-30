@@ -20,6 +20,51 @@ const Stars = ({ n }: { n: number }) => (
 
 /* Ratings left at the end of agent conversations. Only people with the agents permission, admins and super
    admins can open this. Low averages are flagged in red so it is clear when an agent needs checking. */
+const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+
+/* Progress over time: the average rating per agent and conversation, month by month (numbers only). */
+function Progress({ data }: { data: AgentFeedbackData }) {
+  const history = data.history ?? [];
+  const months = [...new Set(history.map((h) => h.month))].sort().slice(-6);
+  if (months.length === 0) return null;
+  const rows = [...new Map(history.map((h) => [`${h.agentId}|${h.path}`, h] as const)).values()]
+    .sort((a, b) => (a.agentId + a.path).localeCompare(b.agentId + b.path));
+  return (
+    <section className="space-y-2">
+      <div>
+        <h3 className="font-semibold">Progress over time</h3>
+        <p className="text-xs text-muted-foreground">Average rating per month (and how many ratings). Monthly numbers are kept (no names, no comments) so improvement can be measured.</p>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="px-3 py-2 font-medium">Agent and conversation</th>
+              {months.map((m) => <th key={m} className="px-3 py-2 text-right font-medium">{monthLabel(m)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.agentId}${r.path}`} className="border-b last:border-0">
+                <td className="px-3 py-2">{agentName(r.agentId)}, {pathName(r.path)}</td>
+                {months.map((m) => {
+                  const c = history.find((h) => h.month === m && h.agentId === r.agentId && h.path === r.path);
+                  const low = !!c && c.avg < data.lowAverage;
+                  return (
+                    <td key={m} className={`px-3 py-2 text-right tabular-nums ${low ? "bg-rose-100 font-semibold text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" : !c ? "text-muted-foreground" : ""}`}>
+                      {c ? <>{c.avg} <span className="text-xs font-normal text-muted-foreground">({c.count})</span></> : "·"}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
   const flagged = data.byPath.filter((p) => p.flagged);
   return (
@@ -28,7 +73,7 @@ export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
         <Info className="mt-0.5 size-4 shrink-0" />
         <p>
           Ratings tell us when an agent needs checking or changing. A conversation rated {data.lowAverage} or lower on average by at least {data.minRatings} people
-          in the last {data.windowDays} days is flagged. Each rating is deleted 12 months after it is left.
+          in the last {data.windowDays} days is flagged. Each rating and comment is deleted 12 months after it is left; the monthly numbers below are kept.
         </p>
       </div>
 
@@ -69,6 +114,8 @@ export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
           </ul>
         </section>
       )}
+
+      <Progress data={data} />
 
       <section className="space-y-2">
         <h3 className="font-semibold">Latest ratings and comments</h3>
