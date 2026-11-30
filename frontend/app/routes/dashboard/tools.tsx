@@ -76,8 +76,8 @@ function ProductWheelTool({ editing, onEdit, category, onCategory }: {
       {canEdit && (
         <div className="flex justify-end">
           {editing
-            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View tool</Button>
-            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit tool</Button>}
+            ? <Button variant="outline" className="gap-1.5" onClick={() => onEdit(false)}><Eye className="size-4" />View products</Button>
+            : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit products</Button>}
         </div>
       )}
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
