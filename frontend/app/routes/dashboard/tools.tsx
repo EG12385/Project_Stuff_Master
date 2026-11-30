@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useProductWheelQuery } from "@/hooks/use-product-wheel";
 import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
-import { AgentsArt, ArchitectArt, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
+import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
 // Every tool the portal offers. Add a tool here as it is built: set `ready: true`
 // and give it a page below. Tools that are not ready show "Soon..." instead of "Open".
@@ -33,18 +33,18 @@ const TOOLS: ToolInfo[] = [
 function ToolCard({ tool }: { tool: ToolInfo }) {
   return (
     <Card className="flex flex-col gap-0 overflow-hidden p-0">
-      <div className="aspect-[16/10] bg-gradient-to-br from-blue-50 to-indigo-50 p-4" aria-hidden={!tool.ready}>
-        <div className="mx-auto h-full w-full max-w-[260px] select-none pointer-events-none"><tool.Art /></div>
+      <div className="flex h-52 items-center justify-center p-4 sm:h-64" style={{ background: ART_BG }} aria-hidden={!tool.ready}>
+        <div className="h-full w-full max-w-[320px] select-none pointer-events-none"><tool.Art /></div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h2 className="text-lg font-semibold">{tool.name}</h2>
         <p className="flex-1 text-sm text-muted-foreground">{tool.blurb}</p>
         {tool.ready ? (
-          <Button asChild className="mt-3 w-full">
+          <Button asChild className="mx-auto mt-3 w-full max-w-sm">
             <Link to={`/tools?tool=${tool.id}`}>Open</Link>
           </Button>
         ) : (
-          <Button variant="outline" disabled className="mt-3 w-full">Soon...</Button>
+          <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Soon...</Button>
         )}
       </div>
     </Card>
@@ -87,7 +87,8 @@ export default function Tools() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+      {/* Pinned to the top so the tool dropdown stays reachable while the page scrolls. */}
+      <div className="sticky top-0 z-20 -mx-2 flex flex-col gap-3 border-b bg-background px-2 py-3 sm:-mx-6 sm:px-6 md:flex-row md:items-start md:justify-between lg:-mx-8 lg:px-8">
         <div>
           {open && (
             <Link to="/tools" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -115,7 +116,7 @@ export default function Tools() {
       {open ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2">
           {TOOLS.map((t) => <ToolCard key={t.id} tool={t} />)}
         </div>
       )}
