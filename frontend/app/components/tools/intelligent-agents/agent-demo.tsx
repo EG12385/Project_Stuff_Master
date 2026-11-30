@@ -5,16 +5,40 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ART_BG } from "../tool-art";
 import { AgentAvatar, type Gesture, type Mood } from "./agent-avatar";
 import type { Agent } from "./agents";
+import { useProductWheelQuery } from "@/hooks/use-product-wheel";
+import type { WheelData, WheelProduct } from "../product-wheel/types";
 
-/* A SAMPLE conversation with Archie. Nothing here is live AI: the replies are scripted from
-   the "Small office replacing an old phone system" scenario in the Solutions Architect, to show
-   how an agent will feel to use. Nothing is sent or saved. */
+/* A SAMPLE conversation with Archie. Nothing here is live AI: the replies are scripted to show how an
+   agent will feel to use. One path follows the Solutions Architect's "Small office replacing an old phone
+   system" scenario; the others start from a customer need on the Product Wheel, and Archie lists the
+   products the wheel already points to (read live from the Product Wheel). Nothing is sent or saved. */
 
-interface Recommendation { core: { name: string; why: string }[]; optional: { name: string; why: string }[]; checks: string[] }
+interface Recommendation {
+  core: { name: string; why: string }[]; optional: { name: string; why: string }[]; checks: string[];
+  coreTitle?: string; checksTitle?: string;
+}
 interface Msg { from: "agent" | "user"; text?: string; rec?: Recommendation }
 
 const SITUATION = "A small office with an old phone system and high call bills.";
 const INTERNET = { shaky: "The internet drops a few times a week.", solid: "The internet is very reliable." };
+
+// Customer needs from the Product Wheel offered as sample replies (shown only if the wheel has them).
+const WHEEL_PREFIX = "Product Wheel: ";
+const WHEEL_NEEDS = ["Needs a backup connection", "Worried about data loss or ransomware"];
+
+function wheelRecommendation(wheel: WheelData, need: string): Recommendation | null {
+  const n = wheel.needs.find((x) => x.label === need);
+  if (!n) return null;
+  const all = new Map(wheel.categories.flatMap((c) => c.products.map((p) => [p.id, p] as const)));
+  const prods = n.ids.map((id) => all.get(id)).filter((p): p is WheelProduct => !!p);
+  return {
+    coreTitle: "Products on the Product Wheel",
+    core: prods.map((p) => ({ name: p.name, why: p.what })),
+    optional: [],
+    checksTitle: "Next steps",
+    checks: [...new Set(prods.map((p) => p.help).filter(Boolean))].slice(0, 3),
+  };
+}
 
 const recommendation = (shaky: boolean): Recommendation => ({
   core: [
@@ -39,6 +63,11 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
   const [finished, setFinished] = useState(false);
   const timers = useRef<number[]>([]);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const wheel = useProductWheelQuery(!!agent);
+  const wheelRef = useRef<WheelData | undefined>(undefined);
+  wheelRef.current = wheel.data;
+  // First sample replies: the phone-system scenario, plus Product Wheel needs when the wheel has loaded.
+  const firstChoices = () => [SITUATION, ...WHEEL_NEEDS.filter((n) => wheelRef.current?.needs.some((x) => x.label === n)).map((n) => WHEEL_PREFIX + n)];
 
   const later = (ms: number, fn: () => void) => {
     const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -67,13 +96,18 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
     setMsgs([]); setChoices(null); setFinished(false); setMood("idle"); setGesture(null);
     // "Let's go!": Archie bounces and gives a thumbs-up, then says hello.
     later(150, () => cheer("thumbs", 2000, () =>
-      later(200, () => agentSays({ from: "agent", text: "Good day, I'm Archie. Tell me about the customer you are working with." }, 800, () => setChoices([SITUATION])))));
+      later(200, () => agentSays({ from: "agent", text: "Good day, I'm Archie. Tell me about the customer you are working with." }, 800, () => setChoices(firstChoices())))));
   };
 
   const pick = (choice: string, step: number) => {
     setChoices(null);
     setMsgs((m) => [...m, { from: "user", text: choice }]);
-    if (step === 0) {
+    if (step === 0 && choice.startsWith(WHEEL_PREFIX)) {
+      // A customer need from the Product Wheel: Archie lists the products the wheel already points to.
+      const rec = wheelRecommendation(wheelRef.current!, choice.slice(WHEEL_PREFIX.length));
+      agentSays({ from: "agent", text: "That is one of the customer needs on our Product Wheel. Here are the products it points to:", rec: rec ?? undefined }, 1800,
+        () => { setFinished(true); cheer("highfive", 2400); });
+    } else if (step === 0) {
       agentSays({ from: "agent", text: "Thank you. That sounds like our “Small office replacing an old phone system” scenario. One quick question: how reliable is the internet at the office?" }, 1300,
         () => setChoices([INTERNET.shaky, INTERNET.solid]));
     } else {
@@ -122,7 +156,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
                       {m.rec && (
                         <div className="space-y-3 text-left">
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Core</p>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.coreTitle ?? "Core"}</p>
                             {m.rec.core.map((p) => <p key={p.name}><span className="font-medium">{p.name}.</span> <span className="text-muted-foreground">{p.why}</span></p>)}
                           </div>
                           {m.rec.optional.length > 0 && (
@@ -132,7 +166,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
                             </div>
                           )}
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Check before quoting</p>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.checksTitle ?? "Check before quoting"}</p>
                             <ul className="list-disc space-y-1 pl-5">{m.rec.checks.map((c) => <li key={c}>{c}</li>)}</ul>
                           </div>
                           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
