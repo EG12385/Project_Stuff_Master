@@ -1,6 +1,13 @@
-import { AlertTriangle, Info, Star } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, ArrowRight, Info, Plus, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { AgentFeedbackData } from "@/hooks/use-agents";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAddAgentChange, useAgentChangesQuery, useDeleteAgentChange, type AgentChange, type AgentFeedbackData, type ChangeKind } from "@/hooks/use-agents";
 import { AGENTS } from "./agents";
 
 const PATHS: Record<string, string> = {
@@ -22,8 +29,9 @@ const Stars = ({ n }: { n: number }) => (
    admins can open this. Low averages are flagged in red so it is clear when an agent needs checking. */
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
 
-/* Progress over time: the average rating per agent and conversation, month by month (numbers only). */
-function Progress({ data }: { data: AgentFeedbackData }) {
+/* Progress over time: the average rating per agent and conversation, month by month (numbers only).
+   A diamond marks a month in which that agent was changed (see the change log). */
+function Progress({ data, changes }: { data: AgentFeedbackData; changes: AgentChange[] }) {
   const history = data.history ?? [];
   const months = [...new Set(history.map((h) => h.month))].sort().slice(-6);
   if (months.length === 0) return null;
@@ -33,7 +41,7 @@ function Progress({ data }: { data: AgentFeedbackData }) {
     <section className="space-y-2">
       <div>
         <h3 className="font-semibold">Progress over time</h3>
-        <p className="text-xs text-muted-foreground">Average rating per month (and how many ratings). Monthly numbers are kept (no names, no comments) so improvement can be measured.</p>
+        <p className="text-xs text-muted-foreground">Average rating per month (and how many ratings). A ◆ marks a month with a change to that agent. Monthly numbers are kept (no names, no comments) so improvement can be measured.</p>
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
@@ -50,8 +58,10 @@ function Progress({ data }: { data: AgentFeedbackData }) {
                 {months.map((m) => {
                   const c = history.find((h) => h.month === m && h.agentId === r.agentId && h.path === r.path);
                   const low = !!c && c.avg < data.lowAverage;
+                  const changed = changes.filter((x) => x.changedAt.slice(0, 7) === m && x.agentId === r.agentId && (!x.path || x.path === r.path));
                   return (
                     <td key={m} className={`px-3 py-2 text-right tabular-nums ${low ? "bg-rose-100 font-semibold text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" : !c ? "text-muted-foreground" : ""}`}>
+                      {changed.length > 0 && <span className="mr-1 text-primary" title={`Changed: ${changed.map((x) => x.title).join("; ")}`} aria-label="The agent was changed this month">◆</span>}
                       {c ? <>{c.avg} <span className="text-xs font-normal text-muted-foreground">({c.count})</span></> : "·"}
                     </td>
                   );
@@ -65,7 +75,131 @@ function Progress({ data }: { data: AgentFeedbackData }) {
   );
 }
 
+const KINDS: Record<ChangeKind, string> = { wording: "Wording", flow: "Questions or flow", products: "Products suggested", look: "Look and feel", other: "Other" };
+// The conversations an agent has (only Archie has sample conversations so far).
+const AGENT_PATHS: Record<string, string[]> = { archie: ["phone-system", "backup-connection", "data-protection"] };
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const today = () => new Date().toISOString().slice(0, 10);
+
+function CompareChip({ c }: { c: AgentChange["compare"] }) {
+  if (!c.before.count || !c.after.count) {
+    return <span className="text-xs text-muted-foreground">Not enough ratings yet to compare ({c.before.count} before, {c.after.count} after)</span>;
+  }
+  const diff = (c.after.avg ?? 0) - (c.before.avg ?? 0);
+  const tone = diff >= 0.3 ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+    : diff <= -0.3 ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200" : "bg-muted text-foreground";
+  return (
+    <Badge variant="outline" className={`gap-1.5 font-normal ${tone}`}>
+      Before {c.before.avg} ({c.before.count}) <ArrowRight className="size-3" /> after {c.after.avg} ({c.after.count})
+      {!c.afterIsComplete && <span className="text-xs opacity-70">still collecting</span>}
+    </Badge>
+  );
+}
+
+/* The change log: what was changed on an agent and when. Next to each change, the average rating in the 30 days
+   before and after it shows whether it helped. Kept permanently. */
+function ChangeLog({ changes }: { changes: AgentChange[] }) {
+  const add = useAddAgentChange();
+  const del = useDeleteAgentChange();
+  const [open, setOpen] = useState(false);
+  const [agentId, setAgentId] = useState(AGENTS[0].id);
+  const [path, setPath] = useState("");
+  const [kind, setKind] = useState<ChangeKind>("wording");
+  const [title, setTitle] = useState("");
+  const [details, setDetails] = useState("");
+  const [date, setDate] = useState(today());
+  const paths = AGENT_PATHS[agentId] ?? [];
+
+  const save = () => {
+    if (!title.trim()) { toast.error("Say what was changed."); return; }
+    add.mutate({ agentId, path: path || undefined, kind, title: title.trim(), details: details.trim() || undefined, changedAt: new Date(`${date}T12:00:00`).toISOString() }, {
+      onSuccess: () => { toast.success("Change recorded"); setTitle(""); setDetails(""); setPath(""); setDate(today()); setOpen(false); },
+      onError: (e: any) => toast.error(e?.response?.data?.message || "Could not save the change."),
+    });
+  };
+
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">Change log</h3>
+          <p className="text-xs text-muted-foreground">Record every change to an agent. The average rating 30 days before and after shows whether it helped. This log is kept permanently.</p>
+        </div>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setOpen((v) => !v)}><Plus className="size-4" />Add a change</Button>
+      </div>
+
+      {open && (
+        <div className="grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Agent</Label>
+            <Select value={agentId} onValueChange={(v) => { setAgentId(v); setPath(""); }}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{AGENTS.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}, {a.role}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Conversation</Label>
+            <Select value={path || "all"} onValueChange={(v) => setPath(v === "all" ? "" : v)}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Whole agent</SelectItem>
+                {paths.map((p) => <SelectItem key={p} value={p}>{pathName(p)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Type of change</Label>
+            <Select value={kind} onValueChange={(v) => setKind(v as ChangeKind)}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{(Object.keys(KINDS) as ChangeKind[]).map((k) => <SelectItem key={k} value={k}>{KINDS[k]}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Date of the change</Label>
+            <Input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-sm font-medium">What was changed</Label>
+            <Input value={title} maxLength={120} placeholder="e.g. Made the first question clearer" onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-sm font-medium">Details and why (optional)</Label>
+            <Textarea rows={3} value={details} maxLength={1000} placeholder="e.g. Reps said the internet question was confusing" onChange={(e) => setDetails(e.target.value)} />
+          </div>
+          <div className="flex justify-end md:col-span-2">
+            <Button onClick={save} disabled={add.isPending}>{add.isPending ? "Saving…" : "Save change"}</Button>
+          </div>
+        </div>
+      )}
+
+      {changes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
+      ) : (
+        <ul className="divide-y rounded-lg border bg-card text-sm">
+          {changes.map((c) => (
+            <li key={c.id} className="space-y-1.5 px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-medium">{c.title}</span>
+                <Badge variant="outline" className="font-normal">{KINDS[c.kind]}</Badge>
+                <span className="text-muted-foreground">{agentName(c.agentId)}{c.path ? `, ${pathName(c.path)}` : ""}</span>
+                <span className="text-muted-foreground">by {c.by || "unknown"}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{day(c.changedAt)}</span>
+                <Button variant="ghost" size="icon" className="size-7 text-red-600" aria-label={`Delete change: ${c.title}`}
+                  onClick={() => { if (window.confirm(`Delete “${c.title}” from the change log?`)) del.mutate(c.id, { onSuccess: () => toast.success("Change deleted") }); }}><Trash2 className="size-4" /></Button>
+              </div>
+              {c.details && <p className="whitespace-pre-line text-muted-foreground">{c.details}</p>}
+              <CompareChip c={c.compare} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
+  const changesQuery = useAgentChangesQuery(true);
+  const changes = changesQuery.data?.changes ?? [];
   const flagged = data.byPath.filter((p) => p.flagged);
   return (
     <div className="space-y-6 rounded-xl border bg-background p-4 md:p-6">
@@ -115,7 +249,9 @@ export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
         </section>
       )}
 
-      <Progress data={data} />
+      <Progress data={data} changes={changes} />
+
+      <ChangeLog changes={changes} />
 
       <section className="space-y-2">
         <h3 className="font-semibold">Latest ratings and comments</h3>

@@ -8,7 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { postFeedback, getFeedback } from "../controllers/tools-agents.js";
+import { postFeedback, getFeedback, getChanges, addChange, deleteChange } from "../controllers/tools-agents.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -139,6 +139,24 @@ router.post(
   postFeedback
 );
 router.get("/agents/feedback", ...staff, getFeedback);
+
+router.get("/agents/changes", ...staff, getChanges);
+router.post(
+  "/agents/changes",
+  ...staff,
+  validateRequest({
+    body: z.object({
+      agentId: slug,
+      path: z.string().regex(/^[a-z0-9-]{0,40}$/).optional(),
+      kind: z.enum(["wording", "flow", "products", "look", "other"]).optional(),
+      title: text(120).min(1),
+      details: text(1000).optional(),
+      changedAt: z.string().max(40).optional(),
+    }).strict(),
+  }),
+  addChange
+);
+router.delete("/agents/changes/:id", ...staff, validateRequest({ params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/) }) }), deleteChange);
 
 router.delete("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }) }), deleteScenario);
 

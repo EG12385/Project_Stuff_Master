@@ -1,4 +1,4 @@
-import { fetchData, postData } from "@/lib/fetch-util";
+import { deleteData, fetchData, postData } from "@/lib/fetch-util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export interface AgentFeedbackEntry {
@@ -29,5 +29,33 @@ export const useSendAgentFeedback = () => {
   return useMutation({
     mutationFn: (body: { agentId: string; path: string; rating: number; comment?: string }) => postData(URL_, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+};
+
+/* ---- change log: what was changed on an agent and when, with the ratings 30 days before and after ---- */
+export type ChangeKind = "wording" | "flow" | "products" | "look" | "other";
+export interface AgentChange {
+  id: string; agentId: string; path: string; kind: ChangeKind; title: string; details: string; changedAt: string; by: string;
+  compare: { days: number; before: { avg: number | null; count: number }; after: { avg: number | null; count: number }; afterIsComplete: boolean };
+}
+const CHANGES_KEY = ["tools", "agents", "changes"];
+const CHANGES = "/tools/agents/changes";
+
+export const useAgentChangesQuery = (enabled = true) =>
+  useQuery<{ changes: AgentChange[] }>({ queryKey: CHANGES_KEY, queryFn: () => fetchData<{ changes: AgentChange[] }>(CHANGES), enabled, retry: false });
+
+export const useAddAgentChange = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { agentId: string; path?: string; kind: ChangeKind; title: string; details?: string; changedAt?: string }) => postData(CHANGES, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHANGES_KEY }),
+  });
+};
+
+export const useDeleteAgentChange = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteData(`${CHANGES}/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHANGES_KEY }),
   });
 };
