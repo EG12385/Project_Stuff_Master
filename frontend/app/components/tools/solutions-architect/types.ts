@@ -56,9 +56,21 @@ export interface RequestSummary {
   flagged: boolean;
 }
 
+/** One month of counts for one scenario (scenarioId "__all__" = the month's totals). No names or questions. */
+export interface HistoryRow {
+  month: string; // "2026-11"
+  scenarioId: string;
+  title: string;
+  asks: number;
+  downloads: number;
+  people: number;
+}
+
 export interface RequestsData {
   windowDays: number;
   threshold: number;
+  retentionMonths: number;
+  history: HistoryRow[];
   entries: RequestEntry[];
   summary: RequestSummary[];
 }

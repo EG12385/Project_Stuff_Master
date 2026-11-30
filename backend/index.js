@@ -5,6 +5,7 @@ import mongoose from "mongoose"
 import morgan from "morgan"
 
 import routes from "./routes/index.js"
+import { runRetention } from "./jobs/solution-request-retention.js"
 
 dotenv.config();
 
@@ -20,7 +21,15 @@ app.use(morgan("dev"));
 //db connection
 mongoose
 .connect(process.env.MONGODB_URI)
-.then(()=> console.log("Mongo DB Connected Successfully")).catch((err)=> console.log("Failed to connect to MongoDB", err));
+.then(()=> {
+    console.log("Mongo DB Connected Successfully");
+    // Solutions Architect questions log: summarise closed months, delete entries older than 12 months.
+    const retention = () => runRetention()
+        .then((r) => { if (r.deleted || r.archivedMonths.length) console.log("Questions log retention:", r); })
+        .catch((e) => console.log("Questions log retention failed", e));
+    retention();
+    setInterval(retention, 24 * 60 * 60 * 1000).unref();
+}).catch((err)=> console.log("Failed to connect to MongoDB", err));
 
 
 // Raised limit so base64-encoded resource file uploads fit (files capped ~10MB

@@ -89,7 +89,7 @@ export function AskDialog({
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
               Download the current view and attach it to your email, so the Solutions Architect can see the solution you are evaluating.
-              We download it for you when you create the draft. Nothing is sent until you check the email and press Send. Your question and the download are logged for the team that looks after the scenarios.
+              We download it for you when you create the draft. Nothing is sent until you check the email and press Send. Your question and the download are logged for the team that looks after the scenarios, and deleted after 12 months.
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => close(false)}>Cancel</Button>

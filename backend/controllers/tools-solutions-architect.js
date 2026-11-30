@@ -1,5 +1,7 @@
 import SolutionScenario from "../models/tools-solution-scenario.js";
 import SolutionRequest from "../models/tools-solution-request.js";
+import SolutionRequestArchive from "../models/tools-solution-request-archive.js";
+import { ALL, RETENTION_MONTHS, summarise, toRows } from "../jobs/solution-request-retention.js";
 import ProductCategory from "../models/tools-product-category.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -134,17 +136,28 @@ const getRequests = async (req, res) => {
   try {
     if (!canManage(req.user)) return res.status(403).json({ message: "You do not have permission to see the questions log" });
     const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
-    const [entries, grouped] = await Promise.all([
+    const [entries, grouped, archive, rawForHistory] = await Promise.all([
       SolutionRequest.find().sort({ createdAt: -1 }).limit(300),
       SolutionRequest.aggregate([
         { $match: { type: "ask", createdAt: { $gte: since } } },
         { $group: { _id: "$scenarioSlug", title: { $last: "$scenarioTitle" }, asks: { $sum: 1 }, people: { $addToSet: "$askedBy" }, lastAskedAt: { $max: "$createdAt" } } },
         { $sort: { asks: -1, lastAskedAt: -1 } },
       ]),
+      SolutionRequestArchive.find().lean(),
+      SolutionRequest.find({}, "scenarioSlug scenarioTitle type askedBy createdAt").lean(),
     ]);
+    // Progress over time: the permanent monthly archive, plus months that still have raw entries
+    // and no archive row yet (the current month). Counts only: no names or question text.
+    const archived = new Set(archive.filter((r) => r.scenarioSlug === ALL).map((r) => r.month));
+    const live = [...summarise(rawForHistory)].filter(([m]) => !archived.has(m)).flatMap(([m, b]) => toRows(m, b));
+    const history = [...archive, ...live]
+      .map((r) => ({ month: r.month, scenarioId: r.scenarioSlug, title: r.scenarioTitle, asks: r.asks, downloads: r.downloads, people: r.people }))
+      .sort((a, b) => a.month.localeCompare(b.month));
     res.status(200).json({
       windowDays: WINDOW_DAYS,
       threshold: TRAINING_THRESHOLD,
+      retentionMonths: RETENTION_MONTHS,
+      history,
       entries: entries.map((e) => ({
         id: e._id, scenarioId: e.scenarioSlug, scenarioTitle: e.scenarioTitle, type: e.type,
         question: e.question, askedBy: e.askedByName, at: e.createdAt,

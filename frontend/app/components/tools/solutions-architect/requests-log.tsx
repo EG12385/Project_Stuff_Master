@@ -1,6 +1,6 @@
-import { AlertTriangle, Download, MessageSquare } from "lucide-react";
+import { AlertTriangle, Download, Info, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { RequestsData } from "./types";
+import type { HistoryRow, RequestsData } from "./types";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -12,6 +12,69 @@ export const TrainingBadge = ({ children }: { children: React.ReactNode }) => (
   </Badge>
 );
 
+const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+
+/* Progress over time: built from the permanent monthly archive (counts only). */
+function Progress({ history, threshold, retentionMonths }: { history: HistoryRow[]; threshold: number; retentionMonths: number }) {
+  const totals = history.filter((h) => h.scenarioId === "__all__").slice(-24);
+  if (totals.length === 0) return null;
+  const max = Math.max(1, ...totals.map((t) => t.asks));
+  const lastMonths = totals.slice(-6).map((t) => t.month);
+  const perScenario = new Map<string, { title: string; byMonth: Record<string, number>; total: number }>();
+  for (const h of history) {
+    if (h.scenarioId === "__all__") continue;
+    const e = perScenario.get(h.scenarioId) ?? { title: h.title, byMonth: {}, total: 0 };
+    e.byMonth[h.month] = h.asks; e.total += h.asks; e.title = h.title;
+    perScenario.set(h.scenarioId, e);
+  }
+  const rows = [...perScenario.values()].sort((a, b) => b.total - a.total);
+
+  return (
+    <section className="space-y-3">
+      <div>
+        <h3 className="font-semibold">Progress over time</h3>
+        <p className="text-xs text-muted-foreground">
+          Monthly counts only (no names, no questions), kept so improvement can be measured.
+        </p>
+      </div>
+
+      <ul className="space-y-1.5 rounded-lg border bg-card p-3 text-sm">
+        {totals.map((t) => (
+          <li key={t.month} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3">
+            <span className="text-muted-foreground">{monthLabel(t.month)}</span>
+            <span className="h-3 overflow-hidden rounded bg-muted"><span className="block h-full rounded bg-primary" style={{ width: `${Math.max(2, (t.asks / max) * 100)}%` }} /></span>
+            <span className="tabular-nums">{t.asks} {t.asks === 1 ? "question" : "questions"} · {t.people} {t.people === 1 ? "person" : "people"}</span>
+          </li>
+        ))}
+      </ul>
+
+      {rows.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="px-3 py-2 font-medium">Questions per scenario</th>
+                {lastMonths.map((m) => <th key={m} className="px-3 py-2 text-right font-medium">{monthLabel(m)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.title} className="border-b last:border-0">
+                  <td className="px-3 py-2">{r.title}</td>
+                  {lastMonths.map((m) => {
+                    const n = r.byMonth[m] ?? 0;
+                    return <td key={m} className={`px-3 py-2 text-right tabular-nums ${n >= threshold ? "bg-rose-100 font-semibold text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" : n === 0 ? "text-muted-foreground" : ""}`}>{n === 0 ? "·" : n}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function RequestsLog({ data, loading, failed }: { data?: RequestsData; loading: boolean; failed: boolean }) {
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (failed || !data) return <p className="text-sm text-red-600">The log could not be loaded. Please refresh and try again.</p>;
@@ -20,6 +83,14 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
 
   return (
     <div className="space-y-6">
+      <div className="flex items-start gap-2.5 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0" />
+        <p>
+          Questions are tracked to identify training needs and gaps in our knowledge base. Each entry is deleted {data.retentionMonths ?? 12} months after it is logged,
+          and a monthly record of the counts (no names, no questions) is kept so improvement can be measured over time.
+        </p>
+      </div>
+
       {flagged.length > 0 ? (
         <div className="space-y-2 rounded-lg border-2 border-rose-300 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950/30">
           <p className="flex items-center gap-2 font-semibold text-rose-900 dark:text-rose-200"><AlertTriangle className="size-4" />Training suggested</p>
@@ -52,6 +123,8 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
           </ul>
         </section>
       )}
+
+      <Progress history={data.history ?? []} threshold={data.threshold} retentionMonths={data.retentionMonths ?? 12} />
 
       <section className="space-y-2">
         <h3 className="font-semibold">Latest activity</h3>
