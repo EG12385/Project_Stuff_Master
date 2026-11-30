@@ -21,7 +21,7 @@ const ICONS: Record<IconKey, (c: string) => ReactNode> = {
 const TILE_SPOTS: [number, number][] = [[58, 46], [262, 46], [52, 150], [268, 150]];
 
 export type Mood = "idle" | "thinking" | "talking" | "cheer";
-export type Gesture = "thumbs" | "highfive" | null;
+export type Gesture = "thumbs" | "thumbsBig" | null;
 
 /* The face: each eye is open, closed (a blink) or happy (a smiling arc); the mouth is hidden or a smile. */
 type Eye = "open" | "closed" | "happy";
@@ -29,13 +29,14 @@ type Mouth = "none" | "smile";
 interface Face { l: Eye; r: Eye; mouth: Mouth }
 const REST: Face = { l: "open", r: "open", mouth: "none" };
 const HAPPY = (mouth: Mouth): Face => ({ l: "happy", r: "happy", mouth });
+const WINK: Face = { l: "open", r: "happy", mouth: "smile" }; // the big thumbs-up at the end comes with a wink
 
 /* Every so often the agent blinks (both eyes together) or smiles. Each agent starts half a
    second after the one before it, so they never all blink at the same moment. */
-function useFace(mood: Mood, index: number): Face {
+function useFace(mood: Mood, index: number, gesture: Gesture): Face {
   const [face, setFace] = useState<Face>(REST);
   useEffect(() => {
-    if (mood === "cheer") { setFace(HAPPY("smile")); return; }
+    if (mood === "cheer") { setFace(gesture === "thumbsBig" ? WINK : HAPPY("smile")); return; }
     setFace(REST);
     if (mood === "thinking") return;
     if (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -55,7 +56,7 @@ function useFace(mood: Mood, index: number): Face {
     }
     at(index * 500 + Math.random() * 300, next);
     return () => { alive = false; timers.forEach(window.clearTimeout); };
-  }, [mood, index]);
+  }, [mood, index, gesture]);
   return face;
 }
 
@@ -67,7 +68,7 @@ const SPARKS: [number, number][] = [[-70, -34], [-46, -64], [0, -76], [46, -64],
 export function AgentAvatar({ agent, mood = "idle", index = 0, gesture = null }: { agent: Agent; mood?: Mood; index?: number; gesture?: Gesture }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { color: c, dark: d } = agent;
-  const face = useFace(mood, index);
+  const face = useFace(mood, index, gesture);
 
   const eye = (cx: number, shape: Eye) => (
     <g>
@@ -123,29 +124,22 @@ export function AgentAvatar({ agent, mood = "idle", index = 0, gesture = null }:
         <path d="M212 114q16 12 -9 22" fill="none" stroke={d} strokeWidth={3.5} strokeLinecap="round" />
         <circle className="ag-mic" cx={202} cy={136} r={4.5} fill={c} />
 
-        {/* the arm: pops out of the body for a thumbs-up or a high-five */}
-        {gesture && (
-          <g className={`ag-arm ${gesture === "highfive" ? "ag-wave" : ""}`}>
-            {/* the high-five is bigger and reaches higher so it is easy to notice */}
-            <line x1={192} y1={150} x2={gesture === "highfive" ? 238 : 228} y2={gesture === "highfive" ? 106 : 122} stroke={d} strokeWidth={gesture === "highfive" ? 13 : 10} strokeLinecap="round" />
-            <line x1={192} y1={150} x2={gesture === "highfive" ? 238 : 228} y2={gesture === "highfive" ? 106 : 122} stroke={c} strokeWidth={gesture === "highfive" ? 7 : 5} strokeLinecap="round" opacity={0.6} />
-            <g transform={gesture === "highfive" ? "translate(246 96) scale(1.9)" : "translate(234 116)"} fill="#fff" stroke={d} strokeWidth={gesture === "highfive" ? 1 : 1.6} strokeLinejoin="round">
-              {gesture === "thumbs" ? (
-                <>
-                  <rect x={-10} y={-5} width={20} height={16} rx={6} />
-                  <rect x={-3} y={-19} width={8} height={16} rx={4} transform="rotate(-8)" />
-                  <path d="M-7 1h14M-7 6h14" stroke="rgba(20,30,90,.25)" fill="none" />
-                </>
-              ) : (
-                <>
-                  <rect x={-10} y={-3} width={20} height={16} rx={6} />
-                  {[-9, -4.5, 0, 4.5].map((x, k) => <rect key={x} x={x - 1.8} y={-16 + (k === 0 || k === 3 ? 3 : 0)} width={4.2} height={15} rx={2.1} />)}
-                  <rect x={9} y={0} width={4.2} height={11} rx={2.1} transform="rotate(32 11 5)" />
-                </>
-              )}
+        {/* the arm: pops out of the body with a rounded hand giving a thumbs-up. At the end the thumbs-up is bigger
+            and bolder, and it comes with a wink. */}
+        {gesture && (() => {
+          const big = gesture === "thumbsBig";
+          return (
+            <g className={`ag-arm ${big ? "ag-emph" : ""}`}>
+              <line x1={192} y1={150} x2={big ? 238 : 228} y2={big ? 106 : 122} stroke={d} strokeWidth={big ? 13 : 10} strokeLinecap="round" />
+              <line x1={192} y1={150} x2={big ? 238 : 228} y2={big ? 106 : 122} stroke={c} strokeWidth={big ? 7 : 5} strokeLinecap="round" opacity={0.6} />
+              <g transform={big ? "translate(247 98) scale(2)" : "translate(234 116)"} fill="#fff" stroke={d} strokeWidth={big ? 1 : 1.6} strokeLinejoin="round">
+                <rect x={-11} y={-4} width={22} height={19} rx={9.5} />
+                <rect x={-4} y={big ? -23 : -20} width={10} height={big ? 22 : 19} rx={5} transform="rotate(-6)" />
+                <ellipse cx={-4.5} cy={4} rx={3} ry={2} fill="rgba(20,30,90,.1)" stroke="none" />
+              </g>
             </g>
-          </g>
-        )}
+          );
+        })()}
       </g>
 
       {/* sparkles burst out when the agent cheers */}

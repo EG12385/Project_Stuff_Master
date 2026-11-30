@@ -16,7 +16,7 @@ import type { WheelData, WheelProduct } from "../product-wheel/types";
    will feel to use. Three starting points: the Solutions Architect's "Small office replacing an old phone
    system" scenario, and two customer needs from the Product Wheel (products are read live from the wheel).
    Every path asks a follow-up question, gives a suggestion, offers to help draft an email to a Solutions
-   Architect (the human in the loop), ends with a high-five and asks for a rating. Nothing is sent
+   Architect (the human in the loop), ends with a big thumbs-up and a wink and asks for a rating. Nothing is sent
    automatically: the email only opens as a draft, and the rating is the only thing saved. */
 
 type Path = "phone-system" | "backup-connection" | "data-protection";
@@ -165,7 +165,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
     });
   };
 
-  // The agent celebrates: a bounce, a smile, sparkles and a thumbs-up (start) or a bigger high-five (end).
+  // The agent celebrates: a bounce, a smile, sparkles and a thumbs-up (start), or a big thumbs-up with a wink (end).
   const cheer = (g: Exclude<Gesture, null>, ms: number, then?: () => void) => {
     setMood("cheer"); setGesture(g);
     later(ms, () => { setMood("idle"); setGesture(null); then?.(); });
@@ -193,7 +193,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
   const finish = () => {
     stage.current = "done";
     setFinished(true);
-    cheer("highfive", 3600);
+    cheer("thumbsBig", 3600);
   };
 
   const pick = (choice: string) => {
@@ -248,34 +248,32 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, choices, mood, finished]);
 
-  const highFive = mood === "cheer" && gesture === "highfive";
 
   return (
     <Dialog open={!!agent} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[94vh] gap-0 overflow-y-auto bg-card p-0 sm:max-w-4xl">
+      <DialogContent className="max-h-[94vh] gap-0 overflow-y-auto bg-card p-0 sm:max-w-6xl">
         {agent && (
-          <div className="grid md:grid-cols-[260px_1fr]">
+          <div className="grid md:grid-cols-[340px_1fr]">
             <div className="flex flex-col items-center justify-center gap-2 p-4" style={{ background: ART_BG }}>
-              <div className="aspect-[16/10] w-full max-w-[260px]"><AgentAvatar agent={agent} mood={mood} gesture={gesture} index={1} /></div>
+              <div className="aspect-[16/10] w-full max-w-[340px]"><AgentAvatar agent={agent} mood={mood} gesture={gesture} index={1} /></div>
               <p className="text-sm font-semibold text-white">{agent.name}</p>
               <p className="min-h-7 text-xs text-white/70" aria-live="polite">
-                {highFive ? <span className="ag-pop rounded-full bg-amber-300 px-3 py-1 text-sm font-bold text-amber-950">High five!</span>
-                  : mood === "cheer" ? "Let’s go!" : mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}
+                {mood === "cheer" && gesture === "thumbs" ? "Let’s go!" : mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}
               </p>
             </div>
 
-            <div className="flex min-h-[420px] flex-col">
+            <div className="flex min-h-[600px] flex-col">
               <DialogHeader className="border-b p-4 text-left">
-                <DialogTitle className="text-xl">Let&apos;s go, {agent.name}!</DialogTitle>
+                <DialogTitle className="text-2xl">Let&apos;s go, {agent.name}!</DialogTitle>
                 <DialogDescription>
                   <span className="font-semibold tracking-wide text-amber-700 dark:text-amber-300">SAMPLE CONVERSATION.</span> Scripted to show how an agent will feel to use. It is not live AI, and nothing is sent unless you open the draft email and send it yourself.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="max-h-[44vh] flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+              <div className="max-h-[56vh] flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
                 {msgs.map((m, i) => (
                   <div key={i} className={m.from === "user" ? "flex justify-end" : "flex justify-start"}>
-                    <div className={`max-w-[92%] space-y-3 rounded-2xl px-4 py-2.5 text-sm ${m.from === "user" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted"}`}>
+                    <div className={`max-w-[94%] space-y-3 rounded-2xl px-5 py-3 text-[15px] leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted"}`}>
                       {m.text && <p>{m.text}</p>}
                       {m.rec && (
                         <div className="space-y-3 text-left">
