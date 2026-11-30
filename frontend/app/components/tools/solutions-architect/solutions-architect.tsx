@@ -1,11 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, MessageSquare, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AskDialog } from "./ask-dialog";
+import type { WheelContact } from "../product-wheel/types";
 import { STATUS_LABEL, type ProductRef, type Scenario, type ScenarioData, type ScenarioStatus } from "./types";
 
-export type ProductLookup = Record<string, { name: string; category: string }>;
+import type { ProductLookup } from "@/lib/scenario-pdf";
+export type { ProductLookup };
 
 export const StatusBadge = ({ status }: { status: ScenarioStatus }) => (
   <Badge
@@ -53,10 +56,15 @@ function Products({ refs, products, muted }: { refs: ProductRef[]; products: Pro
   );
 }
 
-function ScenarioDetail({ s, products, onBack }: { s: Scenario; products: ProductLookup; onBack: () => void }) {
+function ScenarioDetail({ s, products, contact, onBack }: { s: Scenario; products: ProductLookup; contact: WheelContact | null; onBack: () => void }) {
+  const [asking, setAsking] = useState(false);
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2 gap-1.5" onClick={onBack}><ArrowLeft className="size-4" />All scenarios</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" className="-ml-2 gap-1.5" onClick={onBack}><ArrowLeft className="size-4" />All scenarios</Button>
+        <Button className="gap-1.5" onClick={() => setAsking(true)}><MessageSquare className="size-4" />Ask a Solutions Architect</Button>
+      </div>
+      <AskDialog scenario={s} products={products} contact={contact} open={asking} onOpenChange={setAsking} />
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
@@ -100,9 +108,9 @@ function ScenarioDetail({ s, products, onBack }: { s: Scenario; products: Produc
 }
 
 export function SolutionsArchitect({
-  data, products, selectedId, onSelect,
+  data, products, contact, selectedId, onSelect,
 }: {
-  data: ScenarioData; products: ProductLookup; selectedId: string | null; onSelect: (id: string | null) => void;
+  data: ScenarioData; products: ProductLookup; contact: WheelContact | null; selectedId: string | null; onSelect: (id: string | null) => void;
 }) {
   const [q, setQ] = useState("");
   const selected = data.scenarios.find((s) => s.id === selectedId) ?? null;
@@ -115,7 +123,7 @@ export function SolutionsArchitect({
         .join(" ").toLowerCase().includes(term));
   }, [data.scenarios, q, products]);
 
-  if (selected) return <ScenarioDetail s={selected} products={products} onBack={() => onSelect(null)} />;
+  if (selected) return <ScenarioDetail s={selected} products={products} contact={contact} onBack={() => onSelect(null)} />;
 
   return (
     <div className="space-y-4">

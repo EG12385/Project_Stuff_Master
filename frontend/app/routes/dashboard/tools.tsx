@@ -121,7 +121,7 @@ function SolutionsArchitectTool({ editing, onEdit, scenarioId, onSelect }: {
       {(scenarios.isError || wheel.isError) && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
       {scenarios.data && wheel.data && (editing && canEdit
         ? <SolutionsEditor key={scenarioId ?? "all"} initialOpenId={scenarioId} data={scenarios.data} productOptions={productOptions} needOptions={needOptions} />
-        : <SolutionsArchitect data={scenarios.data} products={products} selectedId={scenarioId} onSelect={onSelect} />)}
+        : <SolutionsArchitect data={scenarios.data} products={products} contact={wheel.data.contact} selectedId={scenarioId} onSelect={onSelect} />)}
     </div>
   );
 }
