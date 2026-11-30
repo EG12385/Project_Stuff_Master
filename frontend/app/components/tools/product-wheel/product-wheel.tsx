@@ -51,7 +51,15 @@ type Prod = WheelProduct & { ci: number };
 
 const THEME_KEY = "slim-product-wheel-theme";
 
-export function ProductWheel({ data }: { data: WheelData }) {
+/**
+ * `category` / `onCategoryChange` are optional: when given, the wheel and a category
+ * dropdown on the page follow each other (null = no category selected).
+ */
+export function ProductWheel({
+  data, category, onCategoryChange,
+}: {
+  data: WheelData; category?: string | null; onCategoryChange?: (id: string | null) => void;
+}) {
   const cats = data.categories;
   const needs = data.needs;
   const contact = data.contact;
@@ -256,6 +264,25 @@ export function ProductWheel({ data }: { data: WheelData }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Two-way link with the page's category dropdown (only when the page passes `category`).
+  const lastCat = useRef<number | null>(null);
+  useEffect(() => {
+    if (category === undefined) return;
+    const cur = stateRef.current.cat === null ? null : cats[stateRef.current.cat]?.id ?? null;
+    if ((category ?? null) === cur) return;
+    if (category === null) goHome();
+    else { const i = catIdx(category); if (i >= 0) selectCat(i); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category]);
+  useEffect(() => {
+    if (state.cat === lastCat.current) return;
+    lastCat.current = state.cat;
+    if (!onCategoryChange) return;
+    const id = state.cat === null ? null : cats[state.cat]?.id ?? null;
+    if (id !== (category ?? null)) onCategoryChange(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.cat]);
 
   // On phones the product detail is a full-screen sheet: stop the page behind it scrolling.
   useEffect(() => {

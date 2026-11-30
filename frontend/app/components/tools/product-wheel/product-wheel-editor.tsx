@@ -83,10 +83,10 @@ function ProductPicker({
 }
 
 /* ---------------- Categories & products ---------------- */
-function CategoryEditor({ data }: { data: WheelData }) {
+function CategoryEditor({ data, initialCategoryId }: { data: WheelData; initialCategoryId?: string | null }) {
   // Only the categories this person has been given the right to edit.
   const editable = data.categories.filter((c) => (data.permissions.categories ?? []).includes(c.id));
-  const [catId, setCatId] = useState(editable[0]?.id ?? "");
+  const [catId, setCatId] = useState(editable.some((c) => c.id === initialCategoryId) ? initialCategoryId! : editable[0]?.id ?? "");
   const cat = editable.find((c) => c.id === catId) ?? editable[0];
   const save = useUpdateWheelCategory();
 
@@ -323,7 +323,7 @@ function NeedsAndContact({ data }: { data: WheelData }) {
   );
 }
 
-export function ProductWheelEditor({ data }: { data: WheelData }) {
+export function ProductWheelEditor({ data, initialCategoryId }: { data: WheelData; initialCategoryId?: string | null }) {
   const canCategories = (data.permissions.categories ?? []).length > 0;
   const canSettings = !!data.permissions.settings;
   return (
@@ -333,7 +333,7 @@ export function ProductWheelEditor({ data }: { data: WheelData }) {
           {canCategories && <TabsTrigger value="categories">Categories &amp; products</TabsTrigger>}
           {canSettings && <TabsTrigger value="needs">Customer needs &amp; contact</TabsTrigger>}
         </TabsList>
-        {canCategories && <TabsContent value="categories" className="pt-4"><CategoryEditor data={data} /></TabsContent>}
+        {canCategories && <TabsContent value="categories" className="pt-4"><CategoryEditor data={data} initialCategoryId={initialCategoryId} /></TabsContent>}
         {canSettings && <TabsContent value="needs" className="pt-4"><NeedsAndContact data={data} /></TabsContent>}
       </Tabs>
     </div>

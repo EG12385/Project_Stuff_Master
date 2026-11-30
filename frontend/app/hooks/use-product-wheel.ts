@@ -9,10 +9,11 @@ import type {
 
 const KEY = ["tools", "product-wheel"];
 
-export const useProductWheelQuery = () =>
+export const useProductWheelQuery = (enabled = true) =>
   useQuery<WheelData>({
     queryKey: KEY,
     queryFn: () => fetchData<WheelData>("/tools/product-wheel"),
+    enabled,
   });
 
 // Replaces one category (its name, tagline, wheel label and all its products).

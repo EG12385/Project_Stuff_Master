@@ -60,7 +60,9 @@ function ToolCard({ tool }: { tool: ToolInfo }) {
 }
 
 /* ---------------- an open tool ---------------- */
-function ProductWheelTool({ editing, onEdit }: { editing: boolean; onEdit: (on: boolean) => void }) {
+function ProductWheelTool({ editing, onEdit, category, onCategory }: {
+  editing: boolean; onEdit: (on: boolean) => void; category: string | null; onCategory: (id: string | null) => void;
+}) {
   const { data, isLoading, isError } = useProductWheelQuery();
   const canEdit = !!data?.permissions.canEdit;
 
@@ -80,7 +82,9 @@ function ProductWheelTool({ editing, onEdit }: { editing: boolean; onEdit: (on: 
       )}
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {isError && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
-      {data && (editing && canEdit ? <ProductWheelEditor data={data} /> : <ProductWheel data={data} />)}
+      {data && (editing && canEdit
+        ? <ProductWheelEditor key={category ?? "all"} data={data} initialCategoryId={category} />
+        : <ProductWheel data={data} category={category} onCategoryChange={onCategory} />)}
     </div>
   );
 }
@@ -128,23 +132,32 @@ export default function Tools() {
   const editing = params.get("edit") === "1";
 
   const go = (value: string) => setParams(value === "all" ? {} : { tool: value });
-  const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, edit: "1" } : open ? { tool: open.id } : {}, { replace: true });
   const scenarioId = params.get("scenario");
+  const keep = Object.fromEntries(["category", "scenario"].flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])));
+  const setEditing = (on: boolean) => setParams(on && open ? { tool: open.id, ...keep, edit: "1" } : open ? { tool: open.id, ...keep } : {}, { replace: true });
   const selectScenario = (id: string | null) =>
     setParams({ tool: "solutions-architect", ...(id ? { scenario: id } : {}), ...(editing ? { edit: "1" } : {}) });
 
   // The dropdown depends on where you are: the landing page lists every tool ("All tools" lives
   // only there); inside a tool the page already has "All tools" at the top, so on the Solutions
-  // Architect the dropdown lists its scenarios instead.
+  // Architect the dropdown lists its scenarios, and on the Product Wheel it lists the categories.
   const isArchitect = open?.id === "solutions-architect";
+  const isWheel = open?.id === "product-wheel";
   const scenarioList = useScenariosQuery(isArchitect);
+  const wheelList = useProductWheelQuery(isWheel);
+  const categories = wheelList.data?.categories ?? [];
+  const categoryParam = params.get("category");
+  const category = categories.some((c) => c.id === categoryParam) ? categoryParam : null;
+  const selectCategory = (id: string | null) =>
+    setParams({ tool: "product-wheel", ...(id ? { category: id } : {}), ...(editing ? { edit: "1" } : {}) }, { replace: true });
   const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : " (soon)"}`, disabled: !t.ready }));
   const dropdown = !open
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
     : isArchitect
       ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
           items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
-      : { label: "Choose a tool", value: open.id, onChange: go, items: toolItems };
+      : { label: "Choose a category", value: category ?? "all", onChange: (v: string) => selectCategory(v === "all" ? null : v),
+          items: [{ value: "all", label: "All categories", disabled: false }, ...categories.map((c) => ({ value: c.id, label: c.name, disabled: false }))] };
 
   return (
     <div className="space-y-6">
@@ -172,7 +185,7 @@ export default function Tools() {
       </div>
 
       {open?.id === "product-wheel" ? (
-        <ProductWheelTool editing={editing} onEdit={setEditing} />
+        <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
       ) : open?.id === "solutions-architect" ? (
         <SolutionsArchitectTool editing={editing} onEdit={setEditing} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (
