@@ -62,8 +62,8 @@ export async function downloadScenarioPdf(s: Scenario, products: ProductLookup, 
 
   // ---- notice
   const notice = s.status === "approved"
-    ? "Reviewed by ICTGlobe Professional Services. Scope, pricing and availability are still confirmed per quote by an ICTGlobe Professional."
-    : "Draft for discussion. This scenario is still under review by ICTGlobe Professional Services. Confirm scope, pricing and availability with an ICTGlobe Professional before quoting a customer.";
+    ? "Reviewed by an ICTGlobe Solutions Architect. Scope, pricing and availability are still confirmed per quote by a solutions architect or product specialist."
+    : "Draft for discussion. This scenario is still under review by an ICTGlobe Solutions Architect. Confirm scope, pricing and availability with a solutions architect or product specialist before quoting a customer.";
   font(9.5, "normal", [95, 60, 5]);
   const nLines = doc.splitTextToSize(clean(notice), textW - 20) as string[];
   const nH = nLines.length * 13.5 + 14;
@@ -82,11 +82,11 @@ export async function downloadScenarioPdf(s: Scenario, products: ProductLookup, 
   if (s.checkBeforeQuoting.length) { heading("Check before quoting"); bullets(s.checkBeforeQuoting); }
   if (s.talkingPoints.length) { heading("Talking points"); bullets(s.talkingPoints); }
   if (s.watchOuts.length) { heading("Watch-outs"); bullets(s.watchOuts); }
-  if (s.confirmWithProfessionalServices.length) { heading("Confirm with ICTGlobe Professional Services"); bullets(s.confirmWithProfessionalServices); }
+  if (s.confirmWithProfessionalServices.length) { heading("Confirm with a solutions architect or product specialist"); bullets(s.confirmWithProfessionalServices); }
   heading("Expert advice");
   para(s.status === "under_review"
-    ? "Under review. ICTGlobe Professional Services is still checking this scenario."
-    : s.expertAdvice || "Approved by ICTGlobe Professional Services.");
+    ? "Under review. An ICTGlobe Solutions Architect is still checking this scenario."
+    : s.expertAdvice || "Approved by an ICTGlobe Solutions Architect.");
 
   // ---- footer on every page
   const when = new Date().toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" });

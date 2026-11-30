@@ -96,13 +96,13 @@ function ScenarioDetail({ s, products, contact, onBack }: { s: Scenario; product
       {s.checkBeforeQuoting.length > 0 && <Section title="Check before quoting"><Bullets items={s.checkBeforeQuoting} /></Section>}
       {s.talkingPoints.length > 0 && <Section title="Talking points"><Bullets items={s.talkingPoints} /></Section>}
       {s.watchOuts.length > 0 && <Section title="Watch-outs"><Bullets items={s.watchOuts} /></Section>}
-      {s.confirmWithProfessionalServices.length > 0 && <Section title="Confirm with ICTGlobe Professional Services"><Bullets items={s.confirmWithProfessionalServices} /></Section>}
+      {s.confirmWithProfessionalServices.length > 0 && <Section title="Confirm with a solutions architect or product specialist"><Bullets items={s.confirmWithProfessionalServices} /></Section>}
 
       <Section title="Expert advice">
         {s.status === "under_review" ? (
-          <p className="text-sm text-muted-foreground">Under review. ICTGlobe Professional Services is still checking this scenario, so treat it as a guide and confirm before quoting.</p>
+          <p className="text-sm text-muted-foreground">Under review. An ICTGlobe Solutions Architect is still checking this scenario, so treat it as a guide and confirm before quoting.</p>
         ) : (
-          <p className="whitespace-pre-line text-sm">{s.expertAdvice || "Approved by ICTGlobe Professional Services."}</p>
+          <p className="whitespace-pre-line text-sm">{s.expertAdvice || "Approved by an ICTGlobe Solutions Architect."}</p>
         )}
       </Section>
 

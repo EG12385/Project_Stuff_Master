@@ -99,7 +99,7 @@ function ScenarioForm({
       <Field label="Check before quoting" hint="One per line."><Textarea rows={4} value={d.checkBeforeQuoting} onChange={(e) => set({ checkBeforeQuoting: e.target.value })} /></Field>
       <Field label="Talking points" hint="One per line."><Textarea rows={4} value={d.talkingPoints} onChange={(e) => set({ talkingPoints: e.target.value })} /></Field>
       <Field label="Watch-outs" hint="One per line."><Textarea rows={4} value={d.watchOuts} onChange={(e) => set({ watchOuts: e.target.value })} /></Field>
-      <Field label="Confirm with ICTGlobe Professional Services" hint="One per line."><Textarea rows={4} value={d.confirmWithProfessionalServices} onChange={(e) => set({ confirmWithProfessionalServices: e.target.value })} /></Field>
+      <Field label="Confirm with a solutions architect or product specialist" hint="One per line."><Textarea rows={4} value={d.confirmWithProfessionalServices} onChange={(e) => set({ confirmWithProfessionalServices: e.target.value })} /></Field>
 
       <div className="rounded-lg border bg-muted/30 p-3 md:col-span-2">
         <div className="grid gap-4 md:grid-cols-[14rem_1fr]">

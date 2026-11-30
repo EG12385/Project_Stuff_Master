@@ -30,7 +30,7 @@ const TOOLS: ToolInfo[] = [
   { id: "solutions-architect", name: "Solutions Architect", ready: true, Art: ArchitectArt,
     blurb: "Customer scenarios with suggested products, questions to ask and what to check before quoting." },
   { id: "intelligent-agents", name: "Globe Intelligent Agents", ready: false, Art: AgentsArt,
-    blurb: "AI helpers that work with ICTGlobe's products and data." },
+    blurb: "Custom AI Agents, trained by the best, empowered to work with ICTGlobe's own products and data." },
 ];
 
 // Dark grey dropdowns with white text so they stand out (works for light and dark views).
