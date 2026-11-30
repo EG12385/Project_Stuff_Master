@@ -8,18 +8,23 @@ import { useProductWheelQuery } from "@/hooks/use-product-wheel";
 import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
 import { useRequestsQuery, useScenariosQuery } from "@/hooks/use-solutions-architect";
+import { AgentsPage } from "@/components/tools/intelligent-agents/agents-page";
+import { AGENTS } from "@/components/tools/intelligent-agents/agents";
+import { Badge } from "@/components/ui/badge";
 import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
 import { SolutionsArchitect, type ProductLookup } from "@/components/tools/solutions-architect/solutions-architect";
 import { SolutionsEditor } from "@/components/tools/solutions-architect/solutions-editor";
 import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
 // Every tool the portal offers. Add a tool here as it is built: set `ready: true`
-// and give it a page below. Tools that are not ready show "Planning in Progress!" instead of "Open".
+// and give it a page below. Tools that are not ready show "Soon..."; a tool with `planning: true` shows a blue "Planning in Progress!" that links to its sample page.
 interface ToolInfo {
   id: string;
   name: string;
   blurb: string;
   ready: boolean;
+  /** Not live yet, but has a sample page to look at. The card button stays blue and links to it. */
+  planning?: boolean;
   Art: ComponentType;
 }
 const TOOLS: ToolInfo[] = [
@@ -29,7 +34,7 @@ const TOOLS: ToolInfo[] = [
     blurb: "Work out a customer quote quickly and consistently." },
   { id: "solutions-architect", name: "Solutions Architect", ready: true, Art: ArchitectArt,
     blurb: "Customer scenarios with suggested products, questions to ask and what to check before quoting." },
-  { id: "intelligent-agents", name: "Globe Intelligent Agents", ready: false, Art: AgentsArt,
+  { id: "intelligent-agents", name: "Globe Intelligent Agents", ready: false, planning: true, Art: AgentsArt,
     blurb: "Custom AI Agents, trained by the best, empowered to work with ICTGlobe's own products and data." },
 ];
 
@@ -42,18 +47,18 @@ const DARK_ITEM = "focus:bg-neutral-700 focus:text-white data-[disabled]:text-ne
 function ToolCard({ tool }: { tool: ToolInfo }) {
   return (
     <Card className="flex flex-col gap-0 overflow-hidden p-0">
-      <div className="flex h-52 items-center justify-center p-4 sm:h-64" style={{ background: ART_BG }} aria-hidden={!tool.ready}>
+      <div className="flex h-52 items-center justify-center p-4 sm:h-64" style={{ background: ART_BG }} aria-hidden={!tool.ready && !tool.planning}>
         <div className="h-full w-full max-w-[320px] select-none pointer-events-none"><tool.Art /></div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h2 className="text-lg font-semibold">{tool.name}</h2>
         <p className="flex-1 text-sm text-muted-foreground">{tool.blurb}</p>
-        {tool.ready ? (
-          <Button asChild className="mx-auto mt-3 w-full max-w-sm">
-            <Link to={`/tools?tool=${tool.id}`}>Open</Link>
+        {tool.ready || tool.planning ? (
+          <Button asChild className={`mx-auto mt-3 w-full max-w-sm ${tool.ready ? "" : "bg-blue-500 hover:bg-blue-400"}`}>
+            <Link to={`/tools?tool=${tool.id}`}>{tool.ready ? "Open" : "Planning in Progress!"}</Link>
           </Button>
         ) : (
-          <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Planning in Progress!</Button>
+          <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Soon...</Button>
         )}
       </div>
     </Card>
@@ -143,7 +148,7 @@ function SolutionsArchitectTool({ mode, onMode, scenarioId, onSelect }: {
 
 export default function Tools() {
   const [params, setParams] = useSearchParams();
-  const open = TOOLS.find((t) => t.id === params.get("tool") && t.ready) ?? null;
+  const open = TOOLS.find((t) => t.id === params.get("tool") && (t.ready || t.planning)) ?? null;
   const editing = params.get("edit") === "1";
 
   const go = (value: string) => setParams(value === "all" ? {} : { tool: value });
@@ -162,6 +167,8 @@ export default function Tools() {
   // Architect the dropdown lists its scenarios, and on the Product Wheel it lists the categories.
   const isArchitect = open?.id === "solutions-architect";
   const isWheel = open?.id === "product-wheel";
+  const isAgents = open?.id === "intelligent-agents";
+  const agentId = AGENTS.some((a) => a.id === params.get("agent")) ? params.get("agent") : null;
   const scenarioList = useScenariosQuery(isArchitect);
   const wheelList = useProductWheelQuery(isWheel);
   const categories = wheelList.data?.categories ?? [];
@@ -169,9 +176,12 @@ export default function Tools() {
   const category = categories.some((c) => c.id === categoryParam) ? categoryParam : null;
   const selectCategory = (id: string | null) =>
     setParams({ tool: "product-wheel", ...(id ? { category: id } : {}), ...(editing ? { edit: "1" } : {}) }, { replace: true });
-  const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : " (planning)"}`, disabled: !t.ready }));
+  const toolItems = TOOLS.map((t) => ({ value: t.id, label: `${t.name}${t.ready ? "" : t.planning ? " (planning)" : " (soon)"}`, disabled: !t.ready && !t.planning }));
   const dropdown = !open
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
+    : isAgents
+      ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams(v === "all" ? { tool: "intelligent-agents" } : { tool: "intelligent-agents", agent: v }),
+          items: [{ value: "all", label: "All agents", disabled: false }, ...AGENTS.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
     : isArchitect
       ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
           items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
@@ -190,6 +200,7 @@ export default function Tools() {
           )}
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Wrench className="size-6 text-primary" /> {open ? open.name : "Tools"}
+            {isAgents && <Badge variant="outline" className="border-amber-400 bg-amber-100 font-semibold tracking-wide text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">SAMPLE PAGE</Badge>}
           </h1>
           <p className="text-sm text-muted-foreground">
             {open ? open.blurb : "Choose a tool to open. More tools are on the way."}
@@ -205,6 +216,8 @@ export default function Tools() {
 
       {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
+      ) : isAgents ? (
+        <AgentsPage agentId={agentId} />
       ) : open?.id === "solutions-architect" ? (
         <SolutionsArchitectTool mode={architectMode} onMode={setArchitectMode} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (
