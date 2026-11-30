@@ -93,24 +93,38 @@ export function ArchitectArt() {
   );
 }
 
+/* Globe Intelligent Agents: a friendly agent (robot with a headset) at the centre, wired to
+   the products and data it works with. */
 export function AgentsArt() {
-  const orbit = [[-70, -30, "#5B85FF"], [78, -44, "#A58CFF"], [-84, 38, "#47CD9B"], [64, 54, "#F477B6"]] as const;
+  const tiles: { x: number; y: number; color: string; icon: React.ReactNode }[] = [
+    { x: 62, y: 42, color: "#5B85FF", icon: <g fill="none" stroke="#5B85FF" strokeWidth={2.6} strokeLinecap="round"><path d="M-10 -2 q10 -10 20 0" /><path d="M-6 2.5 q6 -6 12 0" /><circle cx={0} cy={7} r={1.6} fill="#5B85FF" stroke="none" /></g> },
+    { x: 62, y: 158, color: "#47CD9B", icon: <path d="M-10 6 a5.5 5.5 0 0 1 1 -10 a7.5 7.5 0 0 1 14 -1.5 a5.5 5.5 0 0 1 2 11.5z" fill="#47CD9B" /> },
+    { x: 258, y: 42, color: "#FFA05C", icon: <path d="M0 -11 l10 4 v8 c0 6 -5 10 -10 12 c-5 -2 -10 -6 -10 -12 v-8z" fill="#FFA05C" /> },
+    { x: 258, y: 158, color: "#A58CFF", icon: <g fill="#A58CFF"><rect x={-9} y={-9} width={18} height={5} rx={2.5} /><rect x={-9} y={-2} width={18} height={5} rx={2.5} /><rect x={-9} y={5} width={18} height={5} rx={2.5} /></g> },
+    { x: 30, y: 100, color: "#3FCBE2", icon: <g fill="#3FCBE2"><rect x={-9} y={0} width={5} height={9} rx={1.5} /><rect x={-2.5} y={-6} width={5} height={15} rx={1.5} /><rect x={4} y={-10} width={5} height={19} rx={1.5} /></g> },
+    { x: 290, y: 100, color: "#F477B6", icon: <g><rect x={-6} y={-10} width={12} height={20} rx={3} fill="#F477B6" /><circle cx={0} cy={6} r={1.6} fill="#fff" /></g> },
+  ];
   return (
-    <svg viewBox="0 0 320 200" className="h-full w-full" role="img" aria-label="Intelligent agents illustration" focusable="false">
-      <g transform="translate(160 100)">
-        <ellipse rx={104} ry={34} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={1.5} strokeDasharray="2 7" strokeLinecap="round" transform="rotate(-14)" />
-        <circle r={56} fill="rgba(255,255,255,.08)" stroke="#7FA2FF" strokeWidth={3} />
-        <ellipse rx={24} ry={56} fill="none" stroke="#7FA2FF" strokeOpacity={0.6} strokeWidth={2} />
-        <path d="M-56 0H56M-48 -26H48M-48 26H48" stroke="#7FA2FF" strokeOpacity={0.6} strokeWidth={2} fill="none" />
-        {orbit.map(([x, y, c], i) => (
-          <g key={i}>
-            <line x1={0} y1={0} x2={x} y2={y} stroke={c} strokeOpacity={0.5} strokeWidth={1.5} />
-            <circle cx={x} cy={y} r={11} fill={c} />
-            <circle cx={x} cy={y} r={4} fill={ART_BG} />
-          </g>
-        ))}
-        <path d="M0 -84 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5z" fill="#FFD166" />
-      </g>
+    <svg viewBox="0 0 320 200" className="h-full w-full" role="img" aria-label="AI agent connected to ICTGlobe products and data" focusable="false">
+      <ellipse cx={160} cy={102} rx={134} ry={74} fill="none" stroke="rgba(255,255,255,.22)" strokeWidth={1.5} strokeDasharray="2 7" strokeLinecap="round" />
+      {tiles.map((t) => <line key={`l${t.x}${t.y}`} x1={160} y1={100} x2={t.x} y2={t.y} stroke={t.color} strokeOpacity={0.5} strokeWidth={2} strokeDasharray="4 5" strokeLinecap="round" />)}
+      {tiles.map((t) => (
+        <g key={`t${t.x}${t.y}`} transform={`translate(${t.x} ${t.y})`}>
+          <circle r={t.x === 30 || t.x === 290 ? 16 : 20} fill="#fff" />
+          <g transform={t.x === 30 || t.x === 290 ? "scale(.85)" : undefined}>{t.icon}</g>
+        </g>
+      ))}
+      {/* the agent */}
+      <line x1={160} y1={44} x2={160} y2={58} stroke="#FFD166" strokeWidth={4} strokeLinecap="round" />
+      <path d="M160 24 l4.5 10 10 4.5 -10 4.5 -4.5 10 -4.5 -10 -10 -4.5 10 -4.5z" fill="#FFD166" />
+      <rect x={118} y={58} width={84} height={68} rx={22} fill="#fff" />
+      <rect x={130} y={77} width={60} height={30} rx={15} fill={ART_BG} />
+      <circle cx={147} cy={92} r={6.5} fill="#5B85FF" /><circle cx={173} cy={92} r={6.5} fill="#5B85FF" />
+      <circle cx={149} cy={90} r={2} fill="#fff" /><circle cx={175} cy={90} r={2} fill="#fff" />
+      <path d="M113 84 a7 12 0 0 0 0 24" fill="none" stroke="#47CD9B" strokeWidth={6} strokeLinecap="round" />
+      <path d="M207 84 a7 12 0 0 1 0 24" fill="none" stroke="#47CD9B" strokeWidth={6} strokeLinecap="round" />
+      <path d="M207 108 q14 12 -8 20" fill="none" stroke="#47CD9B" strokeWidth={3} strokeLinecap="round" />
+      <rect x={134} y={132} width={52} height={22} rx={11} fill="#1F5BFF" /><circle cx={160} cy={143} r={4} fill="#fff" />
     </svg>
   );
 }
