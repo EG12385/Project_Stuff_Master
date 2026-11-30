@@ -1,0 +1,31 @@
+import { fetchData, postData } from "@/lib/fetch-util";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+export interface AgentFeedbackEntry {
+  id: string; agentId: string; path: string; rating: number; comment: string; by: string; at: string; source: "sample" | "live";
+}
+export interface AgentFeedbackData {
+  windowDays: number;
+  lowAverage: number;
+  minRatings: number;
+  byAgent: { agentId: string; avg: number; count: number }[];
+  byPath: { agentId: string; path: string; avg: number; count: number; lastAt: string; flagged: boolean }[];
+  entries: AgentFeedbackEntry[];
+}
+
+const KEY = ["tools", "agents", "feedback"];
+const URL_ = "/tools/agents/feedback";
+
+// Only people with the agents permission (and admins) can read the ratings. Everyone else gets a 403,
+// which simply means "do not show the feedback button", so there is no retry.
+export const useAgentFeedbackQuery = (enabled = true) =>
+  useQuery<AgentFeedbackData>({ queryKey: KEY, queryFn: () => fetchData<AgentFeedbackData>(URL_), enabled, retry: false });
+
+// Any staff member can leave a rating at the end of a conversation.
+export const useSendAgentFeedback = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { agentId: string; path: string; rating: number; comment?: string }) => postData(URL_, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+};

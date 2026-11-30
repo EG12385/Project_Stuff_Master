@@ -1,5 +1,6 @@
 import SolutionRequest from "../models/tools-solution-request.js";
 import SolutionRequestArchive from "../models/tools-solution-request-archive.js";
+import AgentFeedback from "../models/tools-agent-feedback.js";
 
 // Questions-log retention for the Solutions Architect:
 //  - every CLOSED month gets a counts-only summary in the archive (kept for good), made
@@ -48,6 +49,8 @@ export async function runRetention({ now = new Date(), dryRun = false } = {}) {
   // 2) delete raw entries past the retention period (their months are closed, so summarised above)
   const expired = await SolutionRequest.countDocuments({ createdAt: { $lt: cutoff } });
   if (!dryRun && expired) await SolutionRequest.deleteMany({ createdAt: { $lt: cutoff } });
+  // Agent ratings (names and comments) are deleted after the same period.
+  if (!dryRun) await AgentFeedback.deleteMany({ createdAt: { $lt: cutoff } });
 
   return { archivedMonths: fresh.map(([m]) => m).sort(), deleted: dryRun ? 0 : expired, wouldDelete: expired, cutoff, dryRun };
 }

@@ -21,14 +21,14 @@ export interface Agent {
 
 export const AGENTS: Agent[] = [
   {
-    id: "wheeler", name: "Wheeler", role: "Product guide", color: "#5B85FF", dark: "#2F55D6", tiles: ["wifi", "phone", "cloud", "shield"],
+    id: "wheeler", name: "Wheeler", role: "Product guide", color: "#3FCBE2", dark: "#08869E", tiles: ["wifi", "phone", "cloud", "shield"],
     trained: "Answering what a product is, who it is for and how it helps, across the whole ICTGlobe catalogue.",
     knowledge: ["Product Wheel catalogue", "ictglobe.com summaries", "Compare products"],
     limitation: "Does not quote prices or check coverage at an address, and never invents product details.",
     useWhen: "A customer asks what something is, or you need a quick comparison.",
   },
   {
-    id: "archie", name: "Archie", role: "Solutions architect", color: "#3FCBE2", dark: "#08869E", tiles: ["bp", "doc", "cloud", "phone"],
+    id: "archie", name: "Archie", role: "Solutions architect", color: "#FFA05C", dark: "#C2540E", tiles: ["bp", "doc", "cloud", "phone"],
     trained: "Turning a customer situation into suggested products, questions to ask and what to check.",
     knowledge: ["Solutions Architect scenarios", "Discovery questions", "Draft email and PDF"],
     limitation: "Does not confirm feasibility or pricing. A person reviews every recommendation before you quote.",
@@ -43,21 +43,21 @@ export const AGENTS: Agent[] = [
     useWhen: "You have agreed the solution and need a first draft quote.",
   },
   {
-    id: "sage", name: "Sage", role: "Support triage", color: "#FFA05C", dark: "#C2540E", tiles: ["ticket", "chat", "shield", "wifi"],
+    id: "sage", name: "Sage", role: "Support triage", color: "#FF5C5C", dark: "#B3261E", tiles: ["ticket", "chat", "shield", "wifi"],
     trained: "First-line help: sorting a customer issue, suggesting checks and choosing the right ticket.",
     knowledge: ["Support knowledge base", "Log-a-ticket link", "Common fixes"],
     limitation: "Cannot change customer services or see live networks. Passes to ICTGlobe support when unsure.",
     useWhen: "A customer reports a problem and you need the right next step.",
   },
   {
-    id: "ledger", name: "Ledger", role: "Account review", color: "#F477B6", dark: "#B82C72", tiles: ["chart", "doc", "db", "users"],
+    id: "ledger", name: "Ledger", role: "Account review", color: "#A58CFF", dark: "#6B46F5", tiles: ["chart", "doc", "db", "users"],
     trained: "Preparing quarterly reseller account reviews and spotting growth opportunities.",
     knowledge: ["Billing summaries", "Review rules", "Totals per reseller"],
     limitation: "Internal use only. Never shows commission data or individual customer bills.",
     useWhen: "You are preparing a reseller review meeting.",
   },
   {
-    id: "pulse", name: "Pulse", role: "Performance insights", color: "#A58CFF", dark: "#6B46F5", tiles: ["chart", "db", "cloud", "users"],
+    id: "pulse", name: "Pulse", role: "Performance insights", color: "#F477B6", dark: "#B82C72", tiles: ["chart", "db", "cloud", "users"],
     trained: "Explaining in plain language how a division is performing and what changed.",
     knowledge: ["Aluxium data (read-only)", "Billing data (read-only)", "Division dashboards"],
     limitation: "Reads data and never changes it. Figures are only as fresh as the last data sync.",

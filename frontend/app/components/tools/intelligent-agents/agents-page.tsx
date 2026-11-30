@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { MessageSquareText } from "lucide-react";
+import { useAgentFeedbackQuery } from "@/hooks/use-agents";
+import { FeedbackPanel } from "./feedback-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ART_BG } from "../tool-art";
@@ -40,9 +43,22 @@ function AgentCard({ a, i, onStart }: { a: Agent; i: number; onStart: (a: Agent)
 
 export function AgentsPage({ agentId }: { agentId: string | null }) {
   const [demo, setDemo] = useState<Agent | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  // Ratings are only visible to people with the agents permission, admins and super admins (others get a 403 and see no button).
+  const feedback = useAgentFeedbackQuery(true);
+  const flagged = feedback.data?.byPath.filter((p) => p.flagged).length ?? 0;
   const shown = AGENTS.filter((a) => !agentId || a.id === agentId);
   return (
     <div className="space-y-4">
+      {feedback.data && (
+        <div className="flex justify-end">
+          <Button variant={showFeedback ? "default" : "outline"} className="gap-2" onClick={() => setShowFeedback((v) => !v)}>
+            <MessageSquareText className="size-4" />Agent feedback
+            {flagged > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{flagged}</span>}
+          </Button>
+        </div>
+      )}
+      {showFeedback && feedback.data && <FeedbackPanel data={feedback.data} />}
       <div role="note" className="rounded-lg border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
         <span className="font-semibold tracking-wide">SAMPLE PAGE.</span> This shows how the agents page will look. The agents below are proposals: names, scope and tools are still to be agreed, and none of them is live yet. Archie has a sample conversation you can try.
       </div>

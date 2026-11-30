@@ -8,6 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
+import { postFeedback, getFeedback } from "../controllers/tools-agents.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -130,6 +131,15 @@ router.post(
   logRequest
 );
 router.get("/solutions-architect/requests", ...staff, getRequests);
+/* ---------------- Globe Intelligent Agents: ratings ---------------- */
+router.post(
+  "/agents/feedback",
+  ...staff,
+  validateRequest({ body: z.object({ agentId: slug, path: z.string().regex(/^[a-z0-9-]{0,40}$/).optional(), rating: z.number().int().min(1).max(5), comment: text(500).optional() }).strict() }),
+  postFeedback
+);
+router.get("/agents/feedback", ...staff, getFeedback);
+
 router.delete("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }) }), deleteScenario);
 
 export default router;

@@ -34,4 +34,10 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
     hint: "Who looks after the scenarios: change, remove or add them.",
     options: [{ key: "solutionsarchitect:manage", label: "Manage scenarios" }],
   },
+  {
+    id: "agents",
+    title: "Tools: Globe Intelligent Agents",
+    hint: "Who can see the ratings and comments people leave for the agents.",
+    options: [{ key: "agents:manage", label: "View agent ratings" }],
+  },
 ];

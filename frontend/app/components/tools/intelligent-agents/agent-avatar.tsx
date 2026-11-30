@@ -23,19 +23,19 @@ const TILE_SPOTS: [number, number][] = [[58, 46], [262, 46], [52, 150], [268, 15
 export type Mood = "idle" | "thinking" | "talking" | "cheer";
 export type Gesture = "thumbs" | "highfive" | null;
 
-/* The face: each eye is open, closed (a blink) or happy (a smiling arc); the mouth is hidden, a smile or a grin. */
+/* The face: each eye is open, closed (a blink) or happy (a smiling arc); the mouth is hidden or a smile. */
 type Eye = "open" | "closed" | "happy";
-type Mouth = "none" | "smile" | "grin";
+type Mouth = "none" | "smile";
 interface Face { l: Eye; r: Eye; mouth: Mouth }
 const REST: Face = { l: "open", r: "open", mouth: "none" };
 const HAPPY = (mouth: Mouth): Face => ({ l: "happy", r: "happy", mouth });
 
-/* Every so often the agent blinks (both eyes together), smiles, grins or winks (one eye). Each agent starts half a
+/* Every so often the agent blinks (both eyes together) or smiles. Each agent starts half a
    second after the one before it, so they never all blink at the same moment. */
 function useFace(mood: Mood, index: number): Face {
   const [face, setFace] = useState<Face>(REST);
   useEffect(() => {
-    if (mood === "cheer") { setFace(HAPPY("grin")); return; }
+    if (mood === "cheer") { setFace(HAPPY("smile")); return; }
     setFace(REST);
     if (mood === "thinking") return;
     if (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -49,14 +49,8 @@ function useFace(mood: Mood, index: number): Face {
     };
     function next() {
       at(1800 + Math.random() * 2600, () => {
-        const r = Math.random();
-        if (r < 0.45) play([[0, { ...REST, l: "closed", r: "closed" }], [160, REST]]); // blink: both eyes together, like a real blink
-        else if (r < 0.65) play([[0, HAPPY("smile")], [1600, REST]]); // smile
-        else if (r < 0.8) play([[0, HAPPY("grin")], [1700, REST]]); // grin
-        else { // wink, left or right
-          const left = Math.random() < 0.5;
-          play([[0, { l: left ? "happy" : "open", r: left ? "open" : "happy", mouth: "smile" }], [800, REST]]);
-        }
+        if (Math.random() < 0.7) play([[0, { ...REST, l: "closed", r: "closed" }], [160, REST]]); // blink: both eyes together, like a real blink
+        else play([[0, HAPPY("smile")], [1600, REST]]); // smile
       });
     }
     at(index * 500 + Math.random() * 300, next);
@@ -124,21 +118,18 @@ export function AgentAvatar({ agent, mood = "idle", index = 0, gesture = null }:
         <rect x={124} y={78} width={72} height={38} rx={19} fill={`url(#${id}v)`} />
         <ellipse cx={148} cy={86} rx={22} ry={5} fill="#fff" opacity={0.14} />
         <g className="ag-eyes">{eye(144, face.l)}{eye(176, face.r)}</g>
-        {/* mouth: a smile, or a grin with a white band of teeth */}
+        {/* mouth: a small smile */}
         <path d="M150 105q10 8 20 0" fill="none" stroke={c} strokeWidth={3} strokeLinecap="round" style={{ opacity: face.mouth === "smile" ? 1 : 0, transition: "opacity .12s" }} />
-        <g style={{ opacity: face.mouth === "grin" ? 1 : 0, transition: "opacity .12s" }}>
-          <path d="M146 103h28q-1 12 -14 12q-13 0 -14 -12z" fill="#fff" />
-          <path d="M148 108h24" stroke="rgba(20,30,90,.25)" strokeWidth={1.2} />
-        </g>
         <path d="M212 114q16 12 -9 22" fill="none" stroke={d} strokeWidth={3.5} strokeLinecap="round" />
         <circle className="ag-mic" cx={202} cy={136} r={4.5} fill={c} />
 
         {/* the arm: pops out of the body for a thumbs-up or a high-five */}
         {gesture && (
           <g className={`ag-arm ${gesture === "highfive" ? "ag-wave" : ""}`}>
-            <line x1={192} y1={150} x2={228} y2={122} stroke={d} strokeWidth={10} strokeLinecap="round" />
-            <line x1={192} y1={150} x2={228} y2={122} stroke={c} strokeWidth={5} strokeLinecap="round" opacity={0.6} />
-            <g transform="translate(234 116)" fill="#fff" stroke={d} strokeWidth={1.6} strokeLinejoin="round">
+            {/* the high-five is bigger and reaches higher so it is easy to notice */}
+            <line x1={192} y1={150} x2={gesture === "highfive" ? 238 : 228} y2={gesture === "highfive" ? 106 : 122} stroke={d} strokeWidth={gesture === "highfive" ? 13 : 10} strokeLinecap="round" />
+            <line x1={192} y1={150} x2={gesture === "highfive" ? 238 : 228} y2={gesture === "highfive" ? 106 : 122} stroke={c} strokeWidth={gesture === "highfive" ? 7 : 5} strokeLinecap="round" opacity={0.6} />
+            <g transform={gesture === "highfive" ? "translate(246 96) scale(1.9)" : "translate(234 116)"} fill="#fff" stroke={d} strokeWidth={gesture === "highfive" ? 1 : 1.6} strokeLinejoin="round">
               {gesture === "thumbs" ? (
                 <>
                   <rect x={-10} y={-5} width={20} height={16} rx={6} />
