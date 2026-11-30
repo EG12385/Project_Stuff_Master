@@ -10,10 +10,10 @@ const Label = ({ children }: { children: ReactNode }) => (
   <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</p>
 );
 
-function AgentCard({ a, onStart }: { a: Agent; onStart: (a: Agent) => void }) {
+function AgentCard({ a, i, onStart }: { a: Agent; i: number; onStart: (a: Agent) => void }) {
   return (
     <Card className="flex flex-col gap-0 overflow-hidden p-0">
-      <div className="aspect-[16/10]" style={{ background: ART_BG }} aria-hidden="true"><AgentAvatar agent={a} /></div>
+      <div className="aspect-[16/10]" style={{ background: ART_BG }} aria-hidden="true"><AgentAvatar agent={a} index={i} /></div>
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div>
           <h2 className="text-lg font-semibold">{a.name}</h2>
@@ -47,7 +47,7 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
         <span className="font-semibold tracking-wide">SAMPLE PAGE.</span> This shows how the agents page will look. The agents below are proposals: names, scope and tools are still to be agreed, and none of them is live yet. Archie has a sample conversation you can try.
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((a) => <AgentCard key={a.id} a={a} onStart={setDemo} />)}
+        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} />)}
       </div>
       <AgentDemo agent={demo} onClose={() => setDemo(null)} />
     </div>

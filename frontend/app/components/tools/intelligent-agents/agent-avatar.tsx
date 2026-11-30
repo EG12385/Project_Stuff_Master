@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import type { Agent, IconKey } from "./agents";
 import "./agents.css";
 
@@ -20,20 +20,72 @@ const ICONS: Record<IconKey, (c: string) => ReactNode> = {
 
 const TILE_SPOTS: [number, number][] = [[58, 46], [262, 46], [52, 150], [268, 150]];
 
-export type Mood = "idle" | "thinking" | "talking";
+export type Mood = "idle" | "thinking" | "talking" | "cheer";
+export type Gesture = "thumbs" | "highfive" | null;
 
-/* A glossy, 3D-looking agent with product tiles around it. Picture only, gently animated:
-   it floats and blinks while idle, scans while "thinking" and nods while "talking". */
-export function AgentAvatar({ agent, mood = "idle" }: { agent: Agent; mood?: Mood }) {
+/* The face: each eye is open, closed (a blink) or happy (a smiling arc); the mouth is hidden, a smile or a grin. */
+type Eye = "open" | "closed" | "happy";
+type Mouth = "none" | "smile" | "grin";
+interface Face { l: Eye; r: Eye; mouth: Mouth }
+const REST: Face = { l: "open", r: "open", mouth: "none" };
+const HAPPY = (mouth: Mouth): Face => ({ l: "happy", r: "happy", mouth });
+
+/* Every so often the agent blinks (left eye, then right), smiles, grins or winks. Each agent starts half a
+   second after the one before it, so they never all blink at the same moment. */
+function useFace(mood: Mood, index: number): Face {
+  const [face, setFace] = useState<Face>(REST);
+  useEffect(() => {
+    if (mood === "cheer") { setFace(HAPPY("grin")); return; }
+    setFace(REST);
+    if (mood === "thinking") return;
+    if (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let alive = true;
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => { timers.push(window.setTimeout(() => alive && fn(), ms)); };
+    const play = (steps: [number, Face][]) => {
+      steps.forEach(([ms, f]) => at(ms, () => setFace(f)));
+      at(steps[steps.length - 1][0] + 60, next);
+    };
+    function next() {
+      at(1800 + Math.random() * 2600, () => {
+        const r = Math.random();
+        if (r < 0.45) play([[0, { ...REST, l: "closed" }], [90, { ...REST, l: "closed", r: "closed" }], [260, { ...REST, r: "closed" }], [350, REST]]); // blink
+        else if (r < 0.65) play([[0, HAPPY("smile")], [1600, REST]]); // smile
+        else if (r < 0.8) play([[0, HAPPY("grin")], [1700, REST]]); // grin
+        else { // wink, left or right
+          const left = Math.random() < 0.5;
+          play([[0, { l: left ? "happy" : "open", r: left ? "open" : "happy", mouth: "smile" }], [800, REST]]);
+        }
+      });
+    }
+    at(index * 500 + Math.random() * 300, next);
+    return () => { alive = false; timers.forEach(window.clearTimeout); };
+  }, [mood, index]);
+  return face;
+}
+
+const SPARKS: [number, number][] = [[-70, -34], [-46, -64], [0, -76], [46, -64], [70, -34], [58, 4]];
+
+/* A glossy, 3D-looking agent with product tiles around it. Picture only. It floats and its antenna glows
+   (flickers) all the time, changes expression while idle, scans while "thinking", nods while "talking", and
+   when it is selected ("cheer") it bounces, grins, shows a thumbs-up or high-five, and sparkles burst around it. */
+export function AgentAvatar({ agent, mood = "idle", index = 0, gesture = null }: { agent: Agent; mood?: Mood; index?: number; gesture?: Gesture }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { color: c, dark: d } = agent;
-  const eye = (cx: number) => (
-    <g className="ag-eye">
-      <circle cx={cx} cy={97} r={11} fill={c} opacity={0.28} />
-      <circle cx={cx} cy={97} r={6.5} fill={c} />
-      <circle cx={cx + 2} cy={95} r={2} fill="#fff" />
+  const face = useFace(mood, index);
+
+  const eye = (cx: number, shape: Eye) => (
+    <g>
+      <g className="ag-eye" style={{ opacity: shape === "happy" ? 0 : 1, transform: shape === "closed" ? "scaleY(.08)" : "scaleY(1)", transition: "transform .09s, opacity .12s" }}>
+        <circle cx={cx} cy={97} r={11} fill={c} opacity={0.28} />
+        <circle cx={cx} cy={97} r={6.5} fill={c} />
+        <circle cx={cx + 2} cy={95} r={2} fill="#fff" />
+      </g>
+      <path d={`M${cx - 8} 100q8 -11 16 0`} fill="none" stroke={c} strokeWidth={3.4} strokeLinecap="round" style={{ opacity: shape === "happy" ? 1 : 0, transition: "opacity .12s" }} />
     </g>
   );
+
   return (
     <svg viewBox="0 0 320 200" className={`ag-svg ag-${mood} h-full w-full`} role="img" aria-label={`${agent.name}, ${agent.role} agent`} focusable="false">
       <defs>
@@ -71,11 +123,47 @@ export function AgentAvatar({ agent, mood = "idle" }: { agent: Agent; mood?: Moo
         <path d="M116 80C130 40 190 40 204 80" fill="none" stroke={d} strokeWidth={5} strokeLinecap="round" opacity={0.9} />
         <rect x={124} y={78} width={72} height={38} rx={19} fill={`url(#${id}v)`} />
         <ellipse cx={148} cy={86} rx={22} ry={5} fill="#fff" opacity={0.14} />
-        <g className="ag-eyes">{eye(144)}{eye(176)}</g>
+        <g className="ag-eyes">{eye(144, face.l)}{eye(176, face.r)}</g>
+        {/* mouth: a smile, or a grin with a white band of teeth */}
+        <path d="M150 105q10 8 20 0" fill="none" stroke={c} strokeWidth={3} strokeLinecap="round" style={{ opacity: face.mouth === "smile" ? 1 : 0, transition: "opacity .12s" }} />
+        <g style={{ opacity: face.mouth === "grin" ? 1 : 0, transition: "opacity .12s" }}>
+          <path d="M146 103h28q-1 12 -14 12q-13 0 -14 -12z" fill="#fff" />
+          <path d="M148 108h24" stroke="rgba(20,30,90,.25)" strokeWidth={1.2} />
+        </g>
         <path d="M212 114q16 12 -9 22" fill="none" stroke={d} strokeWidth={3.5} strokeLinecap="round" />
         <circle className="ag-mic" cx={202} cy={136} r={4.5} fill={c} />
+
+        {/* the arm: pops out of the body for a thumbs-up or a high-five */}
+        {gesture && (
+          <g className={`ag-arm ${gesture === "highfive" ? "ag-wave" : ""}`}>
+            <line x1={192} y1={150} x2={228} y2={122} stroke={d} strokeWidth={10} strokeLinecap="round" />
+            <line x1={192} y1={150} x2={228} y2={122} stroke={c} strokeWidth={5} strokeLinecap="round" opacity={0.6} />
+            <g transform="translate(234 116)" fill="#fff" stroke={d} strokeWidth={1.6} strokeLinejoin="round">
+              {gesture === "thumbs" ? (
+                <>
+                  <rect x={-10} y={-5} width={20} height={16} rx={6} />
+                  <rect x={-3} y={-19} width={8} height={16} rx={4} transform="rotate(-8)" />
+                  <path d="M-7 1h14M-7 6h14" stroke="rgba(20,30,90,.25)" fill="none" />
+                </>
+              ) : (
+                <>
+                  <rect x={-10} y={-3} width={20} height={16} rx={6} />
+                  {[-9, -4.5, 0, 4.5].map((x, k) => <rect key={x} x={x - 1.8} y={-16 + (k === 0 || k === 3 ? 3 : 0)} width={4.2} height={15} rx={2.1} />)}
+                  <rect x={9} y={0} width={4.2} height={11} rx={2.1} transform="rotate(32 11 5)" />
+                </>
+              )}
+            </g>
+          </g>
+        )}
       </g>
+
+      {/* sparkles burst out when the agent cheers */}
+      {mood === "cheer" && SPARKS.map(([dx, dy], k) => (
+        <g key={k} transform="translate(160 84)">
+          <path className="ag-spark" d="M0 -6l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill={k % 2 ? "#FFD166" : "#fff"}
+            style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, animationDelay: `${k * 0.07}s` } as CSSProperties} />
+        </g>
+      ))}
     </svg>
   );
 }
-

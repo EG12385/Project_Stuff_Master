@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ART_BG } from "../tool-art";
-import { AgentAvatar, type Mood } from "./agent-avatar";
+import { AgentAvatar, type Gesture, type Mood } from "./agent-avatar";
 import type { Agent } from "./agents";
 
 /* A SAMPLE conversation with Archie. Nothing here is live AI: the replies are scripted from
@@ -35,6 +35,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [choices, setChoices] = useState<string[] | null>(null);
   const [mood, setMood] = useState<Mood>("idle");
+  const [gesture, setGesture] = useState<Gesture>(null);
   const [finished, setFinished] = useState(false);
   const timers = useRef<number[]>([]);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -55,10 +56,18 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
     });
   };
 
+  // The agent celebrates: a bounce, a grin, sparkles and a thumbs-up (start) or a high-five (end).
+  const cheer = (g: Exclude<Gesture, null>, ms: number, then?: () => void) => {
+    setMood("cheer"); setGesture(g);
+    later(ms, () => { setMood("idle"); setGesture(null); then?.(); });
+  };
+
   const start = () => {
     clearTimers();
-    setMsgs([]); setChoices(null); setFinished(false); setMood("idle");
-    later(300, () => agentSays({ from: "agent", text: "Good day, I'm Archie. Tell me about the customer you are working with." }, 800, () => setChoices([SITUATION])));
+    setMsgs([]); setChoices(null); setFinished(false); setMood("idle"); setGesture(null);
+    // "Let's go!": Archie bounces and gives a thumbs-up, then says hello.
+    later(150, () => cheer("thumbs", 2000, () =>
+      later(200, () => agentSays({ from: "agent", text: "Good day, I'm Archie. Tell me about the customer you are working with." }, 800, () => setChoices([SITUATION])))));
   };
 
   const pick = (choice: string, step: number) => {
@@ -69,12 +78,13 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
         () => setChoices([INTERNET.shaky, INTERNET.solid]));
     } else {
       const shaky = choice === INTERNET.shaky;
-      agentSays({ from: "agent", text: "Here is a good starting point for your conversation with the customer:", rec: recommendation(shaky) }, 1800, () => setFinished(true));
+      agentSays({ from: "agent", text: "Here is a good starting point for your conversation with the customer:", rec: recommendation(shaky) }, 1800,
+        () => { setFinished(true); cheer("highfive", 2400); });
     }
   };
 
   useEffect(() => {
-    if (agent) start(); else { clearTimers(); setMsgs([]); setChoices(null); setFinished(false); setMood("idle"); }
+    if (agent) start(); else { clearTimers(); setMsgs([]); setChoices(null); setFinished(false); setMood("idle"); setGesture(null); }
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent?.id]);
@@ -89,10 +99,10 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
         {agent && (
           <div className="grid md:grid-cols-[260px_1fr]">
             <div className="flex flex-col items-center justify-center gap-2 p-4" style={{ background: ART_BG }}>
-              <div className="aspect-[16/10] w-full max-w-[260px]"><AgentAvatar agent={agent} mood={mood} /></div>
+              <div className="aspect-[16/10] w-full max-w-[260px]"><AgentAvatar agent={agent} mood={mood} gesture={gesture} index={1} /></div>
               <p className="text-sm font-semibold text-white">{agent.name}</p>
               <p className="text-xs text-white/70" aria-live="polite">
-                {mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}
+                {mood === "cheer" ? (gesture === "highfive" ? "High five!" : "Let’s go!") : mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}
               </p>
             </div>
 
