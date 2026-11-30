@@ -33,16 +33,19 @@ export function AskDialog({
   const to = contact?.crm.sendTo || contact?.crm.email || "";
   const mailto = () => {
     const body = [
-      "Hi there,", "",
-      "I have a question about this customer scenario:", "",
+      "Good day,", "",
+      "I have a question about the following customer scenario viewed on SLiM:", "",
       `Scenario: ${scenario.title} (${STATUS_LABEL[scenario.status]})`,
       ...(customer.trim() ? [`Customer: ${customer.trim()}`] : []),
       ...(me ? [`Asked by: ${me}`] : []),
-      "", "My question:", question.trim(), "",
+      "", "Please assist me with my query:", question.trim(), "",
       "I have attached the scenario I am evaluating (PDF).", "",
-      "Thanks,", me,
+      "Thank you for your assistance, your valued feedback is appreciated.", "",
+      "Kind regards",
+      ...(me ? [me] : []),
     ].join("\n");
-    return `mailto:${to}?subject=${encodeURIComponent(`Solutions Architect question: ${scenario.title}`)}&body=${encodeURIComponent(body)}`;
+    // The subject starts with "SLiM" so the source of the email is clear.
+    return `mailto:${to}?subject=${encodeURIComponent(`SLiM Solutions Architect question: ${scenario.title}`)}&body=${encodeURIComponent(body)}`;
   };
 
   const create = async () => {
