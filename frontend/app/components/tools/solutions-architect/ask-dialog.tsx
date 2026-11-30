@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/provider/auth-context";
+import { useLogRequest } from "@/hooks/use-solutions-architect";
 import { downloadScenarioPdf, type ProductLookup } from "@/lib/scenario-pdf";
 import { STATUS_LABEL, type Scenario } from "./types";
 import type { WheelContact } from "../product-wheel/types";
@@ -21,6 +22,7 @@ export function AskDialog({
   scenario: Scenario; products: ProductLookup; contact: WheelContact | null; open: boolean; onOpenChange: (o: boolean) => void;
 }) {
   const { user } = useAuth();
+  const log = useLogRequest();
   const me = user?.name ?? "";
   const [question, setQuestion] = useState("");
   const [customer, setCustomer] = useState("");
@@ -48,6 +50,7 @@ export function AskDialog({
     setError(""); setBusy(true);
     try {
       setFileName(await downloadScenarioPdf(scenario, products, me));
+      log.mutate({ scenarioId: scenario.id, type: "ask", question: question.trim() }); // a failed log entry must not block the email
       window.location.href = mailto();
     } catch {
       setError("Could not create the PDF. Please try again.");
@@ -86,7 +89,7 @@ export function AskDialog({
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
               Download the current view and attach it to your email, so the Solutions Architect can see the solution you are evaluating.
-              We download it for you when you create the draft. Nothing is sent until you check the email and press Send.
+              We download it for you when you create the draft. Nothing is sent until you check the email and press Send. Your question and the download are logged for the team that looks after the scenarios.
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => close(false)}>Cancel</Button>
@@ -107,7 +110,7 @@ export function AskDialog({
             </p>
             <DialogFooter className="sm:justify-between">
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" className="gap-1.5" onClick={() => downloadScenarioPdf(scenario, products, me)}><Download className="size-4" />Download PDF again</Button>
+                <Button variant="outline" className="gap-1.5" onClick={async () => { await downloadScenarioPdf(scenario, products, me); log.mutate({ scenarioId: scenario.id, type: "download" }); }}><Download className="size-4" />Download PDF again</Button>
                 <Button variant="outline" className="gap-1.5" onClick={() => { window.location.href = mailto(); }}><Mail className="size-4" />Open email draft again</Button>
               </div>
               <Button onClick={() => close(false)}>Done</Button>

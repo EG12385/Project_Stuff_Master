@@ -8,7 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { getScenarios, createScenario, updateScenario, deleteScenario } from "../controllers/tools-solutions-architect.js";
+import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
 
@@ -123,6 +123,13 @@ const scenarioBody = z
 router.get("/solutions-architect/scenarios", ...staff, getScenarios);
 router.post("/solutions-architect/scenarios", ...staff, validateRequest({ body: scenarioBody }), createScenario);
 router.put("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: scenarioBody }), updateScenario);
+router.post(
+  "/solutions-architect/requests",
+  ...staff,
+  validateRequest({ body: z.object({ scenarioId: slug, type: z.enum(["ask", "download"]), question: text(1500).optional() }).strict() }),
+  logRequest
+);
+router.get("/solutions-architect/requests", ...staff, getRequests);
 router.delete("/solutions-architect/scenarios/:slug", ...staff, validateRequest({ params: z.object({ slug }) }), deleteScenario);
 
 export default router;

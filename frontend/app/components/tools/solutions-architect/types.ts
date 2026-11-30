@@ -35,3 +35,30 @@ export const STATUS_LABEL: Record<ScenarioStatus, string> = {
   under_review: "Under review",
   approved: "Approved",
 };
+
+export interface RequestEntry {
+  id: string;
+  scenarioId: string;
+  scenarioTitle: string;
+  type: "ask" | "download";
+  question: string;
+  askedBy: string;
+  at: string;
+}
+
+export interface RequestSummary {
+  scenarioId: string;
+  title: string;
+  asks: number;
+  people: number;
+  lastAskedAt: string;
+  /** asked about often enough that training may help */
+  flagged: boolean;
+}
+
+export interface RequestsData {
+  windowDays: number;
+  threshold: number;
+  entries: RequestEntry[];
+  summary: RequestSummary[];
+}

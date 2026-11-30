@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChipPicker } from "../chip-picker";
 import { StatusBadge } from "./solutions-architect";
-import { useCreateScenario, useDeleteScenario, useUpdateScenario } from "@/hooks/use-solutions-architect";
+import { RequestsLog, TrainingBadge } from "./requests-log";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCreateScenario, useDeleteScenario, useRequestsQuery, useUpdateScenario } from "@/hooks/use-solutions-architect";
 import { STATUS_LABEL, type ProductRef, type Scenario, type ScenarioData, type ScenarioInput, type ScenarioStatus } from "./types";
 
 /* A scenario as it is edited: list fields are one-item-per-line text. */
@@ -133,11 +135,23 @@ export function SolutionsEditor({
   const del = useDeleteScenario();
   const [open, setOpen] = useState<string | null>(initialOpenId ?? null);
   const [adding, setAdding] = useState(false);
+  // The questions log (editors, admins and super admins only reach this screen).
+  const requests = useRequestsQuery(true);
+  const flagged = new Map((requests.data?.summary ?? []).filter((x) => x.flagged).map((x) => [x.scenarioId, x]));
 
   const err = (e: any) => toast.error(e?.response?.data?.message || "Could not save. Check the fields and try again.");
 
   return (
-    <div className="space-y-3 rounded-xl border bg-background p-4 md:p-6">
+    <div className="rounded-xl border bg-background p-4 md:p-6">
+      <Tabs defaultValue="scenarios">
+        <TabsList>
+          <TabsTrigger value="scenarios">Scenarios ({data.scenarios.length})</TabsTrigger>
+          <TabsTrigger value="log" className="gap-2">
+            Questions log
+            {flagged.size > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{flagged.size}</span>}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="scenarios" className="space-y-3 pt-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold">Scenarios ({data.scenarios.length})</h3>
@@ -164,6 +178,7 @@ export function SolutionsEditor({
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left" onClick={() => setOpen(isOpen ? null : s.id)}>
               {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
               <span className="flex-1 font-medium">{s.title}</span>
+              {flagged.has(s.id) && <TrainingBadge>Asked {flagged.get(s.id)!.asks}× in {requests.data?.windowDays} days: training suggested</TrainingBadge>}
               <StatusBadge status={s.status} />
             </button>
             {isOpen && (
@@ -178,6 +193,11 @@ export function SolutionsEditor({
           </div>
         );
       })}
+        </TabsContent>
+        <TabsContent value="log" className="pt-4">
+          <RequestsLog data={requests.data} loading={requests.isLoading} failed={requests.isError} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

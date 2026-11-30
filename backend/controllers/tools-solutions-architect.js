@@ -1,4 +1,5 @@
 import SolutionScenario from "../models/tools-solution-scenario.js";
+import SolutionRequest from "../models/tools-solution-request.js";
 import ProductCategory from "../models/tools-product-category.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -104,4 +105,59 @@ const deleteScenario = async (req, res) => {
   }
 };
 
-export { getScenarios, createScenario, updateScenario, deleteScenario };
+// ---- questions / downloads log -------------------------------------------------
+// A scenario asked about this many times within WINDOW_DAYS is flagged "training suggested".
+const WINDOW_DAYS = 30;
+const TRAINING_THRESHOLD = 3;
+
+// Anyone on staff can add an entry (it is written for them); only the people who look
+// after the scenarios (and admin tier) can read the log.
+const logRequest = async (req, res) => {
+  try {
+    const { scenarioId, type } = req.body;
+    const question = (req.body.question || "").trim();
+    if (type === "ask" && !question) return res.status(400).json({ message: "A question is required" });
+    const scenario = await SolutionScenario.findOne({ slug: scenarioId }, "title");
+    if (!scenario) return res.status(404).json({ message: "Scenario not found" });
+    await SolutionRequest.create({
+      scenarioSlug: scenarioId, scenarioTitle: scenario.title, type,
+      question: type === "ask" ? question : "", askedBy: req.user._id, askedByName: req.user.name || "",
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const getRequests = async (req, res) => {
+  try {
+    if (!canManage(req.user)) return res.status(403).json({ message: "You do not have permission to see the questions log" });
+    const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const [entries, grouped] = await Promise.all([
+      SolutionRequest.find().sort({ createdAt: -1 }).limit(300),
+      SolutionRequest.aggregate([
+        { $match: { type: "ask", createdAt: { $gte: since } } },
+        { $group: { _id: "$scenarioSlug", title: { $last: "$scenarioTitle" }, asks: { $sum: 1 }, people: { $addToSet: "$askedBy" }, lastAskedAt: { $max: "$createdAt" } } },
+        { $sort: { asks: -1, lastAskedAt: -1 } },
+      ]),
+    ]);
+    res.status(200).json({
+      windowDays: WINDOW_DAYS,
+      threshold: TRAINING_THRESHOLD,
+      entries: entries.map((e) => ({
+        id: e._id, scenarioId: e.scenarioSlug, scenarioTitle: e.scenarioTitle, type: e.type,
+        question: e.question, askedBy: e.askedByName, at: e.createdAt,
+      })),
+      summary: grouped.map((g) => ({
+        scenarioId: g._id, title: g.title, asks: g.asks, people: g.people.length,
+        lastAskedAt: g.lastAskedAt, flagged: g.asks >= TRAINING_THRESHOLD,
+      })),
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests };
