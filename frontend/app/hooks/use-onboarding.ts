@@ -1,7 +1,7 @@
 import { fetchData, postData, updateData, deleteData } from "@/lib/fetch-util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export type OnboardingStatus = "New" | "Active" | "Suspended" | "Inactive";
+export type OnboardingStatus = "New" | "Active" | "Suspended" | "Inactive" | "Vetting" | "Declined";
 export type SignedDoc = "Pending" | "Yes" | "No";
 
 // The v1 "Additional Information" / Commission Schedule panel (admin-editable).

@@ -1,0 +1,52 @@
+import { useState } from "react";
+import { CheckCircle2, Circle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { errorMessage, useDecide, type VettingCase } from "@/hooks/use-vetting";
+
+const Step = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (
+  <li className="flex items-center gap-2 text-sm">
+    {ok ? <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" /> : <Circle className="size-4 text-muted-foreground" aria-hidden="true" />}
+    <span className={ok ? "" : "text-muted-foreground"}>{children}</span>
+  </li>
+);
+
+// The officer's decision. Approve needs every required document accepted and at least one credit check; declining or
+// asking for more information needs a reason (the sales rep is told and sees it).
+export function DecisionPanel({ c }: { c: VettingCase }) {
+  const decide = useDecide();
+  const [reason, setReason] = useState("");
+  const required = c.requirements.filter((r) => r.required);
+  const docsOk = required.every((r) => r.document?.review.state === "ok");
+  const checked = (c.checks ?? []).length > 0;
+  const canApprove = docsOk && checked;
+
+  const go = (outcome: "approved" | "declined" | "more_info") => {
+    const label = outcome === "approved" ? "Approve" : outcome === "declined" ? "Decline" : "Ask for more information on";
+    if (!window.confirm(`${label} ${c.name}? The sales rep will be told by email and in their notifications.`)) return;
+    decide.mutate({ id: c.id, outcome, reason: reason.trim() }, {
+      onSuccess: () => { toast.success("Decision recorded and the sales rep has been told."); setReason(""); },
+      onError: (e) => toast.error(errorMessage(e)),
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <ul className="space-y-1.5">
+        <Step ok={docsOk}>Every required document accepted ({required.filter((r) => r.document?.review.state === "ok").length} of {required.length})</Step>
+        <Step ok={checked}>Credit check run</Step>
+      </ul>
+      <div className="space-y-1.5">
+        <label htmlFor="decision-reason" className="text-sm font-medium">Reason or note <span className="font-normal text-muted-foreground">(required to decline or ask for more information)</span></label>
+        <Textarea id="decision-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please upload a readable proof of address" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!canApprove || decide.isPending} className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => go("approved")}>Approve</Button>
+        <Button variant="outline" disabled={!reason.trim() || decide.isPending} onClick={() => go("more_info")}>Request more information</Button>
+        <Button variant="outline" disabled={!reason.trim() || decide.isPending} className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => go("declined")}>Decline</Button>
+      </div>
+      {!canApprove && <p className="text-xs text-muted-foreground">Approve unlocks once the documents are accepted and a credit check has been run.</p>}
+    </div>
+  );
+}

@@ -59,4 +59,4 @@ const deleteData = async <T>(url: string): Promise<T> => {
   return response.data;
 };
 
-export { postData, fetchData, updateData, patchData, deleteData };
+export { api, postData, fetchData, updateData, patchData, deleteData };

@@ -9,6 +9,10 @@ interface SidebarNavProps extends React.HtmlHTMLAttributes<HTMLElement> {
     title: string;
     href: string;
     icon: LucideIcon;
+    /** a small count shown on the right (e.g. new vetting requests) */
+    badge?: number;
+    /** also highlight on sub-pages, e.g. /vetting/<id> */
+    prefix?: boolean;
   }[];
   isCollapsed: boolean;
   currentWorkspace: Workspace | null;
@@ -38,7 +42,7 @@ export const SidebarNav = ({
         const current = `${location.pathname}${location.hash}`;
         const isActive = el.href.includes("#")
           ? current === el.href
-          : location.pathname === el.href && !location.hash;
+          : (location.pathname === el.href || (el.prefix && location.pathname.startsWith(`${el.href}/`))) && !location.hash;
 
         const handleClick = () => {
           if (!appendWorkspaceParam || el.href === "/workspaces") {
@@ -65,6 +69,9 @@ export const SidebarNav = ({
               <span className="sr-only">{el.title}</span>
             ) : (
               el.title
+            )}
+            {!!el.badge && el.badge > 0 && (
+              <span className="ml-auto rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${el.badge} new`}>{el.badge}</span>
             )}
           </Button>
         );

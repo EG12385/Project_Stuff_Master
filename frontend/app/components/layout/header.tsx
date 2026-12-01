@@ -1,6 +1,7 @@
 import { useAuth } from "@/provider/auth-context";
 import { Button } from "../ui/button";
-import { Bell, CircleHelp, Megaphone } from "lucide-react";
+import { CircleHelp, Megaphone } from "lucide-react";
+import { NotificationBell } from "./notification-bell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -108,9 +109,7 @@ export const Header = () => {
         {/* Right-side actions */}
         <div className="flex items-center gap-1 sm:gap-2">
           {/* Bell — personal reminders / calendar events / chats (future) */}
-          <Button variant="ghost" size="icon" title="Notifications">
-            <Bell />
-          </Button>
+          <NotificationBell />
 
           {/* Notices — important announcements posted by super admins (future) */}
           <Button variant="ghost" size="icon" title="Notices">

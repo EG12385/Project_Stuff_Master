@@ -1,11 +1,14 @@
 import { Fragment, useMemo, useState } from "react";
 import {
   ChevronDown, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
-  History, LayoutList, Pencil, Plus, RotateCcw, ShieldCheck, StickyNote, Wallet,
+  History, LayoutList, Pencil, Plus, RotateCcw, ShieldCheck, StickyNote, UserPlus, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link, useNavigate } from "react-router";
 
 import { Loader } from "@/components/loader";
+import { useAuth } from "@/provider/auth-context";
+import { useVettingCount } from "@/hooks/use-vetting";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,7 +32,7 @@ const BRANCH_LABEL: Record<string, string> = {
   "ICT South": "ICTGlobe Southern",
   Enterprise: "ICTGlobe Enterprise",
 };
-const STATUSES = ["New", "Active", "Suspended", "Inactive"] as const;
+const STATUSES = ["New", "Vetting", "Active", "Suspended", "Inactive", "Declined"] as const;
 const SIGNED = ["Pending", "Yes", "No"];
 const SLAS = ["Standard", "Premium", "Enterprise"];
 const SALES_REPS = [
@@ -61,6 +64,8 @@ const STATUS_BADGE: Record<string, string> = {
   Active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
   Suspended: "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
   Inactive: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
+  Vetting: "bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
+  Declined: "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300",
 };
 const ACTION_BADGE: Record<string, string> = {
   Added: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
@@ -120,6 +125,11 @@ const OnboardingPage = () => {
 
   const all = data?.onboardings ?? [];
   const canManage = data?.permissions?.canManage ?? false;
+  // Vetting: officers see how many new requests wait; reps see how many of their customers need something from them.
+  const { user } = useAuth();
+  const isStaff = (user as any)?.role !== "client";
+  const { data: vetting } = useVettingCount(isStaff);
+  const navigate = useNavigate();
   const activities = actData?.activities ?? [];
   const monthLabel = filters.month === ALL ? "All months" : filters.month;
 
@@ -194,6 +204,22 @@ const OnboardingPage = () => {
         <p className="text-sm text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
       </div>
 
+      {/* Vetting: new requests for the vetting officer, or customers waiting on the rep. "View" opens the Vetting section. */}
+      {vetting && (vetting.isOfficer ? vetting.inVetting > 0 : vetting.needsAction > 0) && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-sky-300 bg-sky-50 p-4 dark:border-sky-800 dark:bg-sky-950/30">
+          <ShieldCheck className="size-6 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-sky-900 dark:text-sky-200">
+              {vetting.isOfficer
+                ? `${vetting.inVetting} new vetting request${vetting.inVetting > 1 ? "s" : ""} waiting`
+                : `${vetting.needsAction} customer${vetting.needsAction > 1 ? "s" : ""} waiting on you`}
+            </p>
+            <p className="text-xs text-sky-800/80 dark:text-sky-300/80">{vetting.isOfficer ? "Review the documents and run the credit check." : "Add the missing documents or details, then submit."}</p>
+          </div>
+          <Button onClick={() => navigate("/vetting")}>View</Button>
+        </div>
+      )}
+
       {/* KPI strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {KPIS.map((k) => (
@@ -225,7 +251,12 @@ const OnboardingPage = () => {
       </div>
 
       {/* Action buttons — below the filters */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {isStaff && (
+          <Button asChild>
+            <Link to="/onboarding/new"><UserPlus className="size-4 mr-2" /> Onboard a customer</Link>
+          </Button>
+        )}
         {canManage && (
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4 mr-2" /> New Onboarding

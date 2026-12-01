@@ -35,6 +35,12 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
     options: [{ key: "solutionsarchitect:manage", label: "Manage scenarios" }],
   },
   {
+    id: "vetting",
+    title: "Vetting",
+    hint: "For the people who vet new customers: they are told about new requests, review the documents, run the credit check and approve or decline. Admins and Super Admins can always do this.",
+    options: [{ key: "vetting:manage", label: "Vetting officer" }],
+  },
+  {
     id: "agents",
     title: "Tools: Globe Intelligent Agents",
     hint: "For the people who create and look after the agents: they add agents and change the ones they created, see the ratings and comments, keep the change log and can download the data. Admins and Super Admins can change every agent.",

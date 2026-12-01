@@ -1,0 +1,329 @@
+import mongoose from "mongoose";
+import { finished } from "node:stream/promises";
+import { readFile } from "node:fs/promises";
+import VettingCase from "../models/vetting-case.js";
+import Onboarding from "../models/onboarding.js";
+import User from "../models/user.js";
+import { hasSpecial } from "../libs/special-permissions.js";
+import { recordActivity } from "../libs/index.js";
+import { notify } from "../libs/notify.js";
+import { REQUIREMENTS, TEMPLATES } from "../libs/vetting-requirements.js";
+import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validateSubject } from "../libs/experian.js";
+
+// Vetting: a sales rep creates a case (Onboarding form), uploads the customer's documents and submits it; a vetting
+// officer reviews the documents, runs the credit check and decides. Officer = Special Permission "vetting:manage"
+// (Admins and Super Admins always are). Reps only ever see their own cases, and never the credit check.
+const OFFICER_KEY = "vetting:manage";
+const isOfficer = (u) => hasSpecial(u, OFFICER_KEY);
+const isOwner = (u, c) => String(c.createdBy) === String(u._id);
+const canSee = (u, c) => isOfficer(u) || isOwner(u, c);
+const requirementsFor = (c) => REQUIREMENTS[c.customerType] || [];
+const fullName = (c) => [c.subject?.forename, c.subject?.forename2, c.subject?.surname].filter(Boolean).join(" ");
+const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "vetting_files" });
+const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
+const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
+
+// Who gets told about new vetting requests: people holding the vetting officer permission. If nobody does yet,
+// the Super Admins, so a request never goes unseen.
+const findOfficers = async () => {
+  const holders = await User.find({ [`specialPermissions.${OFFICER_KEY}`]: true, role: { $ne: "client" }, status: "active" }, "_id").lean();
+  if (holders.length) return holders;
+  return User.find({ role: "superadmin", status: "active" }, "_id").lean();
+};
+
+const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
+
+const docsSummary = (c) => {
+  const reqs = requirementsFor(c).filter((r) => r.required);
+  const have = reqs.filter((r) => c.documents.some((d) => d.kind === r.kind));
+  const ok = reqs.filter((r) => c.documents.some((d) => d.kind === r.kind && d.review?.state === "ok"));
+  return { required: reqs.length, uploaded: have.length, approved: ok.length };
+};
+
+const toApi = (c, user) => {
+  const officer = isOfficer(user);
+  const base = {
+    id: c._id, customerType: c.customerType, status: c.status, name: fullName(c), subject: c.subject, branch: c.branch,
+    salesRepName: c.salesRepName, submittedAt: c.submittedAt, createdAt: c.createdAt, updatedAt: c.updatedAt,
+    isOwner: isOwner(user, c), isOfficer: officer, docs: docsSummary(c),
+    requirements: requirementsFor(c).map((r) => ({ ...r, document: (() => {
+      const d = c.documents.find((x) => x.kind === r.kind);
+      return d ? { id: d._id, fileName: d.fileName, size: d.size, mime: d.mime, uploadedByName: d.uploadedByName, uploadedAt: d.uploadedAt, review: d.review } : null;
+    })() })),
+    decision: c.decision?.outcome ? c.decision : null,
+  };
+  if (!officer) return base; // the rep never sees the credit check or the internal history
+  return {
+    ...base,
+    experianMode: EXPERIAN_MODE,
+    scenarios: SCENARIOS,
+    checks: [...c.checks].reverse().map((k) => ({ id: k._id, mode: k.mode, scenario: k.scenario, enquiryId: k.enquiryId, clientRef: k.clientRef, requestXml: k.requestXml, summary: k.summary, runByName: k.runByName, at: k.at })),
+    history: [...c.history].reverse(),
+  };
+};
+
+const toListItem = (c) => ({
+  id: c._id, name: fullName(c), customerType: c.customerType, status: c.status, salesRepName: c.salesRepName, branch: c.branch,
+  submittedAt: c.submittedAt, updatedAt: c.updatedAt, docs: docsSummary(c), checks: c.checks.length,
+});
+
+const subjectFrom = (b) => ({
+  forename: b.forename, forename2: b.forename2 || "", surname: b.surname, idType: b.idType || "id", idNumber: String(b.idNumber || "").trim(),
+  gender: b.gender, dateOfBirth: b.dateOfBirth, address1: b.address1, address2: b.address2, address3: b.address3 || "",
+  postalCode: b.postalCode, cell: b.cell || "", homeTel: b.homeTel || "", email: b.email,
+});
+
+const load = async (req, res) => {
+  if (!/^[a-f0-9]{24}$/.test(req.params.id)) { fail(res, 404, "Case not found"); return null; }
+  const c = await VettingCase.findById(req.params.id);
+  if (!c || !canSee(req.user, c)) { fail(res, 404, "Case not found"); return null; } // same answer for "not yours": do not reveal it exists
+  return c;
+};
+
+/* ---------- lists and counts ---------- */
+const listCases = async (req, res) => {
+  try {
+    // Officers see everything submitted (plus their own drafts). Everyone else sees only the cases they created.
+    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }] } : { createdBy: req.user._id };
+    const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(300);
+    res.status(200).json({ isOfficer: isOfficer(req.user), cases: cases.map(toListItem) });
+  } catch (error) { oops(res, error); }
+};
+
+// The numbers behind the badges: officers see how many requests wait for them; reps see how many of their own need action.
+const getCount = async (req, res) => {
+  try {
+    const officer = isOfficer(req.user);
+    const [inVetting, needsAction] = await Promise.all([
+      officer ? VettingCase.countDocuments({ status: "in_vetting" }) : 0,
+      VettingCase.countDocuments({ createdBy: req.user._id, status: { $in: ["more_info", "draft"] } }),
+    ]);
+    res.status(200).json({ isOfficer: officer, inVetting, needsAction });
+  } catch (error) { oops(res, error); }
+};
+
+const getCase = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+/* ---------- the rep: create, change, upload, submit ---------- */
+const createCase = async (req, res) => {
+  try {
+    const subject = subjectFrom(req.body);
+    const errors = validateSubject(subject);
+    if (errors.length) return fail(res, 400, "Please correct the highlighted fields", { errors });
+    const c = await VettingCase.create({
+      customerType: "individual", status: "draft", subject, branch: req.body.branch || "", createdBy: req.user._id, salesRepName: req.user.name || "",
+      history: [{ at: new Date(), byName: req.user.name || "", action: "Created", note: "" }],
+    });
+    res.status(201).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+const updateCase = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    if (!isOwner(req.user, c)) return fail(res, 403, "Only the sales rep who created this can change the details");
+    if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "The details can only be changed before submitting, or when more information was requested");
+    const subject = subjectFrom(req.body);
+    const errors = validateSubject(subject);
+    if (errors.length) return fail(res, 400, "Please correct the highlighted fields", { errors });
+    c.subject = subject; c.branch = req.body.branch || c.branch;
+    addHistory(c, req.user, "Details changed");
+    await c.save();
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+const sniff = (buf) => {
+  if (buf.length > 4 && buf.subarray(0, 4).toString("latin1") === "%PDF") return "application/pdf";
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
+  return null;
+};
+
+// Body = the raw file. Query: kind, name. One file per requirement: uploading again replaces it.
+const uploadDocument = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    if (!isOwner(req.user, c)) return fail(res, 403, "Only the sales rep who created this can upload documents");
+    if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "Documents can only be added before submitting, or when more information was requested");
+    const kind = req.query.kind;
+    if (!requirementsFor(c).some((r) => r.kind === kind)) return fail(res, 400, "Unknown document type");
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || buf.length === 0) return fail(res, 400, "No file received");
+    const mime = sniff(buf);
+    if (!mime) return fail(res, 400, "Only PDF, JPG or PNG files are accepted");
+    const fileName = String(req.query.name || "document").replace(/[^\w .()-]/g, "_").slice(0, 120);
+
+    const up = bucket().openUploadStream(fileName, { contentType: mime, metadata: { caseId: String(c._id), kind } });
+    up.end(buf);
+    await finished(up);
+
+    const old = c.documents.find((d) => d.kind === kind);
+    if (old) { try { await bucket().delete(old.fileId); } catch { /* the old file may already be gone */ } c.documents.pull(old._id); }
+    c.documents.push({ kind, fileId: up.id, fileName, mime, size: buf.length, uploadedByName: req.user.name || "", uploadedAt: new Date(), review: { state: "pending" } });
+    addHistory(c, req.user, old ? "Document replaced" : "Document uploaded", `${kind}: ${fileName}`);
+    await c.save();
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+const deleteDocument = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    if (!isOwner(req.user, c)) return fail(res, 403, "Only the sales rep who created this can remove documents");
+    if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "Documents can only be removed before submitting, or when more information was requested");
+    const d = c.documents.id(req.params.docId);
+    if (!d) return fail(res, 404, "Document not found");
+    try { await bucket().delete(d.fileId); } catch { /* already gone */ }
+    addHistory(c, req.user, "Document removed", `${d.kind}: ${d.fileName}`);
+    c.documents.pull(d._id);
+    await c.save();
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+// Open a document: the rep who owns the case, or an officer. Officer opens are written to the history (it holds ID copies).
+const downloadDocument = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    const d = c.documents.id(req.params.docId);
+    if (!d) return fail(res, 404, "Document not found");
+    if (!isOwner(req.user, c)) { addHistory(c, req.user, "Document opened", `${d.kind}: ${d.fileName}`); await c.save(); }
+    res.setHeader("Content-Type", d.mime || "application/octet-stream");
+    res.setHeader("Content-Disposition", `inline; filename="${d.fileName.replace(/"/g, "")}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    const stream = bucket().openDownloadStream(d.fileId);
+    stream.on("error", () => { if (!res.headersSent) fail(res, 404, "File not found"); else res.end(); });
+    stream.pipe(res);
+  } catch (error) { oops(res, error); }
+};
+
+// Submit for vetting: every required document present, none still flagged as a problem.
+const submitCase = async (req, res) => {
+  try {
+    const c = await load(req, res); if (!c) return;
+    if (!isOwner(req.user, c)) return fail(res, 403, "Only the sales rep who created this can submit it");
+    if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "This has already been submitted");
+    const missing = requirementsFor(c).filter((r) => r.required && !c.documents.some((d) => d.kind === r.kind));
+    if (missing.length) return fail(res, 400, `Still to upload: ${missing.map((m) => m.label).join("; ")}`);
+    const flagged = c.documents.filter((d) => d.review?.state === "issue");
+    if (flagged.length) return fail(res, 400, "Some documents were flagged by vetting. Upload a new copy of each before submitting again");
+
+    const resubmitted = c.status === "more_info";
+    c.status = "in_vetting"; c.submittedAt = c.submittedAt || new Date();
+    c.decision = { outcome: "", reason: "", byName: "", at: undefined };
+    addHistory(c, req.user, resubmitted ? "Resubmitted for vetting" : "Submitted for vetting");
+
+    // The customer joins the sales rep's customers with status Vetting.
+    if (!c.onboarding) {
+      const o = await Onboarding.create({ name: fullName(c), type: "Direct", salesRep: req.user.name || "", branch: c.branch || "ICT North", status: "Vetting", vettingCase: c._id, createdBy: req.user._id, notes: "Individual. Added through the Onboarding form." });
+      c.onboarding = o._id;
+      await recordActivity(req.user._id, "created_onboarding", "Onboarding", o._id, { action: "Added", subject: o.name, branch: o.branch, description: `submitted ${o.name} for vetting` });
+    } else {
+      await Onboarding.updateOne({ _id: c.onboarding }, { $set: { status: "Vetting" } });
+    }
+    await c.save();
+
+    const officers = await findOfficers();
+    await notify(officers, {
+      kind: "vetting", title: resubmitted ? `Vetting: ${fullName(c)} resubmitted` : `New vetting request: ${fullName(c)}`,
+      body: `Individual, submitted by ${req.user.name || "a sales rep"}. ${resubmitted ? "The missing items were added." : "Documents are ready to review."}`, link: `/vetting/${c._id}`, fromName: req.user.name || "",
+    }, { email: true });
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+/* ---------- the vetting officer ---------- */
+const needOfficer = (req, res) => { if (!isOfficer(req.user)) { fail(res, 403, "Only a vetting officer can do this"); return false; } return true; };
+
+const reviewDocument = async (req, res) => {
+  try {
+    if (!needOfficer(req, res)) return;
+    const c = await load(req, res); if (!c) return;
+    if (!["in_vetting", "more_info"].includes(c.status)) return fail(res, 409, "This case is not open for review");
+    const d = c.documents.id(req.params.docId);
+    if (!d) return fail(res, 404, "Document not found");
+    const { state, note = "" } = req.body;
+    if (state === "issue" && !note.trim()) return fail(res, 400, "Say what is wrong with the document");
+    d.review = { state, note: note.trim(), byName: req.user.name || "", at: new Date() };
+    addHistory(c, req.user, state === "ok" ? "Document accepted" : state === "issue" ? "Document flagged" : "Document reset", `${d.kind}${note ? `: ${note.trim()}` : ""}`);
+    await c.save();
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+// The credit check. Today only the EXAMPLE mode exists: it builds the real request from the Experian guide and
+// answers with made-up example data. No network call, no cost. The signed consent must be on file first.
+const runCheck = async (req, res) => {
+  try {
+    if (!needOfficer(req, res)) return;
+    const c = await load(req, res); if (!c) return;
+    if (!["in_vetting", "more_info"].includes(c.status)) return fail(res, 409, "This case is not open for review");
+    const consent = c.documents.find((d) => d.kind === "credit_consent");
+    if (!consent) return fail(res, 409, "The signed credit check consent has not been uploaded");
+    if (consent.review?.state === "issue") return fail(res, 409, "The credit check consent was flagged. Wait for a corrected copy");
+    const errors = validateSubject(c.subject);
+    if (errors.length) return fail(res, 400, "The customer's details are not complete enough for a search", { errors });
+
+    const clientRef = `SLIM${String(c._id).slice(-8).toUpperCase()}`.slice(0, 20);
+    const requestXml = buildEnquiryXml(c.subject, { clientRef, enquirer: { name: "ICTGlobe Vetting", contact: req.user.name || "", tel: "0861 999 109" } });
+    let result;
+    if (EXPERIAN_MODE === "example") result = runExample(c.subject, { scenario: req.body?.scenario, clientRef });
+    else result = await runLive(c.subject);
+    c.checks.push({ mode: EXPERIAN_MODE, scenario: result.scenario || "", enquiryId: result.enquiryId, clientRef, requestXml, summary: result.summary, runBy: req.user._id, runByName: req.user.name || "", at: new Date() });
+    addHistory(c, req.user, EXPERIAN_MODE === "example" ? "Credit check run (EXAMPLE, not a real search)" : "Credit check run", result.enquiryId);
+    await c.save();
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) {
+    if (error.status) return fail(res, error.status, error.message);
+    oops(res, error);
+  }
+};
+
+const decide = async (req, res) => {
+  try {
+    if (!needOfficer(req, res)) return;
+    const c = await load(req, res); if (!c) return;
+    if (c.status !== "in_vetting") return fail(res, 409, "Only a case that is in vetting can be decided");
+    const { outcome } = req.body; const reason = (req.body.reason || "").trim();
+    if (["declined", "more_info"].includes(outcome) && !reason) return fail(res, 400, outcome === "declined" ? "Give the reason for declining" : "Say what information is needed");
+    if (outcome === "approved") {
+      const reqs = requirementsFor(c).filter((r) => r.required);
+      const notOk = reqs.filter((r) => c.documents.find((d) => d.kind === r.kind)?.review?.state !== "ok");
+      if (notOk.length) return fail(res, 409, `Accept these documents first: ${notOk.map((r) => r.label).join("; ")}`);
+      if (c.checks.length === 0) return fail(res, 409, "Run the credit check before approving");
+    }
+    c.decision = { outcome, reason, byName: req.user.name || "", at: new Date() };
+    c.status = outcome;
+    addHistory(c, req.user, outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information requested", reason);
+    await c.save();
+
+    // "Approved" leaves the customer as New (signed, ready to activate); declined is recorded on the customer.
+    if (c.onboarding) await Onboarding.updateOne({ _id: c.onboarding }, { $set: { status: outcome === "approved" ? "New" : outcome === "declined" ? "Declined" : "Vetting" } });
+    const verb = outcome === "approved" ? "approved" : outcome === "declined" ? "declined" : "needs more information";
+    await notify(c.createdBy, {
+      kind: "vetting", title: `Vetting ${verb}: ${fullName(c)}`,
+      body: reason || (outcome === "approved" ? "Vetting is complete. The customer is in your list with status New." : ""), link: `/vetting/${c._id}`, fromName: req.user.name || "",
+    }, { email: true });
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+/* ---------- blank forms to hand to the customer ---------- */
+const getTemplate = async (req, res) => {
+  try {
+    const t = TEMPLATES[req.params.key];
+    if (!t) return fail(res, 404, "Template not found");
+    const buf = await readFile(new URL(`../data/vetting-templates/${t.file}`, import.meta.url));
+    res.setHeader("Content-Type", t.mime);
+    res.setHeader("Content-Disposition", `attachment; filename="${t.name}"`);
+    res.status(200).send(buf);
+  } catch (error) { oops(res, error); }
+};
+
+export { listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument, submitCase, reviewDocument, runCheck, decide, getTemplate };

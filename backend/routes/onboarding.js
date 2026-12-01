@@ -20,7 +20,7 @@ const onboardingBody = z.object({
   salesRep: z.string().optional(),
   branch: z.enum(["ICT North", "ICT South", "Enterprise", ""]).optional(),
   monthTab: z.string().optional(),
-  status: z.enum(["New", "Active", "Suspended", "Inactive"]).optional(),
+  status: z.enum(["New", "Active", "Suspended", "Inactive", "Vetting", "Declined"]).optional(),
   mra: z.enum(["Pending", "Yes", "No"]).optional(),
   nrc: z.enum(["Pending", "Yes", "No"]).optional(),
   nda: z.enum(["Pending", "Yes", "No"]).optional(),

@@ -22,7 +22,7 @@ const onboardingSchema = new Schema(
     monthTab: { type: String, trim: true },
     status: {
       type: String,
-      enum: ["New", "Active", "Suspended", "Inactive"],
+      enum: ["New", "Active", "Suspended", "Inactive", "Vetting", "Declined"],
       default: "New",
     },
     // Signed documents — "Pending" until confirmed Yes/No.
@@ -51,6 +51,8 @@ const onboardingSchema = new Schema(
       oocf: { type: String },
       fixedMonthly: { type: String },
     },
+    // Set when the customer came in through the Onboarding form and vetting (see models/vetting-case.js).
+    vettingCase: { type: Schema.Types.ObjectId, ref: "VettingCase" },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
