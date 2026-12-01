@@ -67,7 +67,7 @@ router.put(
 router.put(
   "/divisions/:key/reps/:rep/avatar",
   ...staff,
-  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ avatar: z.string().regex(/^a(0[1-9]|1[0-2])$/) }).strict() }),
+  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ avatar: z.string().regex(/^a(0[1-9]|1[0-9]|2[0-4])$/) }).strict() }),
   saveAvatar
 );
 

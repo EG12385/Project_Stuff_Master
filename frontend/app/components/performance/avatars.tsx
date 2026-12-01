@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { PALETTE } from "@/lib/palette";
+import { CLAY_FIRST, ClayAvatar } from "./avatars3d";
 
 // Cartoon people for the sales reps: simple flat drawings in the app palette, so there is nothing to license. Each rep
 // gets one automatically (from their name) until they, their manager or an admin picks another. A real photo can
@@ -7,7 +8,10 @@ import { PALETTE } from "@/lib/palette";
 interface Look { skin: string; hair: string; style: "short" | "side" | "long" | "bun" | "curly" | "buzz"; shirt: string; bg: string; glasses?: boolean; beard?: boolean; smile: "open" | "soft" }
 
 const BG = (id: string) => PALETTE.find((p) => p.id === id)!.color;
-export const AVATAR_IDS = Array.from({ length: 12 }, (_, i) => `a${String(i + 1).padStart(2, "0")}`);
+const ids = (n: number) => Array.from({ length: n }, (_, i) => `a${String(i + 1).padStart(2, "0")}`);
+// 1 to 12 are the flat cartoons, 13 to 24 the soft 3D characters (avatars3d.tsx). Automatic pictures use the first 12.
+export const AVATAR_IDS = ids(24);
+const AUTO_IDS = ids(12);
 
 const LOOKS: Look[] = [
   { skin: "#F1C9A5", hair: "#3B2A20", style: "short", shirt: "#5B85FF", bg: BG("sky"), smile: "open" },
@@ -27,7 +31,7 @@ const LOOKS: Look[] = [
 export const avatarFor = (name: string, chosen?: string | null) => {
   if (chosen && AVATAR_IDS.includes(chosen)) return chosen;
   let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_IDS[h % AVATAR_IDS.length];
+  return AUTO_IDS[h % AUTO_IDS.length];
 };
 
 function Hair({ look }: { look: Look }) {
@@ -44,7 +48,9 @@ function Hair({ look }: { look: Look }) {
 
 export function CartoonAvatar({ id, size = 96, round = false }: { id: string; size?: number | string; round?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const look = LOOKS[Math.max(0, AVATAR_IDS.indexOf(id))];
+  const index = Math.max(0, AVATAR_IDS.indexOf(id));
+  if (index >= CLAY_FIRST) return <ClayAvatar index={index} size={size} round={round} />;
+  const look = LOOKS[index];
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label="Cartoon picture" style={{ display: "block" }}>
       <defs>

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
-import { Pencil, UserPlus } from "lucide-react";
+import { ArrowRight, Pencil, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -185,23 +185,19 @@ export function KpiCard() {
 
 /* ---------------- AI overview (example only) ---------------- */
 export function AiCard({ name }: { name: string }) {
-  const [open, setOpen] = useState(false);
+  const f = first(name);
+  const items = [
+    { h: "Where the focus is", c: "var(--pk-good)", a: "New MRC has been below target for the last three months, while renewals and upgrades are strong.", b: `Most of ${f}'s MRC comes from renewals and upgrades on existing resellers. New business is the smallest share.` },
+    { h: "Potential gaps", c: "var(--pk-warn)", a: "Few new connectivity orders. Many inactive accounts could be won back.", b: "New MRC well under target for three months, and a high share of stopped accounts." },
+    { h: "Training suggestions", c: "var(--pk-violet-t)", a: "Solutions Architect scenario on backup connections.", b: "Discovery questions for new connectivity deals, and Product Wheel practice on Voice and Collaboration." },
+    { h: "Opportunities", c: "var(--pk-sky-t)", a: "Several contracts end within three months: renewals plus upgrades.", b: "Contracts ending soon, and active customers with no support service." },
+  ];
   return (
-    <Card title="AI overview" tag="Example" tagClass="ex" className="rp-ai">
-      <p><b style={{ color: "var(--pk-good)" }}>Trend.</b> New MRC has been below target for the last three months, while renewals and upgrades are strong.</p>
-      <p><b style={{ color: "var(--pk-warn)" }}>Gap.</b> Few new connectivity orders. Many inactive accounts could be won back.</p>
-      <p><b style={{ color: "var(--pk-violet-t)" }}>Training.</b> Solutions Architect scenario on backup connections.</p>
-      <p><b style={{ color: "var(--pk-sky-t)" }}>Opportunity.</b> Several contracts end within three months: renewals plus upgrades.</p>
-      {open && (
-        <div style={{ borderTop: "1px solid rgba(var(--w),.14)", paddingTop: 10, marginTop: 4 }}>
-          <p><b style={{ color: "var(--pk-good)" }}>Where the focus is.</b> Most of {first(name)}'s MRC comes from renewals and upgrades on existing resellers. New business is the smallest share.</p>
-          <p><b style={{ color: "var(--pk-warn)" }}>Potential gaps.</b> New MRC well under target for three months, and a high share of stopped accounts.</p>
-          <p><b style={{ color: "var(--pk-violet-t)" }}>Training suggestions.</b> Discovery questions for new connectivity deals, and Product Wheel practice on Voice and Collaboration.</p>
-          <p><b style={{ color: "var(--pk-sky-t)" }}>Opportunities.</b> Contracts ending soon, and active customers with no support service.</p>
-        </div>
-      )}
-      <button type="button" className="rp-btn" onClick={() => setOpen((v) => !v)}>{open ? "Show less" : "See the full overview"}</button>
-      <p className="rp-note">Example text. Suggestions to discuss, not a review. Only {first(name)}, their manager and admins see this page.</p>
+    <Card title="AI overview" tag="Example" tagClass="ex" className="rp-wide rp-ai">
+      <div className="rp-ai-grid">
+        {items.map((i) => <div key={i.h} className="rp-ai-item"><h4 style={{ color: i.c }}>{i.h}</h4><p>{i.a}</p><p>{i.b}</p></div>)}
+      </div>
+      <p className="rp-note">Example text. Suggestions to discuss, not a review. Only {f}, their manager and admins see this page.</p>
     </Card>
   );
 }
@@ -223,7 +219,7 @@ export function CustomerCard({ page, onOpen, onboardUrl }: { page: RepPage; onOp
         <div><div className="rp-num pk-warn">{vetting}</div><div className="rp-lbl">Vetting</div></div>
         <div><div className="rp-num pk-bad">{inactive}</div><div className="rp-lbl">Inactive</div></div>
       </div>
-      <div className="rp-hl" style={{ marginTop: 14 }}>
+      <div className="rp-hl">
         {hl ? (
           <>
             <div className="rp-hl-ttl">{hl.icon ? `${hl.icon} ` : ""}{hl.name}</div>
@@ -234,7 +230,7 @@ export function CustomerCard({ page, onOpen, onboardUrl }: { page: RepPage; onOp
         )}
         {ac && <div className="pk-rpc-hl-line"><b>Accounts</b><span>{ac.total} in total · {Math.round(ac.pctReseller)}% resellers</span></div>}
       </div>
-      <div style={{ display: "flex", gap: 10, marginTop: "auto", paddingTop: 14, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="button" className="rp-btn pri" onClick={onOpen}>Open customer list</button>
         {onboardUrl && <Link to={onboardUrl} className="rp-btn"><UserPlus size={14} aria-hidden="true" />New client</Link>}
       </div>
@@ -269,19 +265,23 @@ export function SofCard({ page, onViewSofs }: { page: RepPage; onViewSofs: () =>
 /* ---------------- SLiM tools ---------------- */
 export function ToolsCard() {
   const tools = [
-    { id: "product-wheel", name: "Product Wheel", Art: WheelPreview, on: true },
-    { id: "solutions-architect", name: "Solutions Architect", Art: ArchitectArt, on: true },
-    { id: "intelligent-agents", name: "Intelligent Agents", Art: AgentsArt, on: true },
-    { id: "sales-calculator", name: "Sales Calculator (soon)", Art: CalculatorArt, on: false },
+    { id: "product-wheel", name: "Product Wheel", blurb: "Find what ICTGlobe offers by category, search or customer need.", Art: WheelPreview, on: true },
+    { id: "solutions-architect", name: "Solutions Architect", blurb: "Customer scenarios with suggested products and what to check before quoting.", Art: ArchitectArt, on: true },
+    { id: "intelligent-agents", name: "Intelligent Agents", blurb: "AI agents trained to work with ICTGlobe's own products and data.", Art: AgentsArt, on: true },
+    { id: "sales-calculator", name: "Sales Calculator", blurb: "Work out a customer quote quickly and consistently.", Art: CalculatorArt, on: false },
   ];
   return (
-    <Card title="SLiM tools">
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+    <Card title="SLiM tools" className="rp-wide">
+      <div className="rp-tools">
         {tools.map((t) => (
-          <Link key={t.id} to={`/tools?tool=${t.id}`} className={`rp-tile${t.on ? "" : " off"}`} aria-disabled={!t.on}>
-            <div className="rp-tile-art" style={{ background: ART_BG }} aria-hidden="true"><t.Art /></div>
-            <div className="rp-tile-name">{t.name}</div>
-          </Link>
+          <div key={t.id} className="rp-tile">
+            <div className="rp-tile-art" style={{ background: ART_BG }} aria-hidden="true"><div><t.Art /></div></div>
+            <div className="rp-tile-body">
+              <div className="rp-tile-name">{t.name}</div>
+              <div className="rp-tile-blurb">{t.blurb}</div>
+              {t.on ? <Link to={`/tools?tool=${t.id}`} className="rp-tile-go">Explore<ArrowRight size={16} aria-hidden="true" /></Link> : <span className="rp-tile-go off" aria-disabled="true">Soon...</span>}
+            </div>
+          </div>
         ))}
       </div>
     </Card>
@@ -296,7 +296,7 @@ export function AvatarPicker({ page, current, onClose }: { page: RepPage; curren
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-left">
           <DialogTitle>Choose a picture for {page.rep.name}</DialogTitle>
-          <DialogDescription>The rep, their manager or an admin can change it. A real photo can replace these later.</DialogDescription>
+          <DialogDescription>The rep, their manager or an admin can change it. The first twelve are flat cartoons, the last twelve are soft 3D characters. A real photo can replace these later.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-4 gap-3 sm:grid-cols-6" role="radiogroup" aria-label="Pictures">
           {AVATAR_IDS.map((id) => (
