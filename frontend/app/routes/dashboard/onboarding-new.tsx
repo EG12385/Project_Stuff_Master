@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ArrowLeft, Building2, FileCheck2, Handshake, Store, User } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,7 +40,7 @@ export default function OnboardingNew() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link to="/onboarding" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Onboarding</Link>
+        <button type="button" onClick={() => navigate(-1)} className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back</button>
         <h1 className="text-2xl font-bold">Onboard a customer</h1>
         <p className="text-sm text-muted-foreground">Step 1 of 2: who the customer is. Next you add their signed forms and documents, then submit for vetting.</p>
       </div>

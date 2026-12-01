@@ -81,7 +81,7 @@ function SubmitBar({ c }: { c: VettingCase }) {
           <p className="text-sm font-medium">{c.status === "more_info" ? "Ready to send it back to vetting?" : "Ready to submit for vetting?"}</p>
           <p className="text-xs text-muted-foreground">{reason || "All required documents are uploaded. The vetting team will be told straight away."}</p>
         </div>
-        <Button className="gap-2" disabled={!!reason || submit.isPending} onClick={() => submit.mutate(c.id, { onSuccess: () => toast.success("Submitted. The customer is now in your list with status Vetting."), onError: (e) => toast.error(errorMessage(e)) })}>
+        <Button className="gap-2" disabled={!!reason || submit.isPending} onClick={() => submit.mutate(c.id, { onSuccess: () => toast.success("Submitted. The vetting team has been told."), onError: (e) => toast.error(errorMessage(e)) })}>
           <Send className="size-4" />{submit.isPending ? "Submitting..." : c.status === "more_info" ? "Resubmit for vetting" : "Submit for vetting"}
         </Button>
       </CardContent>
@@ -121,7 +121,7 @@ export default function VettingCasePage() {
         <div role="status" className={`rounded-lg border-2 p-4 text-sm ${c.decision.outcome === "approved" ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : c.decision.outcome === "declined" ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/30 dark:text-red-200" : "border-orange-400 bg-orange-50 text-orange-900 dark:bg-orange-950/30 dark:text-orange-200"}`}>
           <p className="font-semibold">{c.decision.outcome === "approved" ? "Approved" : c.decision.outcome === "declined" ? "Declined" : "More information needed"} by {c.decision.byName}, {dt(c.decision.at)}</p>
           {c.decision.reason && <p className="mt-1">{c.decision.reason}</p>}
-          {c.decision.outcome === "approved" && <p className="mt-1">The customer is in the Onboarding list with status New.</p>}
+          {c.decision.outcome === "approved" && <p className="mt-1">The customer can now be onboarded.</p>}
           {c.decision.outcome === "more_info" && c.isOwner && <p className="mt-1">Fix the items below, then resubmit.</p>}
         </div>
       )}

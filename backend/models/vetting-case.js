@@ -51,7 +51,6 @@ const vettingCaseSchema = new Schema(
     branch: { type: String, default: "" },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     salesRepName: { type: String, default: "" },
-    onboarding: { type: Schema.Types.ObjectId, ref: "Onboarding" },
     documents: [docSchema],
     checks: [checkSchema],
     decision: {

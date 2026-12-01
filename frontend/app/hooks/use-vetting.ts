@@ -23,8 +23,10 @@ export interface VettingCheck {
   id: string; mode: "example" | "uat" | "live"; scenario: string; enquiryId: string; clientRef: string; requestXml: string;
   summary: CheckSummary; runByName: string; at: string;
 }
+export type VettingStage = "not_submitted" | "pending" | "in_progress" | "awaiting_info" | "complete";
+
 export interface VettingCase {
-  id: string; customerType: "individual"; status: VettingStatus; name: string; subject: VettingSubject; branch: string; salesRepName: string;
+  id: string; customerType: "individual"; status: VettingStatus; stage: VettingStage; division: string; name: string; subject: VettingSubject; branch: string; salesRepName: string;
   submittedAt?: string; createdAt: string; updatedAt: string; isOwner: boolean; isOfficer: boolean;
   docs: { required: number; uploaded: number; approved: number };
   requirements: VettingRequirement[];
@@ -34,7 +36,8 @@ export interface VettingCase {
   checks?: VettingCheck[]; history?: { at: string; byName: string; action: string; note: string }[];
 }
 export interface VettingListItem {
-  id: string; name: string; customerType: string; status: VettingStatus; salesRepName: string; branch: string;
+  id: string; name: string; customerType: string; customerTypeLabel: string; status: VettingStatus; stage: VettingStage; outcome: "approved" | "declined" | "";
+  salesRepName: string; branch: string; division: string;
   submittedAt?: string; updatedAt: string; docs: { required: number; uploaded: number; approved: number }; checks: number;
 }
 export type VettingSubjectInput = Omit<VettingSubject, "gender"> & { gender: "M" | "F"; branch: string };

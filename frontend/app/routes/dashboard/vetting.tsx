@@ -1,96 +1,104 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ShieldCheck, UserPlus } from "lucide-react";
+import { useNavigate } from "react-router";
+import { ShieldCheck } from "lucide-react";
 import { Loader } from "@/components/loader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { StatusChip } from "@/components/vetting/status-chip";
-import { useVettingList, type VettingListItem, type VettingStatus } from "@/hooks/use-vetting";
+import { useVettingList, type VettingListItem, type VettingStage } from "@/hooks/use-vetting";
 import { cn } from "@/lib/utils";
 
-// Vetting: officers see every submitted customer and work through the queue; sales reps see their own submissions.
-const FILTERS: { key: string; label: string; test: (s: VettingStatus) => boolean }[] = [
-  { key: "in_vetting", label: "In vetting", test: (s) => s === "in_vetting" },
-  { key: "waiting", label: "Waiting on the rep", test: (s) => s === "draft" || s === "more_info" },
-  { key: "approved", label: "Approved", test: (s) => s === "approved" },
-  { key: "declined", label: "Declined", test: (s) => s === "declined" },
-  { key: "all", label: "All", test: () => true },
+// Vetting: the vetting officer sees every submitted customer and works through the list; a sales rep sees only their own.
+// Customers are put forward by the sales rep from their client list (Performance section), not from this page.
+const STAGES: { key: "pending" | "in_progress" | "complete"; label: string; dot: string }[] = [
+  { key: "pending", label: "Pending", dot: "bg-amber-500" },
+  { key: "in_progress", label: "In Progress", dot: "bg-blue-500" },
+  { key: "complete", label: "Complete", dot: "bg-emerald-600" },
 ];
 
-const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Not submitted");
+const STAGE_LABEL: Record<VettingStage, string> = {
+  not_submitted: "Not submitted",
+  pending: "Pending",
+  in_progress: "In progress",
+  awaiting_info: "Awaiting information",
+  complete: "Complete",
+};
+const STAGE_STYLE: Record<VettingStage, string> = {
+  not_submitted: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+  pending: "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
+  in_progress: "bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
+  awaiting_info: "bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
+  complete: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+};
+
+const Chip = ({ className, children }: { className: string; children: React.ReactNode }) => (
+  <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold", className)}>{children}</span>
+);
+
+const COLUMNS = ["Division", "Sales Rep", "Customer Type", "Client Name", "Vetting Status", "Outcome"];
 
 export default function Vetting() {
   const { data, isLoading } = useVettingList();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState("in_vetting");
+  const [stage, setStage] = useState<string | null>(null); // clicking a count filters the list; click again to clear
   const cases = data?.cases ?? [];
-  const f = FILTERS.find((x) => x.key === filter) ?? FILTERS[0];
-  const shown = useMemo(() => cases.filter((c) => f.test(c.status)), [cases, f]);
-  const count = (key: string) => cases.filter((c) => FILTERS.find((x) => x.key === key)!.test(c.status)).length;
   const officer = data?.isOfficer ?? false;
+  const count = (k: string) => cases.filter((c) => c.stage === k).length;
+  const shown = useMemo(() => cases.filter((c) => !stage || c.stage === stage), [cases, stage]);
 
   if (isLoading) return <Loader />;
-
   const open = (c: VettingListItem) => navigate(`/vetting/${c.id}`);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><ShieldCheck className="size-6 text-primary" />Vetting</h1>
-          <p className="text-sm text-muted-foreground">
-            {officer ? "Review the documents, run the credit check and decide on each new customer." : "Your customer submissions and where each one is in vetting."}
-          </p>
-        </div>
-        <Button asChild className="gap-2"><Link to="/onboarding/new"><UserPlus className="size-4" />Onboard a customer</Link></Button>
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><ShieldCheck className="size-6 text-primary" />Vetting</h1>
+        <p className="text-sm text-muted-foreground">
+          {officer ? "Review the documents, run the credit check and decide on each new customer." : "Where each of your customers is in vetting. Customers are put forward from your client list."}
+        </p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
-        {FILTERS.map((x) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {STAGES.map((s) => (
           <button
-            key={x.key} role="tab" aria-selected={filter === x.key} onClick={() => setFilter(x.key)}
-            className={cn("rounded-md border px-3 py-1.5 text-sm transition-colors", filter === x.key ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
+            key={s.key} type="button" aria-pressed={stage === s.key} onClick={() => setStage(stage === s.key ? null : s.key)}
+            className={cn("flex items-center justify-between rounded-lg border bg-card p-4 text-left transition-colors hover:bg-muted/50", stage === s.key && "border-primary ring-1 ring-primary")}
           >
-            {x.label} <span className={cn("ml-1 text-xs", filter === x.key ? "opacity-90" : "text-muted-foreground")}>{count(x.key)}</span>
+            <span className="flex items-center gap-2 text-sm font-medium"><span className={`size-2.5 rounded-full ${s.dot}`} />{s.label}</span>
+            <span className="text-2xl font-bold tabular-nums">{count(s.key)}</span>
           </button>
         ))}
       </div>
 
-      <Card className="shadow-sm">
-        <CardContent className="p-0">
-          {shown.length === 0 ? (
-            <p className="px-6 py-12 text-center text-sm text-muted-foreground">
-              {cases.length === 0 ? (officer ? "No customers have been submitted for vetting yet." : "You have not onboarded a customer yet. Use Onboard a customer to start.") : "Nothing here."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="px-4 py-3 font-medium">Customer</th>
-                    <th className="px-4 py-3 font-medium">Sales rep</th>
-                    <th className="px-4 py-3 font-medium">Documents</th>
-                    <th className="px-4 py-3 font-medium">Submitted</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
+      <Card className="shadow-md">
+        <CardContent className="pt-6">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-[15px]">
+              <thead>
+                <tr className="border-b text-left">
+                  {COLUMNS.map((h) => <th key={h} className="py-2 pr-3 text-sm font-semibold">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.length === 0 ? (
+                  <tr><td colSpan={COLUMNS.length} className="py-8 text-center text-muted-foreground">
+                    {cases.length === 0 ? (officer ? "No customers have been submitted for vetting yet." : "None of your customers are in vetting yet.") : "Nothing in this stage."}
+                  </td></tr>
+                ) : shown.map((c) => (
+                  <tr key={c.id} tabIndex={0} role="link" onClick={() => open(c)} onKeyDown={(e) => e.key === "Enter" && open(c)} className="cursor-pointer border-b last:border-b-0 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none">
+                    <td className="py-3 pr-3">{c.division || "Not set"}</td>
+                    <td className="py-3 pr-3">{c.salesRepName || "Not set"}</td>
+                    <td className="py-3 pr-3">{c.customerTypeLabel}</td>
+                    <td className="py-3 pr-3 font-medium">{c.name}</td>
+                    <td className="py-3 pr-3"><Chip className={STAGE_STYLE[c.stage]}>{STAGE_LABEL[c.stage]}</Chip></td>
+                    <td className="py-3 pr-3">
+                      {c.outcome === "approved" ? <Chip className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">Approved</Chip>
+                        : c.outcome === "declined" ? <Chip className="bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300">Declined</Chip>
+                        : <span className="text-muted-foreground">Not decided</span>}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {shown.map((c) => (
-                    <tr key={c.id} tabIndex={0} role="link" onClick={() => open(c)} onKeyDown={(e) => e.key === "Enter" && open(c)} className="cursor-pointer border-b last:border-b-0 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none">
-                      <td className="px-4 py-3"><span className="font-medium">{c.name}</span><span className="block text-xs text-muted-foreground">Individual</span></td>
-                      <td className="px-4 py-3">{c.salesRepName || "Not set"}</td>
-                      <td className="px-4 py-3">
-                        {c.docs.uploaded} of {c.docs.required} uploaded
-                        {officer && c.status !== "draft" && <span className="block text-xs text-muted-foreground">{c.docs.approved} accepted</span>}
-                      </td>
-                      <td className="px-4 py-3">{day(c.submittedAt)}</td>
-                      <td className="px-4 py-3"><StatusChip status={c.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CardContent>
       </Card>
     </div>

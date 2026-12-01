@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState } from "react";
 import {
   ChevronDown, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
-  History, LayoutList, Pencil, Plus, RotateCcw, ShieldCheck, StickyNote, UserPlus, Wallet,
+  History, LayoutList, Pencil, Plus, RotateCcw, ShieldCheck, StickyNote, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { Loader } from "@/components/loader";
 import { useAuth } from "@/provider/auth-context";
@@ -32,7 +32,7 @@ const BRANCH_LABEL: Record<string, string> = {
   "ICT South": "ICTGlobe Southern",
   Enterprise: "ICTGlobe Enterprise",
 };
-const STATUSES = ["New", "Vetting", "Active", "Suspended", "Inactive", "Declined"] as const;
+const STATUSES = ["New", "Active", "Suspended", "Inactive"] as const;
 const SIGNED = ["Pending", "Yes", "No"];
 const SLAS = ["Standard", "Premium", "Enterprise"];
 const SALES_REPS = [
@@ -64,22 +64,12 @@ const STATUS_BADGE: Record<string, string> = {
   Active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
   Suspended: "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
   Inactive: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
-  Vetting: "bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
-  Declined: "bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300",
 };
 const ACTION_BADGE: Record<string, string> = {
   Added: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
   Updated: "bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
   Removed: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
 };
-
-// Vetting is reserved for a future integration — these are the buckets the
-// workflow will report into once the vetting app is wired in.
-const VETTING_STAGES = [
-  { label: "Pending", dot: "bg-amber-500" },
-  { label: "In Progress", dot: "bg-blue-500" },
-  { label: "Complete", dot: "bg-emerald-600" },
-];
 
 const fmtDate = (iso?: string) => {
   if (!iso) return "—";
@@ -106,7 +96,6 @@ const scrollToSection = (id: string) =>
 const SECTION_ITEMS = [
   { id: "ob-overview", label: "Overview", icon: <LayoutList className="size-3.5" /> },
   { id: "ob-commission", label: "Commission Schedule", icon: <Wallet className="size-3.5" /> },
-  { id: "ob-vetting", label: "Vetting", icon: <ShieldCheck className="size-3.5" /> },
   { id: "ob-notes", label: "Notes", icon: <StickyNote className="size-3.5" /> },
 ];
 
@@ -197,28 +186,27 @@ const OnboardingPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <GraduationCap className="size-6 text-primary" /> Onboarding
-        </h1>
-        <p className="text-sm text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
-      </div>
-
-      {/* Vetting: new requests for the vetting officer, or customers waiting on the rep. "View" opens the Vetting section. */}
-      {vetting && (vetting.isOfficer ? vetting.inVetting > 0 : vetting.needsAction > 0) && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-sky-300 bg-sky-50 p-4 dark:border-sky-800 dark:bg-sky-950/30">
-          <ShieldCheck className="size-6 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-sky-900 dark:text-sky-200">
-              {vetting.isOfficer
-                ? `${vetting.inVetting} new vetting request${vetting.inVetting > 1 ? "s" : ""} waiting`
-                : `${vetting.needsAction} customer${vetting.needsAction > 1 ? "s" : ""} waiting on you`}
-            </p>
-            <p className="text-xs text-sky-800/80 dark:text-sky-300/80">{vetting.isOfficer ? "Review the documents and run the credit check." : "Add the missing documents or details, then submit."}</p>
-          </div>
-          <Button onClick={() => navigate("/vetting")}>View</Button>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <GraduationCap className="size-6 text-primary" /> Onboarding
+          </h1>
+          <p className="text-sm text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
         </div>
-      )}
+        {/* Only a count: new vetting requests waiting for the vetting officer. "View" opens the Vetting section. */}
+        {vetting?.isOfficer && vetting.inVetting > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate("/vetting")}
+            className="inline-flex items-center gap-2 rounded-full border border-sky-300 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
+          >
+            <ShieldCheck className="size-4" aria-hidden="true" />
+            <span className="rounded-full bg-rose-600 px-1.5 text-xs font-semibold leading-5 text-white">{vetting.inVetting}</span>
+            new vetting request{vetting.inVetting > 1 ? "s" : ""}
+            <span className="font-semibold underline">View</span>
+          </button>
+        )}
+      </div>
 
       {/* KPI strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -252,11 +240,6 @@ const OnboardingPage = () => {
 
       {/* Action buttons — below the filters */}
       <div className="flex flex-wrap items-center gap-3">
-        {isStaff && (
-          <Button asChild>
-            <Link to="/onboarding/new"><UserPlus className="size-4 mr-2" /> Onboard a customer</Link>
-          </Button>
-        )}
         {canManage && (
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4 mr-2" /> New Onboarding
@@ -351,46 +334,6 @@ const OnboardingPage = () => {
               )}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
-
-      {/* Vetting — reserved for a future integration (placeholder) */}
-      <Card className="shadow-md">
-        <CardContent className="pt-6 space-y-4">
-          <h2 className="text-lg font-bold flex items-center gap-2">
-            <ShieldCheck className="size-5 text-primary" /> Vetting
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground/70">
-              Reserved for future update
-            </span>
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {VETTING_STAGES.map((s) => (
-              <div key={s.label} className="rounded-lg border p-4 flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span className={`size-2.5 rounded-full ${s.dot}`} /> {s.label}
-                </span>
-                <span className="text-2xl font-bold text-foreground/40 tabular-nums">0</span>
-              </div>
-            ))}
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[15px] min-w-[520px]">
-              <thead>
-                <tr className="text-left text-foreground border-b">
-                  {["Client Name", "Vetting Status", "Outcome"].map((h) => (
-                    <th key={h} className="py-2 pr-3 text-sm font-semibold">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colSpan={3} className="py-6 text-center text-muted-foreground">
-                    No vetting records yet — client vetting (Approved / Declined) will appear here in a future release.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
         </CardContent>
       </Card>
 
@@ -565,7 +508,7 @@ const OnboardingEditor = ({
           <DialogTitle className="text-2xl">{title}{onboarding ? ` — ${onboarding.name}` : ""}</DialogTitle>
         </DialogHeader>
 
-        {/* Section shortcuts — jump to Overview / Commission Schedule / Vetting / Notes */}
+        {/* Section shortcuts — jump to Overview / Commission Schedule / Notes */}
         <div className="sticky top-0 z-10 -mt-1 py-2 bg-card/95 backdrop-blur border-b flex flex-wrap gap-2">
           {SECTION_ITEMS.map((it) => (
             <button
@@ -678,28 +621,6 @@ const OnboardingEditor = ({
               <Input className="h-8 w-24" placeholder="R" disabled={readOnly} value={comm.fixedMonthly ?? ""} onChange={(e) => setComm("fixedMonthly", e.target.value)} />
             </div>
           </div>
-        </div>
-
-        {/* Vetting — reserved for future update */}
-        <div id="ob-vetting" className="mt-2 rounded-lg border p-4 space-y-3 scroll-mt-16">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" />
-            <h3 className="text-sm font-bold text-foreground">Vetting</h3>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-foreground/70">Reserved for future update</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {VETTING_STAGES.map((s) => (
-              <span key={s.label} className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border text-foreground/70">
-                <span className={`size-2 rounded-full ${s.dot}`} /> {s.label}
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-foreground/70">Outcome:</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">Approved</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300">Declined</span>
-          </div>
-          <p className="text-xs text-muted-foreground">The client vetting workflow will be enabled in a future release.</p>
         </div>
 
         {/* Notes — at the bottom */}

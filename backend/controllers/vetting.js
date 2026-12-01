@@ -2,10 +2,8 @@ import mongoose from "mongoose";
 import { finished } from "node:stream/promises";
 import { readFile } from "node:fs/promises";
 import VettingCase from "../models/vetting-case.js";
-import Onboarding from "../models/onboarding.js";
 import User from "../models/user.js";
 import { hasSpecial } from "../libs/special-permissions.js";
-import { recordActivity } from "../libs/index.js";
 import { notify } from "../libs/notify.js";
 import { REQUIREMENTS, TEMPLATES } from "../libs/vetting-requirements.js";
 import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validateSubject } from "../libs/experian.js";
@@ -33,6 +31,20 @@ const findOfficers = async () => {
 
 const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
 
+// Division = the branch the customer belongs to, as named on the Onboarding page.
+const DIVISION = { "ICT North": "ICTGlobe Northern", "ICT South": "ICTGlobe Southern", Enterprise: "ICTGlobe Enterprise" };
+const CUSTOMER_TYPE = { individual: "Individual", business: "Business" };
+
+// The stage the vetting officer sees. Pending = submitted, nobody has touched it; In progress = the officer has started
+// (a document reviewed or a check run); Awaiting information = sent back to the rep; Complete = approved or declined.
+const stageOf = (c) => {
+  if (c.status === "draft") return "not_submitted";
+  if (c.status === "more_info") return "awaiting_info";
+  if (c.status === "approved" || c.status === "declined") return "complete";
+  const started = c.checks.length > 0 || c.documents.some((d) => d.review?.state && d.review.state !== "pending");
+  return started ? "in_progress" : "pending";
+};
+
 const docsSummary = (c) => {
   const reqs = requirementsFor(c).filter((r) => r.required);
   const have = reqs.filter((r) => c.documents.some((d) => d.kind === r.kind));
@@ -43,7 +55,7 @@ const docsSummary = (c) => {
 const toApi = (c, user) => {
   const officer = isOfficer(user);
   const base = {
-    id: c._id, customerType: c.customerType, status: c.status, name: fullName(c), subject: c.subject, branch: c.branch,
+    id: c._id, customerType: c.customerType, status: c.status, stage: stageOf(c), division: DIVISION[c.branch] || c.branch, name: fullName(c), subject: c.subject, branch: c.branch,
     salesRepName: c.salesRepName, submittedAt: c.submittedAt, createdAt: c.createdAt, updatedAt: c.updatedAt,
     isOwner: isOwner(user, c), isOfficer: officer, docs: docsSummary(c),
     requirements: requirementsFor(c).map((r) => ({ ...r, document: (() => {
@@ -63,7 +75,8 @@ const toApi = (c, user) => {
 };
 
 const toListItem = (c) => ({
-  id: c._id, name: fullName(c), customerType: c.customerType, status: c.status, salesRepName: c.salesRepName, branch: c.branch,
+  id: c._id, name: fullName(c), customerType: c.customerType, customerTypeLabel: CUSTOMER_TYPE[c.customerType] || c.customerType, status: c.status, stage: stageOf(c),
+  outcome: c.status === "approved" || c.status === "declined" ? c.status : "", salesRepName: c.salesRepName, branch: c.branch, division: DIVISION[c.branch] || c.branch,
   submittedAt: c.submittedAt, updatedAt: c.updatedAt, docs: docsSummary(c), checks: c.checks.length,
 });
 
@@ -219,14 +232,7 @@ const submitCase = async (req, res) => {
     c.decision = { outcome: "", reason: "", byName: "", at: undefined };
     addHistory(c, req.user, resubmitted ? "Resubmitted for vetting" : "Submitted for vetting");
 
-    // The customer joins the sales rep's customers with status Vetting.
-    if (!c.onboarding) {
-      const o = await Onboarding.create({ name: fullName(c), type: "Direct", salesRep: req.user.name || "", branch: c.branch || "ICT North", status: "Vetting", vettingCase: c._id, createdBy: req.user._id, notes: "Individual. Added through the Onboarding form." });
-      c.onboarding = o._id;
-      await recordActivity(req.user._id, "created_onboarding", "Onboarding", o._id, { action: "Added", subject: o.name, branch: o.branch, description: `submitted ${o.name} for vetting` });
-    } else {
-      await Onboarding.updateOne({ _id: c.onboarding }, { $set: { status: "Vetting" } });
-    }
+    // The customer shows in the sales rep's client list with its vetting status (see the Performance section).
     await c.save();
 
     const officers = await findOfficers();
@@ -303,12 +309,10 @@ const decide = async (req, res) => {
     addHistory(c, req.user, outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information requested", reason);
     await c.save();
 
-    // "Approved" leaves the customer as New (signed, ready to activate); declined is recorded on the customer.
-    if (c.onboarding) await Onboarding.updateOne({ _id: c.onboarding }, { $set: { status: outcome === "approved" ? "New" : outcome === "declined" ? "Declined" : "Vetting" } });
     const verb = outcome === "approved" ? "approved" : outcome === "declined" ? "declined" : "needs more information";
     await notify(c.createdBy, {
       kind: "vetting", title: `Vetting ${verb}: ${fullName(c)}`,
-      body: reason || (outcome === "approved" ? "Vetting is complete. The customer is in your list with status New." : ""), link: `/vetting/${c._id}`, fromName: req.user.name || "",
+      body: reason || (outcome === "approved" ? "Vetting is complete. The customer can now be onboarded." : ""), link: `/vetting/${c._id}`, fromName: req.user.name || "",
     }, { email: true });
     res.status(200).json(toApi(c, req.user));
   } catch (error) { oops(res, error); }
