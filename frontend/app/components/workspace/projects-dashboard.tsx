@@ -34,6 +34,7 @@ import { UseDeleteProject } from "@/hooks/use-project";
 import { useAuth } from "@/provider/auth-context";
 import { toast } from "sonner";
 import type { ProjectStatus, ProjectStatusData } from "@/types";
+import { C } from "@/lib/palette";
 
 type PortfolioProject = {
   _id: string;
@@ -79,10 +80,10 @@ const STATUS_FILTERS = [
 ] as const;
 
 const CLASSIFICATIONS = [
-  { key: "Internal", label: "Internal Projects", icon: Network, color: "#3b82f6" },
-  { key: "Enterprise", label: "Enterprise Projects", icon: Building2, color: "#0ea5e9" },
-  { key: "Special", label: "Special Projects", icon: Star, color: "#f59e0b" },
-  { key: "Client Project", label: "Client Projects", icon: Handshake, color: "#10b981" },
+  { key: "Internal", label: "Internal Projects", icon: Network, color: C.blue },
+  { key: "Enterprise", label: "Enterprise Projects", icon: Building2, color: C.sky },
+  { key: "Special", label: "Special Projects", icon: Star, color: C.yellow },
+  { key: "Client Project", label: "Client Projects", icon: Handshake, color: C.green },
 ] as const;
 
 // Small shadow lift for every sectional card on this page, on top of the
@@ -139,28 +140,28 @@ export const ProjectsDashboard = ({
           value={portfolioStats.totalProjects}
           max={portfolioStats.totalProjects || 1}
           icon={Boxes}
-          color="#3b82f6"
+          color={C.blue}
         />
         <KpiCard
           title="In Progress"
           value={portfolioStats.inProgress}
           max={portfolioStats.totalProjects || 1}
           icon={RefreshCw}
-          color="#0ea5e9"
+          color={C.sky}
         />
         <KpiCard
           title="Active Hypercare"
           value={portfolioStats.activeHypercare}
           max={portfolioStats.totalProjects || 1}
           icon={Hourglass}
-          color="#f59e0b"
+          color={C.yellow}
         />
         <KpiCard
           title="Signed-Off"
           value={portfolioStats.signedOff}
           max={portfolioStats.totalProjects || 1}
           icon={CheckCircle2}
-          color="#10b981"
+          color={C.green}
         />
       </div>
 
@@ -178,7 +179,7 @@ export const ProjectsDashboard = ({
           <div style={{ minWidth: Math.max(640, executionData.length * 70) }}>
             <ChartContainer
               className="w-full h-[320px]"
-              config={{ progress: { color: "#3b82f6" } }}
+              config={{ progress: { color: C.blue } }}
             >
               <BarChart data={executionData} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                 <YAxis type="number" domain={[0, 100]} hide />
@@ -205,7 +206,7 @@ export const ProjectsDashboard = ({
                     );
                   }}
                 />
-                <Bar dataKey="displayProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={32} />
+                <Bar dataKey="displayProgress" fill={C.blue} radius={[4, 4, 0, 0]} barSize={32} />
               </BarChart>
             </ChartContainer>
           </div>
@@ -270,12 +271,12 @@ export const ProjectsDashboard = ({
             <ChartContainer
               className="h-[240px] w-[240px] shrink-0 aspect-square"
               config={{
-                New: { color: "#6b7280" },
-                Planning: { color: "#38bdf8" },
-                Execution: { color: "#3b82f6" },
-                "High Risk": { color: "#ef4444" },
-                Stabilization: { color: "#f59e0b" },
-                "Signed-Off": { color: "#10b981" },
+                New: { color: C.slate },
+                Planning: { color: C.sky },
+                Execution: { color: C.blue },
+                "High Risk": { color: C.red },
+                Stabilization: { color: C.yellow },
+                "Signed-Off": { color: C.green },
               }}
             >
               <PieChart>

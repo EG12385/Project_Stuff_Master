@@ -24,6 +24,7 @@ import {
   Cell,
   Legend,
 } from "recharts";
+import { C } from "@/lib/palette";
 
 interface DashboardStatsProps {
   stats?: StatsCardProps;
@@ -44,7 +45,7 @@ const DEFAULT_STATS: StatsCardProps = {
   totalOverdueTasks: 0,
 };
 
-const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#6b7280"];
+const COLORS = [C.green, C.blue, C.yellow, C.red, C.slate];
 
 export const DashboardStats: React.FC<DashboardStatsProps> = ({
   stats = DEFAULT_STATS,
@@ -99,9 +100,9 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="completed" stackId="a" fill="#10b981" />
-                <Bar dataKey="inProgress" stackId="a" fill="#3b82f6" />
-                <Bar dataKey="toDo" stackId="a" fill="#f59e0b" />
+                <Bar dataKey="completed" stackId="a" fill={C.green} />
+                <Bar dataKey="inProgress" stackId="a" fill={C.blue} />
+                <Bar dataKey="toDo" stackId="a" fill={C.yellow} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -172,8 +173,8 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="completed" fill="#10b981" />
-                <Bar dataKey="total" fill="#3b82f6" />
+                <Bar dataKey="completed" fill={C.green} />
+                <Bar dataKey="total" fill={C.blue} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

@@ -32,6 +32,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { C } from "@/lib/palette";
 
 interface StatisticsChartsProps {
   stats: StatsCardProps
@@ -134,12 +135,12 @@ export const StatisticsCharts = ({
             <ChartContainer
               className="h-[300px]"
               config={{
-                New: { color: "#6b7280" },
-                Planning: { color: "#f59e0b" },
-                Execution: { color: "#3b82f6" },
-                "High Risk": { color: "#ef4444" },
-                Stabilization: { color: "#8b5cf6" },
-                "Signed-Off": { color: "#10b981" },
+                New: { color: C.slate },
+                Planning: { color: C.yellow },
+                Execution: { color: C.blue },
+                "High Risk": { color: C.red },
+                Stabilization: { color: C.violet },
+                "Signed-Off": { color: C.green },
               }}
             >
               <PieChart>
@@ -233,7 +234,7 @@ export const StatisticsCharts = ({
             <ChartContainer
               className="h-[300px]"
               config={{
-                completed: { color: "#3b82f6" },
+                completed: { color: C.blue },
                 total: { color: "red" },
               }}
             >
