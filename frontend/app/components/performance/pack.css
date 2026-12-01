@@ -226,6 +226,9 @@
 .rp-btn:hover { background: rgba(var(--w),.16); }
 .rp-btn.pri { background: var(--div-dark); border-color: var(--div-dark); color: #fff; }
 .rp-btn:disabled { opacity: .45; cursor: not-allowed; }
+/* New client / Add to Onboarding: a light green so it stands out, with dark green text in both themes */
+.rp-btn.grn, .pk-btn.grn { background: #8FE3B0; border: 1px solid #6BCF93; color: #0A3D22; font-weight: 700; text-decoration: none; box-shadow: 0 1px 3px rgba(10,61,34,.25); }
+.rp-btn.grn:hover, .pk-btn.grn:hover { background: #A6EBC0; opacity: 1; }
 .rp-seg { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rp-seg .grp { display: inline-flex; }
 .rp-seg button { background: transparent; border: 1px solid rgba(var(--w),.22); color: rgba(var(--w),.75); padding: 5px 14px; font-size: var(--fs-sm); cursor: pointer; }

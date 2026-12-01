@@ -8,10 +8,11 @@ import { SERVICES, isActive, isNew, isStopped, isVetting, vettingLabel } from ".
 
 // One sales rep's customer list. The top shows the rep's name and the active / inactive count; the tabs below are
 // Active, New, Vetting and Inactive. Each customer shows the services they have (from billing), and View will open the
-// customer's details (coming soon). New client sits in the header.
+// customer's details (coming soon). New client sits in the header and starts a draft in Vetting, not in Onboarding.
 const PAGE = 150;
 const SHORT = ["Conn.", "Voice", "Cloud", "Soft.", "HW", "SLA"]; // column headings, as in v1
-const STAGE_TEXT: Record<string, string> = { not_submitted: "Not submitted", pending: "Pending", in_progress: "In progress", awaiting_info: "Awaiting info", complete: "Complete" };
+// The rep sees one status once a client is submitted: vetting in progress, until the vetting team decides.
+const STAGE_TEXT: Record<string, string> = { not_submitted: "Draft", pending: "Vetting in progress", in_progress: "Vetting in progress", awaiting_info: "Needs information", complete: "Complete" };
 
 const TABS = [
   { key: "active", label: "Active", test: isActive },
@@ -45,7 +46,7 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
       variant="clients" title={rep.name} accent={accent} onClose={onClose}
       subtitle={`${counts.active} active · ${counts.inactive} inactive`}
       headerExtra={onboardUrl && (
-        <Link to={onboardUrl} className="pk-btn import" style={{ background: "var(--div-dark)", textDecoration: "none" }}><UserPlus size={14} aria-hidden="true" />New client</Link>
+        <Link to={onboardUrl} className="pk-btn grn"><UserPlus size={14} aria-hidden="true" />New client</Link>
       )}
     >
       <div className="pk-tabs" role="tablist" aria-label="Filter customers">
@@ -85,7 +86,9 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
                   <span style={{ textAlign: "right" }}>
                     {c.kind === "vetting"
                       ? (c.outcome === "approved"
-                        ? <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem" }}>Ready to onboard</span>
+                        ? (isOfficer
+                          ? <Link to="/onboarding" className="rp-btn grn" style={{ padding: "3px 10px" }}>Add to Onboarding</Link>
+                          : <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem" }}>Approved</span>)
                         : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, isOfficer)}</Link>)
                       : <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} onClick={() => toast.info("Customer details: coming soon")}>View</button>}
                   </span>

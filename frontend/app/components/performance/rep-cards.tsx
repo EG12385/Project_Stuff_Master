@@ -232,7 +232,7 @@ export function CustomerCard({ page, onOpen, onboardUrl }: { page: RepPage; onOp
       </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="button" className="rp-btn pri" onClick={onOpen}>Open customer list</button>
-        {onboardUrl && <Link to={onboardUrl} className="rp-btn"><UserPlus size={14} aria-hidden="true" />New client</Link>}
+        {onboardUrl && <Link to={onboardUrl} className="rp-btn grn"><UserPlus size={14} aria-hidden="true" />New client</Link>}
       </div>
     </Card>
   );

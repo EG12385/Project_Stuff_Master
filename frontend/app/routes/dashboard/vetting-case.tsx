@@ -11,6 +11,7 @@ import { DecisionPanel } from "@/components/vetting/decision-panel";
 import { DocumentsPanel } from "@/components/vetting/documents-panel";
 import { BRANCHES, IndividualForm } from "@/components/vetting/individual-form";
 import { StatusChip } from "@/components/vetting/status-chip";
+import { useAuth } from "@/provider/auth-context";
 import { errorMessage, fieldErrors, useSubmitCase, useUpdateCase, useVettingCase, type VettingCase, type VettingSubjectInput } from "@/hooks/use-vetting";
 
 const dt = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -78,7 +79,7 @@ function SubmitBar({ c }: { c: VettingCase }) {
     <Card className="border-primary/40 bg-primary/5 shadow-sm">
       <CardContent className="flex flex-wrap items-center gap-3 pt-6">
         <div className="flex-1">
-          <p className="text-sm font-medium">{c.status === "more_info" ? "Ready to send it back to vetting?" : "Ready to submit for vetting?"}</p>
+          <p className="text-sm font-medium">{c.status === "more_info" ? "Ready to send it back to vetting?" : "Ready to submit for vetting?"}<span className="font-normal text-muted-foreground"> You can leave and come back. This stays a draft here until you submit.</span></p>
           <p className="text-xs text-muted-foreground">{reason || "All required documents are uploaded. The vetting team will be told straight away."}</p>
         </div>
         <Button className="gap-2" disabled={!!reason || submit.isPending} onClick={() => submit.mutate(c.id, { onSuccess: () => toast.success("Submitted. The vetting team has been told."), onError: (e) => toast.error(errorMessage(e)) })}>
@@ -92,6 +93,7 @@ function SubmitBar({ c }: { c: VettingCase }) {
 export default function VettingCasePage() {
   const { caseId = "" } = useParams();
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const { data: c, isLoading, isError } = useVettingCase(caseId);
 
   if (isLoading) return <Loader />;
@@ -114,18 +116,23 @@ export default function VettingCasePage() {
           <h1 className="text-2xl font-bold">{c.name}</h1>
           <StatusChip status={c.status} />
         </div>
-        <p className="text-sm text-muted-foreground">Individual · {c.salesRepName ? `Sales rep ${c.salesRepName}` : ""}{c.submittedAt ? ` · submitted ${dt(c.submittedAt)}` : " · not submitted yet"}</p>
+        <p className="text-sm text-muted-foreground">Individual · {c.salesRepName ? `Sales rep ${c.salesRepName}` : ""}{c.submittedAt ? ` · submitted ${dt(c.submittedAt)}` : " · draft, not submitted yet"}</p>
       </div>
 
       {c.decision && (
         <div role="status" className={`rounded-lg border-2 p-4 text-sm ${c.decision.outcome === "approved" ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : c.decision.outcome === "declined" ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/30 dark:text-red-200" : "border-orange-400 bg-orange-50 text-orange-900 dark:bg-orange-950/30 dark:text-orange-200"}`}>
           <p className="font-semibold">{c.decision.outcome === "approved" ? "Approved" : c.decision.outcome === "declined" ? "Declined" : "More information needed"} by {c.decision.byName}, {dt(c.decision.at)}</p>
           {c.decision.reason && <p className="mt-1">{c.decision.reason}</p>}
-          {c.decision.outcome === "approved" && <p className="mt-1">The customer can now be onboarded.</p>}
+          {c.decision.outcome === "approved" && (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p>Vetting is complete. The client can now be added in Onboarding{isAdmin ? ", where the usual process follows." : " by an admin."}</p>
+              {isAdmin && <Button asChild size="sm" className="bg-emerald-300 font-bold text-emerald-950 hover:bg-emerald-200"><Link to="/onboarding">Add to Onboarding</Link></Button>}
+            </div>
+          )}
           {c.decision.outcome === "more_info" && c.isOwner && <p className="mt-1">Fix the items below, then resubmit.</p>}
         </div>
       )}
-      {c.isOwner && c.status === "in_vetting" && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">With the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
+      {c.isOwner && c.status === "in_vetting" && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Vetting in progress, with the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
 
       <Details c={c} />
 

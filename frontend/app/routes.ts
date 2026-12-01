@@ -83,6 +83,7 @@ export default [
     route("onboarding/new", "routes/dashboard/onboarding-new.tsx"),
     route("strategy", "routes/dashboard/strategy.tsx"),
     route("vetting", "routes/dashboard/vetting.tsx"),
+    route("vetting/new", "routes/dashboard/vetting-new.tsx"),
     route("vetting/:caseId", "routes/dashboard/vetting-case.tsx"),
     route("exco", "routes/dashboard/exco.tsx"),
     route("kpi", "routes/dashboard/kpi.tsx"),

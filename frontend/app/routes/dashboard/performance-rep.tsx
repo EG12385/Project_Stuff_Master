@@ -51,7 +51,7 @@ export default function PerformanceRep() {
   const accent = { "--div": a.div, "--div-dark": a.dark, "--div-strip": a.strip } as React.CSSProperties;
   const counts = data.rep.counts;
   const avatar = avatarFor(data.rep.name, data.avatar);
-  const onboardUrl = data.isSelf || isAdmin ? `/onboarding/new?${new URLSearchParams({ rep: data.rep.name, branch: data.division.branch }).toString()}` : undefined;
+  const onboardUrl = data.isSelf || isAdmin ? `/vetting/new?${new URLSearchParams({ rep: data.rep.name, branch: data.division.branch }).toString()}` : undefined;
   const inactive = data.rep.clients.filter((c) => (c.kind === "billing" && c.status === "Stopped") || (c.kind === "onboarding" && (c.status === "Suspended" || c.status === "Inactive"))).length;
 
   return (

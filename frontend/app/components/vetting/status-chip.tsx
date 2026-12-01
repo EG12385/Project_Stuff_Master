@@ -3,7 +3,7 @@ import type { VettingStatus } from "@/hooks/use-vetting";
 
 export const STATUS_LABEL: Record<VettingStatus, string> = {
   draft: "Draft",
-  in_vetting: "In vetting",
+  in_vetting: "Vetting in progress",
   more_info: "More information needed",
   approved: "Approved",
   declined: "Declined",
