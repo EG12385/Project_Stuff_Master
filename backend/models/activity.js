@@ -30,12 +30,14 @@ const activityLogSchema = new Schema(
         "created_onboarding",
         "updated_onboarding",
         "deleted_onboarding",
+        "imported_performance",
+        "deleted_performance",
       ],
     },
     resourceType: {
       type: String,
       required: true,
-      enum: ["Task", "Project", "Workspace", "Comment", "User", "Onboarding"],
+      enum: ["Task", "Project", "Workspace", "Comment", "User", "Onboarding", "Performance"],
     },
     resourceId: {
       type: Schema.Types.ObjectId,

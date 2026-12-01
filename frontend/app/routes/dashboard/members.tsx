@@ -40,7 +40,7 @@ const TITLES = [
   "Sales Representative", "Account Manager", "CRM", "Field Services", "Support",
 ];
 const MODULES = [
-  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" },
+  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" }, { k: "performance", l: "Performance packs" },
   { k: "onboarding", l: "Onboarding" }, { k: "vetting", l: "Vetting" },
 ];
 

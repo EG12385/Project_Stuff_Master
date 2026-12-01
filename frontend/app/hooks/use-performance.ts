@@ -1,13 +1,15 @@
-import { fetchData } from "@/lib/fetch-util";
-import { useQuery } from "@tanstack/react-query";
+import { deleteData, fetchData, postData } from "@/lib/fetch-util";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PackReport } from "@/lib/performance-import";
 import type { VettingStage } from "@/hooks/use-vetting";
 
 export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number }
-export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals }
+export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[] }
 
 // One row in a sales rep's client list: either an onboarded client or a customer on its way through vetting.
 export type ClientRow =
   | { kind: "onboarding"; id: string; name: string; type: string; status: "New" | "Active" | "Suspended" | "Inactive"; accountId: string }
+  | { kind: "billing"; id: string; name: string; type: string; status: "Active" | "Stopped"; partner: string; lastOrder: string; stoppedDate: string; services: string[] }
   | { kind: "vetting"; id: string; name: string; type: string; stage: VettingStage; outcome: "approved" | "declined" | ""; status: string };
 
 export interface RepSummary {
@@ -23,7 +25,46 @@ export interface DivisionDetail {
   reps?: RepSummary[];
   /** "all" = this person sees every vetting row (vetting officer or admin); "own" = only the customers they put forward */
   vettingScope?: "all" | "own";
+  /** the monthly pack: whether this person may view it, and whether they may import it */
+  pack?: { canView: boolean; canEdit: boolean } | null;
 }
 
 export const useDivisions = () => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
 export const useDivision = (key: string) => useQuery<DivisionDetail>({ queryKey: ["performance", "division", key], queryFn: () => fetchData(`/performance/divisions/${key}`), enabled: !!key, retry: false });
+
+/* ---- the monthly performance pack (imported Excel workbook) ---- */
+export interface PackPeriod { id: string; period: string; importedAt: string; importedByName: string; sourceFile: string }
+export interface PackList { canView: boolean; canEdit: boolean; periods: PackPeriod[] }
+export interface PackData { id: string; period: string; importedAt: string; importedByName: string; sourceFile: string; report: PackReport }
+
+const packKey = (division: string) => ["performance", "pack", division];
+
+export const usePackList = (division: string, enabled = true) =>
+  useQuery<PackList>({ queryKey: [...packKey(division), "list"], queryFn: () => fetchData(`/performance/divisions/${division}/reports`), enabled: enabled && !!division });
+
+// id = a report id, or "latest"
+export const usePack = (division: string, id: string, enabled = true) =>
+  useQuery<PackData>({ queryKey: [...packKey(division), "one", id], queryFn: () => fetchData(`/performance/divisions/${division}/reports/${id}`), enabled: enabled && !!division && !!id, retry: false });
+
+export const useSavePack = (division: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { report: PackReport; sourceFile: string }) => postData<{ id: string; period: string; replaced: boolean }>(`/performance/divisions/${division}/reports`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: packKey(division) });
+      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+      qc.invalidateQueries({ queryKey: ["performance", "divisions"] });
+    },
+  });
+};
+
+export const useDeletePack = (division: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteData(`/performance/divisions/${division}/reports/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: packKey(division) });
+      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+    },
+  });
+};

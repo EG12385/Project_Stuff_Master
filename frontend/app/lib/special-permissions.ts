@@ -35,6 +35,15 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
     options: [{ key: "solutionsarchitect:manage", label: "Manage scenarios" }],
   },
   {
+    id: "performance",
+    title: "Performance: monthly packs",
+    hint: "Who imports each division's monthly Excel workbook. To let someone VIEW the packs (figures, targets and billing clients), give them the Performance section access above. Admins can always import and view.",
+    options: [
+      { key: "performance:commercial-north", label: "Commercial North pack" },
+      { key: "performance:commercial-south", label: "Commercial South pack" },
+    ],
+  },
+  {
     id: "vetting",
     title: "Vetting",
     hint: "For the people who vet new customers: they are told about new requests, review the documents, run the credit check and approve or decline. Admins and Super Admins can always do this.",

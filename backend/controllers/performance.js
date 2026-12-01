@@ -1,27 +1,38 @@
 import Onboarding from "../models/onboarding.js";
 import VettingCase from "../models/vetting-case.js";
+import DivisionReport from "../models/division-report.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
+import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
 import { CUSTOMER_TYPE, fullName, stageOf } from "../libs/vetting-stage.js";
 
 // Performance: one page per division. For the sales divisions each sales rep's client list is built from real data:
+//   - the monthly performance pack (the imported Excel workbook): clients from billing, Active or Stopped,
 //   - Onboarding records (clients that have been onboarded: New, Active, Suspended, Inactive), and
 //   - Vetting cases (customers on their way in: not submitted, pending, in progress, awaiting information, decided).
 // Vetting rows are only shown to vetting officers and admins (everything) or to the rep who created the case (their own).
+// The pack's figures (MRC, gross profit, targets) and billing clients are shown to people who may view the pack, and a
+// rep always sees their own billing clients. Who may import a pack: admins, or Special Permission "performance:<division>".
 const norm = (s) => String(s || "").trim().toLowerCase();
 const UNASSIGNED = "Unassigned";
 
-const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description });
+const canEditPack = (user, d) => !!d.pack && hasSpecial(user, `performance:${d.key}`);
+const canViewPack = (user, d) => !!d.pack && (canEditPack(user, d) || isAdminTier(user) || user?.modules?.performance === true);
+
+const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description, pack: !!d.pack, ...(d.pack ? { packReps: d.reps } : {}) });
+
+const SERVICE_LABELS = ["Connectivity", "Voice", "Cloud", "Software", "Hardware", "Support"];
 
 const buildSales = async (division, user) => {
   const seeAllVetting = hasSpecial(user, "vetting:manage") || isAdminTier(user);
-  const [onboardings, allCases] = await Promise.all([
+  const viewPack = canViewPack(user, division);
+  const [onboardings, allCases, latest] = await Promise.all([
     Onboarding.find({ branch: division.branch }, "name type status salesRep accountId activeDate").lean(),
     VettingCase.find({ branch: division.branch }, "status subject salesRepName createdBy documents checks submittedAt updatedAt").lean(),
+    division.pack ? DivisionReport.findOne({ division: division.key }, "report.clients report.period").sort({ updatedAt: -1 }).lean() : null,
   ]);
   const cases = seeAllVetting ? allCases : allCases.filter((c) => String(c.createdBy) === String(user._id));
-  const onboardedNames = new Set(onboardings.map((o) => norm(o.name)));
 
   // The reps: those named in v1, plus anyone who appears in the data.
   const reps = new Map();
@@ -32,7 +43,22 @@ const buildSales = async (division, user) => {
   };
   (division.reps || []).forEach(rep);
 
+  // Billing clients from the latest pack. A rep always sees their own; others need permission to view the pack.
+  const packSeen = new Set();
+  for (const [i, c] of (latest?.report?.clients ?? []).entries()) {
+    if (!viewPack && norm(c.rep) !== norm(user.name)) continue;
+    const r = rep(c.rep);
+    packSeen.add(norm(c.name));
+    r.clients.push({
+      kind: "billing", id: `b${i}`, name: c.name, type: c.type || "Direct", status: c.active ? "Active" : "Stopped",
+      partner: c.partner || "", lastOrder: c.lastOrder || "", stoppedDate: c.stoppedDate || "", services: (c.svc || []).map((on, n) => (on ? SERVICE_LABELS[n] : null)).filter(Boolean),
+    });
+    if (c.active) r.counts.active++; else r.counts.inactive++;
+  }
+
+  const onboardedNames = new Set(onboardings.map((o) => norm(o.name)));
   for (const o of onboardings) {
+    if (packSeen.has(norm(o.name))) continue; // already shown from billing
     const r = rep(o.salesRep);
     r.clients.push({ kind: "onboarding", id: String(o._id), name: o.name, type: o.type || "Not set", status: o.status, accountId: o.accountId || "" });
     if (o.status === "Active") r.counts.active++;
@@ -42,7 +68,7 @@ const buildSales = async (division, user) => {
   for (const c of cases) {
     const stage = stageOf(c);
     // An approved customer that has since been onboarded is shown once, as the Onboarding record.
-    if (c.status === "approved" && onboardedNames.has(norm(fullName(c)))) continue;
+    if (c.status === "approved" && (onboardedNames.has(norm(fullName(c))) || packSeen.has(norm(fullName(c))))) continue;
     const r = rep(c.salesRepName);
     r.clients.push({
       kind: "vetting", id: String(c._id), name: fullName(c), type: CUSTOMER_TYPE[c.customerType || "individual"] || "Individual",
@@ -63,6 +89,9 @@ const buildSales = async (division, user) => {
   return { totals, reps: list, vettingScope: seeAllVetting ? "all" : "own" };
 };
 
+const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
+const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
+
 // Landing page: every division, with headline numbers for the sales divisions.
 const listDivisions = async (req, res) => {
   try {
@@ -73,23 +102,80 @@ const listDivisions = async (req, res) => {
       out.push(item);
     }
     res.status(200).json({ divisions: out });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Internal server error" });
-  }
+  } catch (error) { oops(res, error); }
 };
 
 const getDivision = async (req, res) => {
   try {
     const d = DIVISIONS.find((x) => x.key === req.params.key);
-    if (!d) return res.status(404).json({ message: "Division not found" });
+    if (!d) return fail(res, 404, "Division not found");
     const body = { division: meta(d) };
-    if (d.kind === "sales") Object.assign(body, await buildSales(d, req.user));
+    if (d.kind === "sales") Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
     res.status(200).json(body);
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Internal server error" });
-  }
+  } catch (error) { oops(res, error); }
 };
 
-export { listDivisions, getDivision };
+/* ---------- the monthly performance pack (imported Excel workbook) ---------- */
+const packDivision = (req, res) => {
+  const d = DIVISIONS.find((x) => x.key === req.params.key);
+  if (!d) { fail(res, 404, "Division not found"); return null; }
+  if (!d.pack) { fail(res, 404, "This division has no monthly pack yet"); return null; }
+  return d;
+};
+
+// The imported periods, newest import first. People who may not view the pack get an empty list.
+const listReports = async (req, res) => {
+  try {
+    const d = packDivision(req, res); if (!d) return;
+    const view = canViewPack(req.user, d);
+    const rows = view ? await DivisionReport.find({ division: d.key }, "period importedByName updatedAt sourceFile").sort({ updatedAt: -1 }).lean() : [];
+    res.status(200).json({
+      canView: view, canEdit: canEditPack(req.user, d),
+      periods: rows.map((r) => ({ id: r._id, period: r.period, importedAt: r.updatedAt, importedByName: r.importedByName, sourceFile: r.sourceFile })),
+    });
+  } catch (error) { oops(res, error); }
+};
+
+const getReport = async (req, res) => {
+  try {
+    const d = packDivision(req, res); if (!d) return;
+    if (!canViewPack(req.user, d)) return fail(res, 403, "You do not have access to this division's monthly pack");
+    const row = req.params.id === "latest"
+      ? await DivisionReport.findOne({ division: d.key }).sort({ updatedAt: -1 }).lean()
+      : await DivisionReport.findOne({ _id: req.params.id, division: d.key }).lean();
+    if (!row) return fail(res, 404, "No report found");
+    res.status(200).json({ id: row._id, period: row.period, importedAt: row.updatedAt, importedByName: row.importedByName, sourceFile: row.sourceFile, report: row.report });
+  } catch (error) { oops(res, error); }
+};
+
+// Import (or replace) the report for a period.
+const saveReport = async (req, res) => {
+  try {
+    const d = packDivision(req, res); if (!d) return;
+    if (!canEditPack(req.user, d)) return fail(res, 403, "You do not have permission to import this division's monthly pack");
+    const { report, sourceFile = "" } = req.body;
+    const existed = !!(await DivisionReport.exists({ division: d.key, period: report.period }));
+    const row = await DivisionReport.findOneAndUpdate(
+      { division: d.key, period: report.period },
+      { $set: { report, sourceFile, importedBy: req.user._id, importedByName: req.user.name || "" } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    await recordActivity(req.user._id, "imported_performance", "Performance", row._id, {
+      action: existed ? "Replaced" : "Imported", subject: `${d.name} ${report.period}`, description: `${existed ? "replaced" : "imported"} the ${d.name} monthly pack for ${report.period}`,
+    });
+    res.status(existed ? 200 : 201).json({ id: row._id, period: row.period, replaced: existed });
+  } catch (error) { oops(res, error); }
+};
+
+const deleteReport = async (req, res) => {
+  try {
+    const d = packDivision(req, res); if (!d) return;
+    if (!canEditPack(req.user, d)) return fail(res, 403, "You do not have permission to remove this division's monthly pack");
+    const row = await DivisionReport.findOneAndDelete({ _id: req.params.id, division: d.key });
+    if (!row) return fail(res, 404, "No report found");
+    await recordActivity(req.user._id, "deleted_performance", "Performance", row._id, { action: "Removed", subject: `${d.name} ${row.period}`, description: `removed the ${d.name} monthly pack for ${row.period}` });
+    res.status(200).json({ ok: true });
+  } catch (error) { oops(res, error); }
+};
+
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport };
