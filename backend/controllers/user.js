@@ -7,7 +7,7 @@ import { sendEmail } from "../libs/send-email.js";
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.find({})
-      .select("name email role status regions departments title modules specialPermissions profilePicture")
+      .select("name email role status regions departments title modules specialPermissions profilePicture reportsTo")
       .sort({ name: 1 });
 
     res.status(200).json(users);
@@ -80,8 +80,11 @@ const adminUpdateUser = async (req, res) => {
 
     const allowed = [
       "name", "profilePicture", "role", "status",
-      "regions", "departments", "title", "modules", "specialPermissions", "authorizedProjects",
+      "regions", "departments", "title", "modules", "specialPermissions", "authorizedProjects", "reportsTo",
     ];
+    if (req.body.reportsTo && String(req.body.reportsTo) === String(id)) {
+      return res.status(400).json({ message: "A person cannot report to themselves" });
+    }
     for (const field of allowed) {
       if (req.body[field] !== undefined) user[field] = req.body[field];
     }

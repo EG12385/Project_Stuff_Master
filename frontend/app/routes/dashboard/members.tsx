@@ -106,14 +106,15 @@ type Form = {
   regions: string[]; departments: string[]; title: string;
   modules: Record<string, boolean>;
   specialPermissions: Record<string, boolean>;
+  reportsTo: string;
 };
 const emptyForm = (): Form => ({
   name: "", email: "", role: "user",
-  regions: [], departments: [], title: "", modules: {}, specialPermissions: {},
+  regions: [], departments: [], title: "", modules: {}, specialPermissions: {}, reportsTo: "",
 });
 
 /* ---- Shared attribute fields (invite + edit) ---- */
-const AttributeFields = ({ form, set }: { form: Form; set: (f: Partial<Form>) => void }) => {
+const AttributeFields = ({ form, set, people, selfId }: { form: Form; set: (f: Partial<Form>) => void; people?: User[]; selfId?: string }) => {
   const toggle = (key: "regions" | "departments") => (v: string) =>
     set({ [key]: form[key].includes(v) ? form[key].filter((x) => x !== v) : [...form[key], v] } as Partial<Form>);
   const toggleModule = (k: string) =>
@@ -145,6 +146,19 @@ const AttributeFields = ({ form, set }: { form: Form; set: (f: Partial<Form>) =>
           </Select>
         </div>
       </div>
+      {people && (
+        <div className="space-y-1">
+          <label className="text-sm font-medium text-foreground">Reports to</label>
+          <Select value={form.reportsTo || "none"} onValueChange={(v) => set({ reportsTo: v === "none" ? "" : v })}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">—</SelectItem>
+              {people.filter((u) => u._id !== selfId && u.status !== "disabled").map((u) => <SelectItem key={u._id} value={u._id}>{u.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Their manager. A sales rep's page in Performance is open to the rep, this person and admins.</p>
+        </div>
+      )}
       <div className="space-y-1">
         <label className="text-sm font-medium text-foreground">Regions</label>
         <ChipToggle options={REGIONS.map((r) => ({ v: r, l: r }))} selected={form.regions} onToggle={toggle("regions")} />
@@ -248,17 +262,18 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
     name: user.name, email: user.email, role: user.role,
     regions: user.regions ?? [], departments: user.departments ?? [],
     title: user.title ?? "", modules: user.modules ?? {},
-    specialPermissions: user.specialPermissions ?? {},
+    specialPermissions: user.specialPermissions ?? {}, reportsTo: (user.reportsTo as string) ?? "",
   });
   const set = (f: Partial<Form>) => setForm((prev) => ({ ...prev, ...f }));
   const update = useAdminUpdateUser();
+  const { data: people } = useGetUsersQuery();
   const isSelf = user._id === me?._id;
   const isBlocked = user.status === "disabled";
 
   const save = () => {
-    const { email: _e, ...rest } = form;
+    const { email: _e, reportsTo, ...rest } = form;
     update.mutate(
-      { id: user._id, data: rest as MemberSettings },
+      { id: user._id, data: { ...rest, reportsTo: reportsTo || null } as MemberSettings },
       {
         onSuccess: () => { toast.success("Member updated"); onClose(); },
         onError: (e: any) => toast.error(e?.response?.data?.message || "Failed to update"),
@@ -283,7 +298,7 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
         <p className="text-sm text-foreground/60">
           {user.email}{isBlocked && <span className="ml-2 text-red-600 font-semibold">· Blocked</span>}
         </p>
-        <AttributeFields form={form} set={set} />
+        <AttributeFields form={form} set={set} people={people} selfId={user._id} />
         <DialogFooter className="sm:justify-between gap-2">
           {isSelf ? <span className="text-xs text-muted-foreground self-center">You can't block your own account.</span> : (
             <Button variant={isBlocked ? "outline" : "destructive"} onClick={toggleBlock} disabled={update.isPending}>

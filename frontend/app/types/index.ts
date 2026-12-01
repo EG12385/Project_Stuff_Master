@@ -15,6 +15,8 @@ export interface User {
   title?: string;
   modules?: Record<string, boolean>;
   specialPermissions?: Record<string, boolean>;
+  /** the person this member reports to (their manager) */
+  reportsTo?: string | null;
 }
 
 export interface Workspace {

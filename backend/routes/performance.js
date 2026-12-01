@@ -3,7 +3,7 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
-import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport } from "../controllers/performance.js";
+import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget } from "../controllers/performance.js";
 
 const router = express.Router();
 const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
@@ -54,5 +54,14 @@ router.get("/divisions/:key/reports", ...staff, validateRequest({ params: z.obje
 router.get("/divisions/:key/reports/:id", ...staff, validateRequest({ params: z.object({ key, id: z.union([z.literal("latest"), z.string().regex(/^[a-f0-9]{24}$/)]) }) }), getReport);
 router.post("/divisions/:key/reports", ...staff, validateRequest({ params: z.object({ key }), body: reportBody }), saveReport);
 router.delete("/divisions/:key/reports/:id", ...staff, validateRequest({ params: z.object({ key, id: z.string().regex(/^[a-f0-9]{24}$/) }) }), deleteReport);
+
+const repName = z.string().min(2).max(80);
+router.get("/divisions/:key/reps/:rep", ...staff, validateRequest({ params: z.object({ key, rep: repName }) }), getRep);
+router.put(
+  "/divisions/:key/reps/:rep/target",
+  ...staff,
+  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ newMrc: num.min(0).max(100000000), nrcGp: num.min(0).max(100000000) }).strict() }),
+  saveTarget
+);
 
 export default router;

@@ -35,6 +35,7 @@ export interface MemberSettings {
   modules?: Record<string, boolean>;
   specialPermissions?: Record<string, boolean>;
   authorizedProjects?: string[];
+  reportsTo?: string | null;
 }
 
 // SuperAdmin: update another user's settings (role, attributes, picture…).

@@ -1,22 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Construction, FileSpreadsheet, Users } from "lucide-react";
-import { toast } from "sonner";
 import { Loader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PackClientsPanel } from "@/components/performance/pack-clients-panel";
 import { PackImportDialog } from "@/components/performance/pack-import-dialog";
-import { ACCENTS, PackDashboard } from "@/components/performance/pack-view";
-import { useDeletePack, useDivision, usePack, usePackList } from "@/hooks/use-performance";
-import { errorMessage } from "@/hooks/use-vetting";
+import { PackDashboard } from "@/components/performance/pack-view";
+import { useDivision, usePack, usePackList } from "@/hooks/use-performance";
 import { useAuth } from "@/provider/auth-context";
 import { cn } from "@/lib/utils";
 
 // A division's page. Sales divisions (Commercial North and South, Enterprise): when the monthly pack has been imported
 // (and you may see it) the page is the full performance dashboard, as in SLiM v1. Otherwise it shows the headline
-// numbers and one card per sales rep. Either way, a rep's clients open from "View clients" (a slide-over), and that is
-// where "Onboard a customer" lives: never on the division page itself.
+// numbers and one card per sales rep. Either way, "View clients" opens the sales rep's own page, and "Onboard a customer"
+// lives there (in the customer list): never on the division page itself.
 const norm = (s?: string) => String(s || "").trim().toLowerCase();
 
 const Tile = ({ label, value, tone }: { label: string; value: number; tone?: "warn" }) => (
@@ -33,10 +30,9 @@ export default function PerformanceDivision() {
   const { data, isLoading, isError } = useDivision(division);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const myName = norm((user as any)?.name);
   const [importing, setImporting] = useState(false);
-  const [clientsRep, setClientsRep] = useState<string | null>(null);
 
   const hasPack = !!data?.division.pack;
   const canView = !!data?.pack?.canView;
@@ -44,7 +40,6 @@ export default function PerformanceDivision() {
   const packList = usePackList(division, hasPack && canView);
   const periodParam = params.get("period") ?? "latest";
   const pack = usePack(division, periodParam, hasPack && canView && (packList.data?.periods.length ?? 0) > 0);
-  const del = useDeletePack(division);
 
   if (isLoading) return <Loader />;
   if (isError || !data) {
@@ -80,19 +75,6 @@ export default function PerformanceDivision() {
   const reps = data.reps ?? [];
   const periods = packList.data?.periods ?? [];
   const current = pack.data;
-  const isOfficer = data.vettingScope === "all";
-  const accent = ACCENTS[division] ?? ACCENTS["commercial-north"];
-  const accentStyle = { "--div": accent.div, "--div-dark": accent.dark, "--div-strip": accent.strip } as React.CSSProperties;
-
-  // Onboard a customer is offered inside View clients: for your own clients, or for any rep if you are an admin.
-  const onboardUrlFor = (rep: string) =>
-    isAdmin || norm(rep) === myName ? `/onboarding/new?${new URLSearchParams({ rep, branch: d.branch }).toString()}` : undefined;
-  const panelRep = clientsRep ? reps.find((r) => r.name === clientsRep) : undefined;
-
-  const remove = () => {
-    if (!current || !window.confirm(`Remove the ${current.period} pack for ${d.name}? This cannot be undone.`)) return;
-    del.mutate(current.id, { onSuccess: () => { toast.success("Pack removed"); setParams({}, { replace: true }); }, onError: (e) => toast.error(errorMessage(e)) });
-  };
   const importDialog = hasPack && (
     <PackImportDialog open={importing} onClose={() => setImporting(false)} division={division} repNames={d.packReps ?? []} existing={periods} onSaved={() => setParams({}, { replace: true })} />
   );
@@ -103,11 +85,10 @@ export default function PerformanceDivision() {
       <div className="space-y-6">
         <div>{back}<h1 className="text-2xl font-bold">{d.name}</h1><p className="text-sm text-muted-foreground">{d.description}</p></div>
         <PackDashboard
-          division={d} report={current.report} period={current.period} periods={periods} currentId={current.id}
-          onPeriodChange={(id) => setParams({ period: id }, { replace: true })}
-          canEdit={canEdit} onImport={() => setImporting(true)} onRemove={remove}
+          division={d} report={current.report} targets={data.targets}
+          canEdit={canEdit} onImport={() => setImporting(true)}
           importedInfo={`Monthly pack for ${current.period}, imported ${new Date(current.importedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} by ${current.importedByName || "someone"}${current.sourceFile ? ` from ${current.sourceFile}` : ""}.`}
-          reps={reps} inVetting={totals.inVetting} isOfficer={isOfficer} onboardUrlFor={onboardUrlFor}
+          reps={reps} inVetting={totals.inVetting}
         />
         {importDialog}
       </div>
@@ -148,13 +129,12 @@ export default function PerformanceDivision() {
               <p className="font-semibold">{r.name}{norm(r.name) === myName && <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">You</span>}</p>
               <p className="mt-1 text-sm text-muted-foreground">{r.total} client{r.total === 1 ? "" : "s"} · {r.counts.active} active</p>
               {r.counts.inVetting > 0 && <p className="text-sm font-medium text-amber-600">{r.counts.inVetting} in vetting</p>}
-              <Button variant="outline" size="sm" className="mt-3 gap-2 self-start" onClick={() => setClientsRep(r.name)}><Users className="size-4" />View clients</Button>
+              <Button asChild variant="outline" size="sm" className="mt-3 gap-2 self-start"><Link to={`/performance/${division}/rep/${encodeURIComponent(r.name)}`}><Users className="size-4" />View clients</Link></Button>
             </div>
           ))}
         </div>
       </section>
 
-      {panelRep && <PackClientsPanel rep={panelRep} accent={accentStyle} isOfficer={isOfficer} onboardUrl={onboardUrlFor(panelRep.name)} onClose={() => setClientsRep(null)} />}
       {importDialog}
     </div>
   );

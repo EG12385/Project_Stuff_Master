@@ -1,10 +1,12 @@
 import Onboarding from "../models/onboarding.js";
 import VettingCase from "../models/vetting-case.js";
 import DivisionReport from "../models/division-report.js";
+import PerformanceTarget from "../models/performance-target.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
+import { canManageRep, canViewRepPage, isRepSelf } from "../libs/performance-access.js";
 import { CUSTOMER_TYPE, fullName, stageOf } from "../libs/vetting-stage.js";
 
 // Performance: one page per division. For the sales divisions each sales rep's client list is built from real data:
@@ -24,7 +26,10 @@ const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch 
 
 const SERVICE_LABELS = ["Connectivity", "Voice", "Cloud", "Software", "Hardware", "Support"];
 
-const buildSales = async (division, user) => {
+// asRep: build the list for one rep's own page. Access to that page was already checked, so that rep's vetting rows and
+// billing clients are included whatever the viewer's own pack or vetting rights are.
+const buildSales = async (division, user, asRep) => {
+  const forRep = (name) => !!asRep && norm(name) === norm(asRep);
   const seeAllVetting = hasSpecial(user, "vetting:manage") || isAdminTier(user);
   const viewPack = canViewPack(user, division);
   const [onboardings, allCases, latest] = await Promise.all([
@@ -32,7 +37,7 @@ const buildSales = async (division, user) => {
     VettingCase.find({ branch: division.branch }, "status subject salesRepName createdBy documents checks submittedAt updatedAt").lean(),
     division.pack ? DivisionReport.findOne({ division: division.key }, "report.clients report.period").sort({ updatedAt: -1 }).lean() : null,
   ]);
-  const cases = seeAllVetting ? allCases : allCases.filter((c) => String(c.createdBy) === String(user._id));
+  const cases = seeAllVetting ? allCases : allCases.filter((c) => String(c.createdBy) === String(user._id) || forRep(c.salesRepName));
 
   // The reps: those named in v1, plus anyone who appears in the data.
   const reps = new Map();
@@ -46,7 +51,7 @@ const buildSales = async (division, user) => {
   // Billing clients from the latest pack. A rep always sees their own; others need permission to view the pack.
   const packSeen = new Set();
   for (const [i, c] of (latest?.report?.clients ?? []).entries()) {
-    if (!viewPack && norm(c.rep) !== norm(user.name)) continue;
+    if (!viewPack && norm(c.rep) !== norm(user.name) && !forRep(c.rep)) continue;
     const r = rep(c.rep);
     packSeen.add(norm(c.name));
     r.clients.push({
@@ -110,7 +115,14 @@ const getDivision = async (req, res) => {
     const d = DIVISIONS.find((x) => x.key === req.params.key);
     if (!d) return fail(res, 404, "Division not found");
     const body = { division: meta(d) };
-    if (d.kind === "sales") Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
+    if (d.kind === "sales") {
+      Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
+      // Monthly targets set in SLiM (they replace the target in the Excel workbook). Shown with the pack's figures.
+      if (d.pack && canViewPack(req.user, d)) {
+        const t = await PerformanceTarget.find({ division: d.key }).lean();
+        body.targets = Object.fromEntries(t.map((x) => [x.rep, { newMrc: x.newMrc, nrcGp: x.nrcGp }]));
+      }
+    }
     res.status(200).json(body);
   } catch (error) { oops(res, error); }
 };
@@ -178,4 +190,59 @@ const deleteReport = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport };
+/* ---------- a sales rep's page ---------- */
+const getRep = async (req, res) => {
+  try {
+    const d = DIVISIONS.find((x) => x.key === req.params.key);
+    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
+    const repName = req.params.rep;
+    if (!(await canViewRepPage(req.user, repName))) return fail(res, 403, "This page is for the sales rep, their manager and admins");
+    const built = await buildSales(d, req.user, repName);
+    const rep = built.reps.find((r) => norm(r.name) === norm(repName));
+    if (!rep) return fail(res, 404, "Sales rep not found in this division");
+
+    const latest = d.pack ? await DivisionReport.findOne({ division: d.key }).sort({ updatedAt: -1 }).lean() : null;
+    const report = latest?.report;
+    const perf = report?.reps?.find((r) => norm(r.name) === norm(rep.name));
+    // This rep's SOFs: those of their billing clients, matched by name (as in v1).
+    const strip = (x) => norm(x).replace(/^[a-z0-9]+\s*-\s*/, "");
+    const names = new Set((report?.clients ?? []).filter((c) => norm(c.rep) === norm(rep.name)).flatMap((c) => [norm(c.name), strip(c.name)]));
+    const sofs = (report?.sofs ?? []).filter((s) => names.has(norm(s.company)) || names.has(strip(s.company)));
+    const setting = await PerformanceTarget.findOne({ division: d.key, rep: rep.name }).lean();
+    res.status(200).json({
+      division: meta(d),
+      rep: { name: rep.name, total: rep.total, counts: rep.counts, clients: rep.clients },
+      isSelf: isRepSelf(req.user, rep.name),
+      canEditTarget: await canManageRep(req.user, rep.name),
+      pack: latest ? { period: latest.period, importedAt: latest.updatedAt } : null,
+      months: perf?.months ?? [],
+      target: setting
+        ? { newMrc: setting.newMrc, nrcGp: setting.nrcGp, source: "setting", updatedByName: setting.updatedByName, updatedAt: setting.updatedAt }
+        : { newMrc: perf?.target?.newMrc ?? 0, nrcGp: perf?.target?.nrcGp ?? 0, source: perf ? "pack" : "none" },
+      account: report?.accounts?.find((a) => norm(a.rep) === norm(rep.name)) ?? null,
+      highlight: report?.highlights?.[rep.name] ?? null,
+      sofs,
+      sofTotal: report?.sofs?.length ?? 0,
+    });
+  } catch (error) { oops(res, error); }
+};
+
+const saveTarget = async (req, res) => {
+  try {
+    const d = DIVISIONS.find((x) => x.key === req.params.key);
+    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
+    const repName = req.params.rep;
+    if (!(await canManageRep(req.user, repName))) return fail(res, 403, "Only the rep's manager or an admin can change targets");
+    const row = await PerformanceTarget.findOneAndUpdate(
+      { division: d.key, rep: repName },
+      { $set: { newMrc: req.body.newMrc, nrcGp: req.body.nrcGp, updatedBy: req.user._id, updatedByName: req.user.name || "" } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    await recordActivity(req.user._id, "updated_performance", "Performance", row._id, {
+      action: "Updated", subject: `${repName} targets`, description: `set ${repName}'s targets in ${d.name}: new MRC R${row.newMrc}, NRC GP R${row.nrcGp}`,
+    });
+    res.status(200).json({ newMrc: row.newMrc, nrcGp: row.nrcGp, updatedByName: row.updatedByName, updatedAt: row.updatedAt });
+  } catch (error) { oops(res, error); }
+};
+
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget };

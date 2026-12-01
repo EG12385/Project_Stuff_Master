@@ -35,6 +35,9 @@ password: {
  // Fine-grained EDIT rights (SuperAdmin-set), e.g. { "productwheel:cat:connectivity": true }.
  // See libs/special-permissions.js.
  specialPermissions: { type: Object, default: {} },
+ // Who this person reports to (their manager). Set by a Super Admin in Members. A sales rep's page in Performance is open to
+ // the rep, this manager and admins.
+ reportsTo: { type: Schema.Types.ObjectId, ref: "User", default: null },
  // Clients: which projects they may view.
  authorizedProjects: [{ type: Schema.Types.ObjectId, ref: "Project" }],
  profilePicture: { type: String },

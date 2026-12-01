@@ -32,6 +32,7 @@ const activityLogSchema = new Schema(
         "deleted_onboarding",
         "imported_performance",
         "deleted_performance",
+        "updated_performance",
       ],
     },
     resourceType: {

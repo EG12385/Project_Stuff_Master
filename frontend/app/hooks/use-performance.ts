@@ -1,6 +1,6 @@
-import { deleteData, fetchData, postData } from "@/lib/fetch-util";
+import { deleteData, fetchData, postData, updateData } from "@/lib/fetch-util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PackReport } from "@/lib/performance-import";
+import type { PackAccount, PackHighlight, PackMonth, PackReport, PackSof } from "@/lib/performance-import";
 import type { VettingStage } from "@/hooks/use-vetting";
 
 export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number }
@@ -27,6 +27,8 @@ export interface DivisionDetail {
   vettingScope?: "all" | "own";
   /** the monthly pack: whether this person may view it, and whether they may import it */
   pack?: { canView: boolean; canEdit: boolean } | null;
+  /** monthly targets set in SLiM, per rep (only for people who may view the pack) */
+  targets?: Record<string, { newMrc: number; nrcGp: number }>;
 }
 
 export const useDivisions = () => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
@@ -64,6 +66,36 @@ export const useDeletePack = (division: string) => {
     mutationFn: (id: string) => deleteData(`/performance/divisions/${division}/reports/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: packKey(division) });
+      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+    },
+  });
+};
+
+/* ---- a sales rep's own page ---- */
+export interface RepTarget { newMrc: number; nrcGp: number; source: "setting" | "pack" | "none"; updatedByName?: string; updatedAt?: string }
+export interface RepPage {
+  division: DivisionMeta;
+  rep: RepSummary;
+  isSelf: boolean;
+  canEditTarget: boolean;
+  pack: { period: string; importedAt: string } | null;
+  months: PackMonth[];
+  target: RepTarget;
+  account: PackAccount | null;
+  highlight: PackHighlight | null;
+  sofs: PackSof[];
+  sofTotal: number;
+}
+
+export const useRep = (division: string, rep: string) =>
+  useQuery<RepPage>({ queryKey: ["performance", "rep", division, rep], queryFn: () => fetchData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}`), enabled: !!division && !!rep, retry: false });
+
+export const useSaveTarget = (division: string, rep: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { newMrc: number; nrcGp: number }) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/target`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
       qc.invalidateQueries({ queryKey: ["performance", "division", division] });
     },
   });

@@ -1,11 +1,11 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { FileSpreadsheet, ListOrdered, Trash2, Users } from "lucide-react";
+import { Link } from "react-router";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { FileSpreadsheet, Users } from "lucide-react";
 import { C } from "@/lib/palette";
 import type { PackReport } from "@/lib/performance-import";
-import type { DivisionMeta, PackPeriod, RepSummary } from "@/hooks/use-performance";
-import { PackClientsPanel } from "./pack-clients-panel";
-import { PackSofPanel } from "./pack-sof-panel";
+import type { DivisionMeta, RepSummary } from "@/hooks/use-performance";
+import { Bar3D, Donut3D } from "./charts3d";
 import "./pack.css";
 
 // The division performance dashboard, a port of SLiM v1's Commercial North page: period bar, KPI strip, top performers,
@@ -14,8 +14,8 @@ import "./pack.css";
 // so it works the same whether the report came from an Excel import or, later, from the Aluxium API.
 const REP_COLORS = [C.sky, C.green, C.yellow, C.violet, C.pink, C.teal, C.orange, C.blue];
 export const ACCENTS: Record<string, { div: string; dark: string; strip: string }> = {
-  "commercial-north": { div: "#0ea5e9", dark: "#0369a1", strip: "#0c4a6e" },
-  "commercial-south": { div: "#d97706", dark: "#92400e", strip: "#78350f" },
+  "commercial-north": { div: "#6CC3F0", dark: "#1E7BB0", strip: "#14486a" },
+  "commercial-south": { div: "#FFA05C", dark: "#C2540E", strip: "#7a3410" },
 };
 const DEFAULT_ACCENT = ACCENTS["commercial-north"];
 const SLOGAN: Record<string, [string, string]> = {
@@ -57,19 +57,15 @@ const defaultMonth = (r: PackReport) => [...r.months].reverse().find((m) => !r.r
 export interface PackDashboardProps {
   division: DivisionMeta;
   report: PackReport;
-  period: string;
-  periods: PackPeriod[];
-  currentId: string;
-  onPeriodChange: (id: string) => void;
+  /** monthly targets set in SLiM, per rep; they replace the target read from the workbook */
+  targets?: Record<string, { newMrc: number; nrcGp: number }>;
   canEdit: boolean;
+  /** while data still comes from the Excel import: opens the import (editors only) */
   onImport: () => void;
-  onRemove: () => void;
   importedInfo: string;
   /** reps with their merged client lists (billing, onboarding, vetting) */
   reps: RepSummary[];
   inVetting: number;
-  isOfficer: boolean;
-  onboardUrlFor: (rep: string) => string | undefined;
 }
 
 export function PackDashboard(p: PackDashboardProps) {
@@ -79,13 +75,11 @@ export function PackDashboard(p: PackDashboardProps) {
   const [month, setMonth] = useState(() => defaultMonth(report));
   const cur = report.months.includes(month) ? month : defaultMonth(report);
   const [dealRep, setDealRep] = useState("__all__");
-  const [clientsRep, setClientsRep] = useState<string | null>(null);
-  const [sofRep, setSofRep] = useState<string | null | undefined>(undefined); // undefined = closed, null = all reps
 
   const color = (name: string) => REP_COLORS[Math.max(0, report.reps.findIndex((r) => r.name === name)) % REP_COLORS.length];
   const rows = useMemo(() => report.reps.map((r) => {
     const m = r.months.find((x) => x.month === cur);
-    return { name: r.name, target: r.target, m, total: m ? m.newMrc + m.upgradeMrc + m.renewalMrc : 0 };
+    return { name: r.name, target: p.targets?.[r.name] ?? r.target, m, total: m ? m.newMrc + m.upgradeMrc + m.renewalMrc : 0 };
   }), [report, cur]);
   const mrc = rows.reduce((s, r) => s + r.total, 0);
   const gp = rows.reduce((s, r) => s + (r.m?.nrcGp ?? 0), 0);
@@ -103,8 +97,6 @@ export function PackDashboard(p: PackDashboardProps) {
     const extra = p.reps.filter((r) => !report.reps.some((x) => x.name === r.name) && r.name !== "Unassigned" && r.clients.length > 0);
     return [...fromReport, ...extra];
   }, [p.reps, report.reps]);
-  const clientsPanelRep = clientsRep ? p.reps.find((r) => r.name === clientsRep) : undefined;
-  const repClientNames = (name?: string | null) => (name ? (p.reps.find((r) => r.name === name)?.clients ?? []).map((c) => c.name) : []);
   const count = (r: RepSummary, k: "active" | "inactive") => (k === "active" ? r.counts.active : r.counts.inactive);
   const slogan = SLOGAN[division.key] ?? [division.name, "Where Every Connection Drives Growth"];
 
@@ -121,18 +113,6 @@ export function PackDashboard(p: PackDashboardProps) {
               {[...report.months].reverse().map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
-          {p.periods.length > 1 && (
-            <label className="pk-period-txt" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              Pack
-              <select className="pk-select" value={p.currentId} aria-label="Choose which import to show" onChange={(e) => p.onPeriodChange(e.target.value)}>
-                {p.periods.map((x) => <option key={x.id} value={x.id}>{x.period}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="pk-bar-r">
-          {p.canEdit && <button type="button" className="pk-btn import" onClick={p.onImport}><FileSpreadsheet size={14} aria-hidden="true" />Import {division.name} report</button>}
-          {p.canEdit && <button type="button" className="pk-btn danger" onClick={p.onRemove} aria-label="Remove this pack" title="Remove this pack"><Trash2 size={14} aria-hidden="true" /></button>}
         </div>
       </div>
 
@@ -142,8 +122,25 @@ export function PackDashboard(p: PackDashboardProps) {
         <div className="pk-kpi"><div className="pk-kpi-val">{fmtR(gp)}</div><div className="pk-kpi-lbl">Gross profit (NRC)</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{margin > 0 ? `${margin}%` : "No data"}</div><div className="pk-kpi-lbl">Avg margin</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{activeClients === undefined ? "No data" : fmtN(activeClients)}</div><div className="pk-kpi-lbl">Active clients</div></div>
-        <div className="pk-kpi"><div className="pk-kpi-val" style={{ color: p.inVetting > 0 ? "#fbbf24" : undefined }}>{p.inVetting}</div><div className="pk-kpi-lbl">In vetting</div></div>
+        <div className="pk-kpi"><div className="pk-kpi-val" style={{ color: p.inVetting > 0 ? "#F8D27A" : undefined }}>{p.inVetting}</div><div className="pk-kpi-lbl">In vetting</div></div>
       </div>
+
+      {/* Division performance over the last 12 months */}
+      {report.months.length > 1 && (
+        <section className="pk-dark" style={{ paddingTop: 24, paddingBottom: 24 }}>
+          <h3 className="pk-hd">Division performance, last {Math.min(12, report.months.length)} months</h3>
+          <Chart title="Total MRC per month (new, upgrade and renewal)" height={210} label="Bar chart of the division's total MRC per month">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={report.months.slice(-12).map((m) => ({ m: m.replace(/\s+\d{4}$/, "").slice(0, 3), full: m, v: Math.round(report.reps.reduce((t, r) => { const x = r.months.find((y) => y.month === m); return t + (x ? x.newMrc + x.upgradeMrc + x.renewalMrc : 0); }, 0)) }))} margin={{ top: 14, right: 18, left: 0 }}>
+                <CartesianGrid stroke={GRID} vertical={false} />
+                <XAxis dataKey="m" tick={TICK} /><YAxis tickFormatter={kTick} tick={TICK} width={42} />
+                <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} labelFormatter={(_, pl) => pl?.[0]?.payload?.full} cursor={{ fill: "rgba(255,255,255,.04)" }} />
+                <Bar dataKey="v" name="Total MRC" fill={a.div} shape={<Bar3D />} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Chart>
+        </section>
+      )}
 
       {/* Top performers */}
       <section className="pk-podium">
@@ -197,7 +194,7 @@ export function PackDashboard(p: PackDashboardProps) {
               <div key={label} className={`pk-spot ${cls}`}>
                 <div className="pk-spot-ico" aria-hidden="true">{ico}</div>
                 <div className="pk-spot-lbl">{label}</div>
-                <div className="pk-spot-rep" style={{ color: color(who.rep) === C.yellow ? "#b45309" : "#0f1e2e" }}>{first(who.rep)}</div>
+                <div className="pk-spot-rep" style={{ color: color(who.rep) === C.yellow ? "#C2540E" : "#0f1e2e" }}>{first(who.rep)}</div>
                 <div className="pk-spot-txt">{text(who)}</div>
               </div>
             ))}
@@ -220,7 +217,7 @@ export function PackDashboard(p: PackDashboardProps) {
                     <tr key={x.rep}>
                       <td style={{ color: "rgba(255,255,255,.3)", fontWeight: 600 }}>{i + 1}</td>
                       <td><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Initials name={x.rep} color={c} /><b style={{ color: c }}>{first(x.rep)}</b></span></td>
-                      <td>{x.total}</td><td style={{ color: "#34d399", fontWeight: 700 }}>{x.active}</td><td style={{ color: "rgba(239,68,68,.65)" }}>{x.stopped}</td>
+                      <td>{x.total}</td><td style={{ color: "#6EDDB5", fontWeight: 700 }}>{x.active}</td><td style={{ color: "rgba(255,92,92,.65)" }}>{x.stopped}</td>
                       <td style={{ color: "rgba(255,255,255,.5)" }}>{x.direct}</td><td style={{ color: "rgba(255,255,255,.5)" }}>{x.resellers}</td>
                       <td><span className={`pk-bdg ${pct >= 70 ? "g" : pct >= 50 ? "a" : "r"}`}>{pct}%</span></td>
                       <td><div className="pk-contrib"><div className="pk-contrib-track"><div className="pk-fill" style={{ width: `${maxAct ? Math.round((x.active / maxAct) * 100) : 0}%`, background: c }} /></div></div></td>
@@ -228,7 +225,7 @@ export function PackDashboard(p: PackDashboardProps) {
                   );
                 })}
               </tbody>
-              <tfoot><tr><td /><td style={{ color: "rgba(255,255,255,.5)" }}>Total</td><td>{tot.total}</td><td style={{ color: "#34d399" }}>{tot.active}</td><td style={{ color: "rgba(239,68,68,.65)" }}>{tot.stopped}</td><td>{tot.direct}</td><td>{tot.resellers}</td><td /><td /></tr></tfoot>
+              <tfoot><tr><td /><td style={{ color: "rgba(255,255,255,.5)" }}>Total</td><td>{tot.total}</td><td style={{ color: "#6EDDB5" }}>{tot.active}</td><td style={{ color: "rgba(255,92,92,.65)" }}>{tot.stopped}</td><td>{tot.direct}</td><td>{tot.resellers}</td><td /><td /></tr></tfoot>
             </table></div>
           </Frame>
         );
@@ -240,27 +237,19 @@ export function PackDashboard(p: PackDashboardProps) {
           <div className="pk-charts-2">
             <Chart title="MRC by service and rep" height={190} label="Grouped bar chart of MRC by service and sales rep">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={services.rows.map((r) => ({ service: r.service, ...r.mrc }))} margin={{ left: 0, right: 8 }}>
+                <BarChart data={services.rows.map((r) => ({ service: r.service, ...r.mrc }))} margin={{ top: 12, left: 0, right: 14 }}>
                   <CartesianGrid stroke={GRID} vertical={false} />
                   <XAxis dataKey="service" tick={{ ...TICK, fontSize: 9 }} interval={0} />
                   <YAxis tickFormatter={kTick} tick={TICK} width={42} />
                   <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={{ fill: "rgba(255,255,255,.04)" }} />
                   <Legend wrapperStyle={{ fontSize: 10, color: "#fff" }} />
-                  {services.reps.map((n) => <Bar key={n} dataKey={n} name={first(n)} fill={color(n)} radius={[3, 3, 0, 0]} />)}
+                  {services.reps.map((n) => <Bar key={n} dataKey={n} name={first(n)} fill={color(n)} shape={<Bar3D />} />)}
                 </BarChart>
               </ResponsiveContainer>
             </Chart>
             {accounts && (
               <Chart title="Reseller vs direct" height={190} label="Doughnut chart of resellers, direct customers and VSP or wholesale accounts">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={[{ name: "Resellers", v: accounts.reduce((s, x) => s + x.resellers, 0) }, { name: "Direct", v: accounts.reduce((s, x) => s + x.direct, 0) }, { name: "VSP / wholesale", v: accounts.reduce((s, x) => s + x.vsp, 0) }].filter((d) => d.v > 0)} dataKey="v" nameKey="name" innerRadius="52%" outerRadius="82%" stroke="none">
-                      {[C.sky, C.green, C.yellow].map((col, i) => <Cell key={i} fill={col} />)}
-                    </Pie>
-                    <Tooltip {...TIP} />
-                    <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10, color: "#fff" }} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <Donut3D legend="bottom" data={[{ name: "Resellers", value: accounts.reduce((t, x) => t + x.resellers, 0), color: C.sky }, { name: "Direct", value: accounts.reduce((t, x) => t + x.direct, 0), color: C.green }, { name: "VSP / wholesale", value: accounts.reduce((t, x) => t + x.vsp, 0), color: C.yellow }]} />
               </Chart>
             )}
           </div>
@@ -276,12 +265,12 @@ export function PackDashboard(p: PackDashboardProps) {
           </div>
           <Chart title={`MRC by service type: ${dealRep === "__all__" ? "division total" : first(dealRep)}`} height={280} label="Horizontal bar chart of MRC by service type">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dealData} layout="vertical" margin={{ left: 20, right: 16 }}>
+              <BarChart data={dealData} layout="vertical" margin={{ left: 20, right: 22, top: 10 }}>
                 <CartesianGrid stroke={GRID} horizontal={false} />
                 <XAxis type="number" tickFormatter={kTick} tick={TICK} />
                 <YAxis type="category" dataKey="label" tick={{ ...TICK, fontSize: 10 }} width={120} />
                 <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={{ fill: "rgba(255,255,255,.04)" }} />
-                <Bar dataKey="val" name="MRC" fill={dealRep === "__all__" ? C.sky : color(dealRep)} radius={[0, 4, 4, 0]} />
+                <Bar dataKey="val" name="MRC" fill={dealRep === "__all__" ? C.sky : color(dealRep)} shape={<Bar3D />} />
               </BarChart>
             </ResponsiveContainer>
           </Chart>
@@ -298,7 +287,7 @@ export function PackDashboard(p: PackDashboardProps) {
                 const isCur = m === cur;
                 const vals = report.reps.map((r) => { const x = r.months.find((y) => y.month === m); return x ? x.newMrc + x.upgradeMrc + x.renewalMrc : 0; });
                 return (
-                  <tr key={m} style={isCur ? { background: "rgba(14,165,233,.07)" } : undefined}>
+                  <tr key={m} style={isCur ? { background: "rgba(108,195,240,.07)" } : undefined}>
                     <td>{isCur ? <span className="pk-period-bdg">{m}</span> : <span style={{ color: "rgba(255,255,255,.4)" }}>{m}</span>}</td>
                     {vals.map((v, i) => <td key={i} style={{ color: isCur ? color(report.reps[i].name) : "rgba(255,255,255,.75)" }}>{fmtR(v)}</td>)}
                     <td><b>{fmtR(vals.reduce((s, v) => s + v, 0))}</b></td>
@@ -310,40 +299,6 @@ export function PackDashboard(p: PackDashboardProps) {
         </Frame>
       )}
 
-      {/* Actual SOF performance */}
-      <Frame title="Actual SOF performance">
-        {report.sofs.length > 0 && <div style={{ textAlign: "right", paddingBottom: 10 }}><button type="button" className="pk-btn ghost" onClick={() => setSofRep(null)}><ListOrdered size={13} aria-hidden="true" />View all SOFs</button></div>}
-        {report.reps.map((r) => {
-          const c = color(r.name);
-          return (
-            <div key={r.name} style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: ".78rem", fontWeight: 700, color: c, marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Initials name={r.name} color={c} />{first(r.name)}</span>
-                {report.sofs.length > 0 && <button type="button" className="pk-btn ghost" style={{ padding: ".25rem .6rem", fontSize: ".65rem" }} onClick={() => setSofRep(r.name)}>View SOFs</button>}
-              </div>
-              <div className="pk-scroll"><table className="pk-tbl" style={{ minWidth: 620 }}>
-                <thead><tr>{["Month", "New MRC", "vs target", "Upgrade MRC", "Renewal MRC", "Total MRC", "NRC GP", "SOF #"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
-                <tbody>
-                  {r.months.map((m) => {
-                    const isCur = m.month === cur;
-                    return (
-                      <tr key={m.month} style={isCur ? { background: "rgba(14,165,233,.05)" } : undefined}>
-                        <td>{isCur ? <span className="pk-period-bdg" style={{ background: c, color: "#0c1628" }}>{m.month}</span> : <span style={{ color: "rgba(255,255,255,.45)" }}>{m.month}</span>}{m.partial && <span style={{ fontSize: ".58rem", color: "#fbbf24", marginLeft: 4 }}>part month</span>}</td>
-                        <td style={{ color: isCur ? c : undefined }}>{fmtR(m.newMrc)}</td>
-                        <td><span className={`pk-bdg ${vsClass(m.vsTargetPct)}`}>{m.vsTargetPct}%</span></td>
-                        <td>{fmtR(m.upgradeMrc)}</td><td>{fmtR(m.renewalMrc)}</td>
-                        <td style={{ fontWeight: isCur ? 700 : 400 }}>{fmtR(m.newMrc + m.upgradeMrc + m.renewalMrc)}</td>
-                        <td>{fmtR(m.nrcGp)}</td><td style={{ color: "rgba(255,255,255,.5)" }}>{m.sofCount}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table></div>
-            </div>
-          );
-        })}
-      </Frame>
-
       {/* Monthly performance charts */}
       {(accounts || mrc > 0 || services) && (
         <Frame title="Monthly performance charts">
@@ -352,7 +307,7 @@ export function PackDashboard(p: PackDashboardProps) {
               <Chart title="Active clients by rep" label="Bar chart of active clients per sales rep">
                 <ResponsiveContainer width="100%" height="100%"><BarChart data={report.reps.map((r) => ({ rep: first(r.name), v: accounts.find((x) => x.rep === r.name)?.active ?? 0, c: color(r.name) }))}>
                   <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={{ fill: "rgba(255,255,255,.04)" }} />
-                  <Bar dataKey="v" name="Active clients" radius={[4, 4, 0, 0]}>{report.reps.map((r) => <Cell key={r.name} fill={color(r.name)} />)}</Bar>
+                  <Bar dataKey="v" name="Active clients" shape={<Bar3D />}>{report.reps.map((r) => <Cell key={r.name} fill={color(r.name)} />)}</Bar>
                 </BarChart></ResponsiveContainer>
               </Chart>
             )}
@@ -360,26 +315,18 @@ export function PackDashboard(p: PackDashboardProps) {
               <Chart title="Inactive clients by rep" label="Bar chart of inactive clients per sales rep">
                 <ResponsiveContainer width="100%" height="100%"><BarChart data={report.reps.map((r) => ({ rep: first(r.name), v: accounts.find((x) => x.rep === r.name)?.stopped ?? 0 }))}>
                   <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={{ fill: "rgba(255,255,255,.04)" }} />
-                  <Bar dataKey="v" name="Inactive clients" fill="rgba(239,68,68,.65)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="v" name="Inactive clients" fill={C.red} shape={<Bar3D />} />
                 </BarChart></ResponsiveContainer>
               </Chart>
             )}
             {mrc > 0 && (
               <Chart title="MRC contribution %" label="Doughnut chart of each sales rep's share of MRC">
-                <ResponsiveContainer width="100%" height="100%"><PieChart>
-                  <Pie data={rows.map((r) => ({ name: first(r.name), v: r.total }))} dataKey="v" nameKey="name" innerRadius="48%" outerRadius="80%" stroke="none">{rows.map((r) => <Cell key={r.name} fill={color(r.name)} />)}</Pie>
-                  <Tooltip {...TIP} formatter={(v: number, n: string) => [`${Math.round((v / mrc) * 100)}% (${fmtR(v)})`, n]} />
-                  <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 10, color: "#fff" }} />
-                </PieChart></ResponsiveContainer>
+                <Donut3D data={rows.map((r) => ({ name: first(r.name), value: r.total, color: color(r.name) }))} format={(v: number, n: string) => [`${Math.round((v / mrc) * 100)}% (${fmtR(v)})`, n]} />
               </Chart>
             )}
             {services && svcTotal > 0 && (
               <Chart title="Service mix" label="Doughnut chart of MRC by service category">
-                <ResponsiveContainer width="100%" height="100%"><PieChart>
-                  <Pie data={svcTotals} dataKey="val" nameKey="label" innerRadius="48%" outerRadius="80%" stroke="none">{svcTotals.map((_, i) => <Cell key={i} fill={SERVICE_COLORS[i % SERVICE_COLORS.length]} />)}</Pie>
-                  <Tooltip {...TIP} formatter={(v: number, n: string) => [`${Math.round((v / svcTotal) * 100)}% (${fmtR(v)})`, n]} />
-                  <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 10, color: "#fff" }} />
-                </PieChart></ResponsiveContainer>
+                <Donut3D data={svcTotals.map((d, i) => ({ name: d.label, value: d.val, color: SERVICE_COLORS[i % SERVICE_COLORS.length] }))} format={(v: number, n: string) => [`${Math.round((v / svcTotal) * 100)}% (${fmtR(v)})`, n]} />
               </Chart>
             )}
           </div>
@@ -393,7 +340,7 @@ export function PackDashboard(p: PackDashboardProps) {
         return (
           <Frame title="Contract risk">
             <div className="pk-spots" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-              {([["Critical", "1 month or less left", risk.critical, "#ef4444"], ["At risk", "2 to 3 months left", risk.atRisk, "#f59e0b"], ["Stable", "Over 3 months left", risk.stable, "#10b981"], ["No term", "Not recorded", risk.none, "#94a3b8"]] as const).map(([l, s, n, col]) => (
+              {([["Critical", "1 month or less left", risk.critical, "#FF5C5C"], ["At risk", "2 to 3 months left", risk.atRisk, "#F5C451"], ["Stable", "Over 3 months left", risk.stable, "#47CD9B"], ["No term", "Not recorded", risk.none, "#94a3b8"]] as const).map(([l, s, n, col]) => (
                 <div key={l} className="pk-chart" style={{ borderTop: `4px solid ${col}` }}>
                   <div className="pk-chart-ttl" style={{ marginBottom: 4 }}>{l}</div>
                   <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#fff" }}>{fmtN(n)}</div>
@@ -436,7 +383,7 @@ export function PackDashboard(p: PackDashboardProps) {
                     <div className="pk-rpc-hl-line"><b>Portfolio mix</b><span>Direct: {ac?.direct ?? 0} · Resellers: {ac?.resellers ?? 0} · VSP: {ac?.vsp ?? 0}</span></div>
                   )}
                 </div>
-                <button type="button" className="pk-rpc-btn" onClick={() => setClientsRep(r.name)}><Users size={15} aria-hidden="true" />View clients</button>
+                <Link to={`/performance/${division.key}/rep/${encodeURIComponent(r.name)}`} className="pk-rpc-btn" style={{ textDecoration: "none" }}><Users size={15} aria-hidden="true" />View clients</Link>
               </div>
             );
           })}
@@ -444,14 +391,10 @@ export function PackDashboard(p: PackDashboardProps) {
       </section>
 
       <div className="pk-slogan"><div className="pk-slogan-txt">{slogan[0]}: <em>{slogan[1]}</em></div></div>
-      <p style={{ padding: "10px 24px", fontSize: ".66rem", color: "rgba(255,255,255,.35)", background: "#060e1c", margin: 0 }}>{p.importedInfo}</p>
-
-      {clientsPanelRep && (
-        <PackClientsPanel rep={clientsPanelRep} accent={accent} isOfficer={p.isOfficer} onboardUrl={p.onboardUrlFor(clientsPanelRep.name)} onClose={() => setClientsRep(null)} />
-      )}
-      {sofRep !== undefined && (
-        <PackSofPanel sofs={report.sofs} rep={sofRep ?? undefined} repClientNames={repClientNames(sofRep)} accent={accent} onClose={() => setSofRep(undefined)} />
-      )}
+      <div style={{ padding: "10px 24px", fontSize: ".66rem", color: "rgba(255,255,255,.35)", background: "#060e1c", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <span>{p.importedInfo} Figures will come live from Aluxium once it is connected.</span>
+        {p.canEdit && <button type="button" className="pk-btn ghost" style={{ padding: ".25rem .7rem", fontSize: ".66rem" }} onClick={p.onImport}><FileSpreadsheet size={12} aria-hidden="true" />Update data</button>}
+      </div>
     </div>
   );
 }
