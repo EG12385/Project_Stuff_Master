@@ -2,6 +2,7 @@ import Onboarding from "../models/onboarding.js";
 import VettingCase from "../models/vetting-case.js";
 import DivisionReport from "../models/division-report.js";
 import PerformanceTarget from "../models/performance-target.js";
+import PerformanceRepProfile from "../models/performance-rep-profile.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
@@ -117,6 +118,8 @@ const getDivision = async (req, res) => {
     const body = { division: meta(d) };
     if (d.kind === "sales") {
       Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
+      const profiles = await PerformanceRepProfile.find({}, "rep avatar").lean();
+      body.avatars = Object.fromEntries(profiles.filter((x) => x.avatar).map((x) => [x.rep, x.avatar]));
       // Monthly targets set in SLiM (they replace the target in the Excel workbook). Shown with the pack's figures.
       if (d.pack && canViewPack(req.user, d)) {
         const t = await PerformanceTarget.find({ division: d.key }).lean();
@@ -209,7 +212,9 @@ const getRep = async (req, res) => {
     const names = new Set((report?.clients ?? []).filter((c) => norm(c.rep) === norm(rep.name)).flatMap((c) => [norm(c.name), strip(c.name)]));
     const sofs = (report?.sofs ?? []).filter((s) => names.has(norm(s.company)) || names.has(strip(s.company)));
     const setting = await PerformanceTarget.findOne({ division: d.key, rep: rep.name }).lean();
+    const profile = await PerformanceRepProfile.findOne({ rep: rep.name }).lean();
     res.status(200).json({
+      avatar: profile?.avatar || null,
       division: meta(d),
       rep: { name: rep.name, total: rep.total, counts: rep.counts, clients: rep.clients },
       isSelf: isRepSelf(req.user, rep.name),
@@ -245,4 +250,20 @@ const saveTarget = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget };
+// The cartoon picture: the rep, their manager or an admin may change it.
+const saveAvatar = async (req, res) => {
+  try {
+    const d = DIVISIONS.find((x) => x.key === req.params.key);
+    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
+    const repName = req.params.rep;
+    if (!(await canViewRepPage(req.user, repName))) return fail(res, 403, "Only the sales rep, their manager or an admin can change this picture");
+    const row = await PerformanceRepProfile.findOneAndUpdate(
+      { rep: repName },
+      { $set: { avatar: req.body.avatar, updatedByName: req.user.name || "" } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    res.status(200).json({ avatar: row.avatar });
+  } catch (error) { oops(res, error); }
+};
+
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar };

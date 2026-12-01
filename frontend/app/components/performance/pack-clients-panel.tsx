@@ -8,17 +8,9 @@ import { SERVICES, isActive, isNew, isStopped, isVetting, vettingLabel } from ".
 
 // One sales rep's customer list. The top shows the rep's name and the active / inactive count; the tabs below are
 // Active, New, Vetting and Inactive. Each customer shows the services they have (from billing), and View will open the
-// customer's details (coming soon). Onboard a customer sits in the header.
+// customer's details (coming soon). New client sits in the header.
 const PAGE = 150;
 const SHORT = ["Conn.", "Voice", "Cloud", "Soft.", "HW", "SLA"]; // column headings, as in v1
-const TYPE_STYLE: Record<string, CSSProperties> = {
-  Reseller: { background: "rgba(108,195,240,.22)", color: "#9BD8F5" },
-  Direct: { background: "rgba(71,205,155,.18)", color: "#6EDDB5" },
-  VSP: { background: "rgba(245,196,81,.18)", color: "#F8D27A" },
-  Wholesale: { background: "rgba(165,140,255,.18)", color: "#C4B5FF" },
-  Individual: { background: "rgba(71,205,155,.18)", color: "#6EDDB5" },
-  Business: { background: "rgba(108,195,240,.22)", color: "#9BD8F5" },
-};
 const STAGE_TEXT: Record<string, string> = { not_submitted: "Not submitted", pending: "Pending", in_progress: "In progress", awaiting_info: "Awaiting info", complete: "Complete" };
 
 const TABS = [
@@ -28,13 +20,10 @@ const TABS = [
   { key: "inactive", label: "Inactive", test: isStopped },
 ];
 
-function statusPill(c: ClientRow): { text: string; style: CSSProperties } {
-  const green = { background: "rgba(71,205,155,.18)", color: "#6EDDB5" };
-  const red = { background: "rgba(255,92,92,.16)", color: "#FF8A8A" };
-  const amber = { background: "rgba(245,196,81,.18)", color: "#F8D27A" };
-  if (c.kind === "vetting") return c.outcome === "approved" ? { text: "Approved", style: green } : c.outcome === "declined" ? { text: "Declined", style: red } : { text: STAGE_TEXT[c.stage], style: amber };
-  if (c.kind === "billing") return c.status === "Active" ? { text: "Active", style: green } : { text: c.stoppedDate ? `Stopped ${c.stoppedDate.slice(0, 7)}` : "Stopped", style: red };
-  return c.status === "Active" ? { text: "Active", style: green } : c.status === "New" ? { text: "New", style: amber } : { text: c.status, style: red };
+function statusPill(c: ClientRow): { text: string; cls: string } {
+  if (c.kind === "vetting") return c.outcome === "approved" ? { text: "Approved", cls: "st-good" } : c.outcome === "declined" ? { text: "Declined", cls: "st-bad" } : { text: STAGE_TEXT[c.stage], cls: "st-warn" };
+  if (c.kind === "billing") return c.status === "Active" ? { text: "Active", cls: "st-good" } : { text: c.stoppedDate ? `Stopped ${c.stoppedDate.slice(0, 7)}` : "Stopped", cls: "st-bad" };
+  return c.status === "Active" ? { text: "Active", cls: "st-good" } : c.status === "New" ? { text: "New", cls: "st-warn" } : { text: c.status, cls: "st-bad" };
 }
 
 export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }: {
@@ -56,7 +45,7 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
       variant="clients" title={rep.name} accent={accent} onClose={onClose}
       subtitle={`${counts.active} active · ${counts.inactive} inactive`}
       headerExtra={onboardUrl && (
-        <Link to={onboardUrl} className="pk-btn import" style={{ background: "var(--div-dark)", textDecoration: "none" }}><UserPlus size={14} aria-hidden="true" />Onboard a customer</Link>
+        <Link to={onboardUrl} className="pk-btn import" style={{ background: "var(--div-dark)", textDecoration: "none" }}><UserPlus size={14} aria-hidden="true" />New client</Link>
       )}
     >
       <div className="pk-tabs" role="tablist" aria-label="Filter customers">
@@ -81,10 +70,10 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
               const st = statusPill(c);
               return (
                 <div key={`${c.kind}${c.id}`} className="pk-grid-row item">
-                  <span className="pk-pill" style={st.style}>{st.text}</span>
-                  <span className="pk-pill" style={TYPE_STYLE[c.type] ?? TYPE_STYLE.Direct}>{c.type}</span>
-                  <span className="pk-partner pk-ellip" style={{ fontSize: ".74rem" }} title={c.kind === "billing" ? c.partner : ""}>{c.kind === "billing" && c.partner ? c.partner : "—"}</span>
-                  <span style={{ fontSize: ".78rem" }}>{c.name}</span>
+                  <span className={`pk-pill ${st.cls}`}>{st.text}</span>
+                  <span className={`pk-pill t-${c.type.toLowerCase()}`}>{c.type}</span>
+                  <span className="pk-partner pk-ellip" style={{ fontSize: ".8125rem" }} title={c.kind === "billing" ? c.partner : ""}>{c.kind === "billing" && c.partner ? c.partner : "—"}</span>
+                  <span style={{ fontSize: ".9375rem" }}>{c.name}</span>
                   {SERVICES.map((s) => {
                     const on = c.kind === "billing" ? c.services.includes(s) : null;
                     return (
@@ -96,7 +85,7 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
                   <span style={{ textAlign: "right" }}>
                     {c.kind === "vetting"
                       ? (c.outcome === "approved"
-                        ? <span style={{ color: "rgba(255,255,255,.45)", fontSize: ".66rem" }}>Ready to onboard</span>
+                        ? <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem" }}>Ready to onboard</span>
                         : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, isOfficer)}</Link>)
                       : <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} onClick={() => toast.info("Customer details: coming soon")}>View</button>}
                   </span>

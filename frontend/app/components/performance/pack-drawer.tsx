@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePkTheme } from "./theme";
 import "./pack.css";
 
 // A right-hand slide-over, like v1's client and SOF panels. Escape or a click on the dark backdrop closes it, and focus
@@ -8,6 +9,7 @@ export function PackDrawer({ title, subtitle, onClose, variant, accent, headerEx
   title: string; subtitle?: string; onClose: () => void; variant: "clients" | "sofs"; accent: CSSProperties; headerExtra?: ReactNode; children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { theme } = usePkTheme();
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -19,7 +21,7 @@ export function PackDrawer({ title, subtitle, onClose, variant, accent, headerEx
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div style={accent}>
+    <div style={accent} data-pk-theme={theme}>
       <div className="pk-bd" onClick={onClose} aria-hidden="true" />
       <aside className={`pk-drawer ${variant}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="pk-dr-hdr">

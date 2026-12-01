@@ -29,6 +29,8 @@ export interface DivisionDetail {
   pack?: { canView: boolean; canEdit: boolean } | null;
   /** monthly targets set in SLiM, per rep (only for people who may view the pack) */
   targets?: Record<string, { newMrc: number; nrcGp: number }>;
+  /** the cartoon picture each rep has chosen (others get one automatically) */
+  avatars?: Record<string, string>;
 }
 
 export const useDivisions = () => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
@@ -78,6 +80,7 @@ export interface RepPage {
   rep: RepSummary;
   isSelf: boolean;
   canEditTarget: boolean;
+  avatar: string | null;
   pack: { period: string; importedAt: string } | null;
   months: PackMonth[];
   target: RepTarget;
@@ -94,6 +97,17 @@ export const useSaveTarget = (division: string, rep: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { newMrc: number; nrcGp: number }) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/target`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
+      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+    },
+  });
+};
+
+export const useSaveAvatar = (division: string, rep: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (avatar: string) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/avatar`, { avatar }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
       qc.invalidateQueries({ queryKey: ["performance", "division", division] });

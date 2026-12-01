@@ -8,23 +8,11 @@ import { PackDrawer } from "./pack-drawer";
 const PAGE = 200;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const TYPE: Record<string, CSSProperties> = {
-  Reseller: { background: "rgba(245,196,81,.2)", color: "#F8D27A" },
-  Direct: { background: "rgba(148,163,184,.22)", color: "#CBD5E1" },
-  "Direct Customer": { background: "rgba(148,163,184,.22)", color: "#CBD5E1" },
-  VSP: { background: "rgba(216,180,138,.3)", color: "#E8C99B" },
-  Wholesale: { background: "rgba(165,140,255,.2)", color: "#C4B5FF" },
-};
-
 const termInfo = (term: string, asOf: Date) => {
-  if (!/^\d+$/.test(term)) return { text: "—", color: "rgba(255,255,255,.35)", exp: "—" };
+  if (!/^\d+$/.test(term)) return { text: "—", cls: "tl-grey", exp: "—" };
   const n = +term;
   const d = new Date(asOf.getFullYear(), asOf.getMonth() + n, 1);
-  return {
-    text: `${n} ${n === 1 ? "mth" : "mths"}`,
-    color: n <= 1 ? "#FF8A8A" : n <= 3 ? "#F8D27A" : "rgba(255,255,255,.5)",
-    exp: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
-  };
+  return { text: `${n} ${n === 1 ? "mth" : "mths"}`, cls: n <= 1 ? "tl-bad" : n <= 3 ? "tl-warn" : "tl-grey", exp: `${MONTHS[d.getMonth()]} ${d.getFullYear()}` };
 };
 
 export function PackSofPanel({ sofs, title, total, asOf, source, accent, onClose }: {
@@ -44,7 +32,7 @@ export function PackSofPanel({ sofs, title, total, asOf, source, accent, onClose
       variant="sofs" title={title} accent={accent} onClose={onClose}
       subtitle={`${sofs.length.toLocaleString()} active SOFs${total > sofs.length ? ` (of ${total.toLocaleString()} total)` : ""}`}
     >
-      <div style={{ padding: "8px 20px 0", fontSize: ".66rem", color: "rgba(255,255,255,.38)" }}>{source}</div>
+      <div style={{ padding: "8px 20px 0", fontSize: ".8125rem", color: "rgba(var(--w),.65)" }}>{source}</div>
       <div style={{ padding: "10px 20px 0" }}>
         <input className="pk-search" type="search" placeholder="Search by SOF number or company" aria-label="Search SOFs" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
       </div>
@@ -58,9 +46,9 @@ export function PackSofPanel({ sofs, title, total, asOf, source, accent, onClose
                 <div key={s.ref} className="pk-sof-grid pk-sof-line">
                   <span className="pk-sof-ref">{s.ref}</span>
                   <span className="pk-sof-client" title={s.company}>{s.company}</span>
-                  <span><span className="pk-pill" style={{ ...(TYPE[s.type] ?? TYPE.Reseller), minWidth: 78 }}>{s.type || "—"}</span></span>
-                  <span style={{ color: t.color, fontWeight: 600, fontSize: ".75rem" }}>{t.text}</span>
-                  <span style={{ color: "rgba(255,255,255,.42)", fontSize: ".72rem" }}>{t.exp}</span>
+                  <span><span className={`pk-pill s-${(s.type || "reseller").toLowerCase().split(" ")[0]}`} style={{ minWidth: 84 }}>{s.type || "—"}</span></span>
+                  <span className={t.cls}>{t.text}</span>
+                  <span style={{ color: "rgba(var(--w),.6)" }}>{t.exp}</span>
                 </div>
               );
             })}

@@ -6,6 +6,8 @@ import { C } from "@/lib/palette";
 import type { PackReport } from "@/lib/performance-import";
 import type { DivisionMeta, RepSummary } from "@/hooks/use-performance";
 import { Bar3D, Donut3D } from "./charts3d";
+import { CartoonAvatar, avatarFor } from "./avatars";
+import { ThemeToggle, chartTheme, usePkTheme } from "./theme";
 import "./pack.css";
 
 // The division performance dashboard, a port of SLiM v1's Commercial North page: period bar, KPI strip, top performers,
@@ -29,10 +31,6 @@ const fmtN = (n: number) => Math.round(n).toLocaleString("en-ZA");
 const first = (name: string) => name.split(/\s+/)[0];
 const initials = (name: string) => { const p = name.trim().split(/\s+/); return p.length >= 2 ? p[0][0] + p[1][0] : (p[0]?.[0] ?? "?"); };
 const kTick = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v));
-const TICK = { fill: "rgba(255,255,255,.82)", fontSize: 10 };
-const GRID = "rgba(255,255,255,.06)";
-const TIP = { contentStyle: { background: "#0f1e2e", border: "1px solid rgba(255,255,255,.15)", borderRadius: 6, color: "#fff", fontSize: 12 }, itemStyle: { color: "#fff" }, labelStyle: { color: "#fff" } } as const;
-
 const Initials = ({ name, color, size = 26 }: { name: string; color: string; size?: number }) => (
   <span className="pk-ini" style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.4) }} aria-hidden="true">{initials(name)}</span>
 );
@@ -66,10 +64,14 @@ export interface PackDashboardProps {
   /** reps with their merged client lists (billing, onboarding, vetting) */
   reps: RepSummary[];
   inVetting: number;
+  /** the cartoon picture each rep has chosen */
+  avatars?: Record<string, string>;
 }
 
 export function PackDashboard(p: PackDashboardProps) {
   const { report, division } = p;
+  const { theme } = usePkTheme();
+  const { TICK, GRID, TIP, LEGEND, CURSOR } = chartTheme(theme);
   const a = ACCENTS[division.key] ?? DEFAULT_ACCENT;
   const accent = { "--div": a.div, "--div-dark": a.dark, "--div-strip": a.strip } as CSSProperties;
   const [month, setMonth] = useState(() => defaultMonth(report));
@@ -101,7 +103,7 @@ export function PackDashboard(p: PackDashboardProps) {
   const slogan = SLOGAN[division.key] ?? [division.name, "Where Every Connection Drives Growth"];
 
   return (
-    <div className="pk" style={accent}>
+    <div className="pk" style={accent} data-pk-theme={theme}>
       {/* Period bar */}
       <div className="pk-bar">
         <div className="pk-bar-l">
@@ -114,6 +116,7 @@ export function PackDashboard(p: PackDashboardProps) {
             </select>
           </label>
         </div>
+        <div className="pk-bar-r"><ThemeToggle /></div>
       </div>
 
       {/* KPI strip */}
@@ -122,7 +125,7 @@ export function PackDashboard(p: PackDashboardProps) {
         <div className="pk-kpi"><div className="pk-kpi-val">{fmtR(gp)}</div><div className="pk-kpi-lbl">Gross profit (NRC)</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{margin > 0 ? `${margin}%` : "No data"}</div><div className="pk-kpi-lbl">Avg margin</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{activeClients === undefined ? "No data" : fmtN(activeClients)}</div><div className="pk-kpi-lbl">Active clients</div></div>
-        <div className="pk-kpi"><div className="pk-kpi-val" style={{ color: p.inVetting > 0 ? "#F8D27A" : undefined }}>{p.inVetting}</div><div className="pk-kpi-lbl">In vetting</div></div>
+        <div className="pk-kpi"><div className={`pk-kpi-val${p.inVetting > 0 ? " pk-warn" : ""}`}>{p.inVetting}</div><div className="pk-kpi-lbl">In vetting</div></div>
       </div>
 
       {/* Division performance over the last 12 months */}
@@ -134,7 +137,7 @@ export function PackDashboard(p: PackDashboardProps) {
               <BarChart data={report.months.slice(-12).map((m) => ({ m: m.replace(/\s+\d{4}$/, "").slice(0, 3), full: m, v: Math.round(report.reps.reduce((t, r) => { const x = r.months.find((y) => y.month === m); return t + (x ? x.newMrc + x.upgradeMrc + x.renewalMrc : 0); }, 0)) }))} margin={{ top: 14, right: 18, left: 0 }}>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey="m" tick={TICK} /><YAxis tickFormatter={kTick} tick={TICK} width={42} />
-                <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} labelFormatter={(_, pl) => pl?.[0]?.payload?.full} cursor={{ fill: "rgba(255,255,255,.04)" }} />
+                <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} labelFormatter={(_, pl) => pl?.[0]?.payload?.full} cursor={CURSOR} />
                 <Bar dataKey="v" name="Total MRC" fill={a.div} shape={<Bar3D />} />
               </BarChart>
             </ResponsiveContainer>
@@ -149,7 +152,7 @@ export function PackDashboard(p: PackDashboardProps) {
           {([[ranked[1], "silver", "🥈", "2ND", "s"], [ranked[0], "gold", "🏆", "1ST", "g"], [ranked[2], "bronze", "🥉", "3RD", "b"]] as const).map(([r, cls, ico, lbl, vc]) => r && (
             <div key={cls} className={`pk-slot ${cls}`}>
               <div className="pk-medal" aria-hidden="true">{ico}</div>
-              <div className="pk-av" style={{ borderColor: color(r.name), color: color(r.name) }}>{initials(r.name)}</div>
+              <div className="pk-av" style={{ borderColor: color(r.name) }}><CartoonAvatar id={avatarFor(r.name, p.avatars?.[r.name])} size="100%" round /></div>
               <div className="pk-pod-name" style={{ color: color(r.name) }}>{first(r.name)}</div>
               <div className={`pk-pod-val ${vc}`}>{fmtR(r.total)}</div>
               <div className="pk-block">{lbl}</div>
@@ -215,17 +218,17 @@ export function PackDashboard(p: PackDashboardProps) {
                   const c = color(x.rep); const pct = Math.round(x.pctReseller);
                   return (
                     <tr key={x.rep}>
-                      <td style={{ color: "rgba(255,255,255,.3)", fontWeight: 600 }}>{i + 1}</td>
+                      <td style={{ color: "rgba(var(--w),.55)", fontWeight: 600 }}>{i + 1}</td>
                       <td><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Initials name={x.rep} color={c} /><b style={{ color: c }}>{first(x.rep)}</b></span></td>
-                      <td>{x.total}</td><td style={{ color: "#6EDDB5", fontWeight: 700 }}>{x.active}</td><td style={{ color: "rgba(255,92,92,.65)" }}>{x.stopped}</td>
-                      <td style={{ color: "rgba(255,255,255,.5)" }}>{x.direct}</td><td style={{ color: "rgba(255,255,255,.5)" }}>{x.resellers}</td>
+                      <td>{x.total}</td><td className="pk-good" style={{ fontWeight: 700 }}>{x.active}</td><td className="pk-bad">{x.stopped}</td>
+                      <td style={{ color: "rgba(var(--w),.5)" }}>{x.direct}</td><td style={{ color: "rgba(var(--w),.5)" }}>{x.resellers}</td>
                       <td><span className={`pk-bdg ${pct >= 70 ? "g" : pct >= 50 ? "a" : "r"}`}>{pct}%</span></td>
                       <td><div className="pk-contrib"><div className="pk-contrib-track"><div className="pk-fill" style={{ width: `${maxAct ? Math.round((x.active / maxAct) * 100) : 0}%`, background: c }} /></div></div></td>
                     </tr>
                   );
                 })}
               </tbody>
-              <tfoot><tr><td /><td style={{ color: "rgba(255,255,255,.5)" }}>Total</td><td>{tot.total}</td><td style={{ color: "#6EDDB5" }}>{tot.active}</td><td style={{ color: "rgba(255,92,92,.65)" }}>{tot.stopped}</td><td>{tot.direct}</td><td>{tot.resellers}</td><td /><td /></tr></tfoot>
+              <tfoot><tr><td /><td style={{ color: "rgba(var(--w),.5)" }}>Total</td><td>{tot.total}</td><td className="pk-good">{tot.active}</td><td className="pk-bad">{tot.stopped}</td><td>{tot.direct}</td><td>{tot.resellers}</td><td /><td /></tr></tfoot>
             </table></div>
           </Frame>
         );
@@ -239,10 +242,10 @@ export function PackDashboard(p: PackDashboardProps) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={services.rows.map((r) => ({ service: r.service, ...r.mrc }))} margin={{ top: 12, left: 0, right: 14 }}>
                   <CartesianGrid stroke={GRID} vertical={false} />
-                  <XAxis dataKey="service" tick={{ ...TICK, fontSize: 9 }} interval={0} />
+                  <XAxis dataKey="service" tick={{ ...TICK, fontSize: 11 }} interval={0} />
                   <YAxis tickFormatter={kTick} tick={TICK} width={42} />
-                  <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={{ fill: "rgba(255,255,255,.04)" }} />
-                  <Legend wrapperStyle={{ fontSize: 10, color: "#fff" }} />
+                  <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={CURSOR} />
+                  <Legend wrapperStyle={LEGEND} />
                   {services.reps.map((n) => <Bar key={n} dataKey={n} name={first(n)} fill={color(n)} shape={<Bar3D />} />)}
                 </BarChart>
               </ResponsiveContainer>
@@ -268,8 +271,8 @@ export function PackDashboard(p: PackDashboardProps) {
               <BarChart data={dealData} layout="vertical" margin={{ left: 20, right: 22, top: 10 }}>
                 <CartesianGrid stroke={GRID} horizontal={false} />
                 <XAxis type="number" tickFormatter={kTick} tick={TICK} />
-                <YAxis type="category" dataKey="label" tick={{ ...TICK, fontSize: 10 }} width={120} />
-                <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={{ fill: "rgba(255,255,255,.04)" }} />
+                <YAxis type="category" dataKey="label" tick={{ ...TICK, fontSize: 12 }} width={120} />
+                <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={CURSOR} />
                 <Bar dataKey="val" name="MRC" fill={dealRep === "__all__" ? C.sky : color(dealRep)} shape={<Bar3D />} />
               </BarChart>
             </ResponsiveContainer>
@@ -288,8 +291,8 @@ export function PackDashboard(p: PackDashboardProps) {
                 const vals = report.reps.map((r) => { const x = r.months.find((y) => y.month === m); return x ? x.newMrc + x.upgradeMrc + x.renewalMrc : 0; });
                 return (
                   <tr key={m} style={isCur ? { background: "rgba(108,195,240,.07)" } : undefined}>
-                    <td>{isCur ? <span className="pk-period-bdg">{m}</span> : <span style={{ color: "rgba(255,255,255,.4)" }}>{m}</span>}</td>
-                    {vals.map((v, i) => <td key={i} style={{ color: isCur ? color(report.reps[i].name) : "rgba(255,255,255,.75)" }}>{fmtR(v)}</td>)}
+                    <td>{isCur ? <span className="pk-period-bdg">{m}</span> : <span style={{ color: "rgba(var(--w),.6)" }}>{m}</span>}</td>
+                    {vals.map((v, i) => <td key={i} style={{ color: isCur ? color(report.reps[i].name) : "rgba(var(--w),.75)" }}>{fmtR(v)}</td>)}
                     <td><b>{fmtR(vals.reduce((s, v) => s + v, 0))}</b></td>
                   </tr>
                 );
@@ -306,7 +309,7 @@ export function PackDashboard(p: PackDashboardProps) {
             {accounts && (
               <Chart title="Active clients by rep" label="Bar chart of active clients per sales rep">
                 <ResponsiveContainer width="100%" height="100%"><BarChart data={report.reps.map((r) => ({ rep: first(r.name), v: accounts.find((x) => x.rep === r.name)?.active ?? 0, c: color(r.name) }))}>
-                  <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={{ fill: "rgba(255,255,255,.04)" }} />
+                  <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={CURSOR} />
                   <Bar dataKey="v" name="Active clients" shape={<Bar3D />}>{report.reps.map((r) => <Cell key={r.name} fill={color(r.name)} />)}</Bar>
                 </BarChart></ResponsiveContainer>
               </Chart>
@@ -314,7 +317,7 @@ export function PackDashboard(p: PackDashboardProps) {
             {accounts && (
               <Chart title="Inactive clients by rep" label="Bar chart of inactive clients per sales rep">
                 <ResponsiveContainer width="100%" height="100%"><BarChart data={report.reps.map((r) => ({ rep: first(r.name), v: accounts.find((x) => x.rep === r.name)?.stopped ?? 0 }))}>
-                  <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={{ fill: "rgba(255,255,255,.04)" }} />
+                  <CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="rep" tick={TICK} /><YAxis tick={TICK} width={36} /><Tooltip {...TIP} cursor={CURSOR} />
                   <Bar dataKey="v" name="Inactive clients" fill={C.red} shape={<Bar3D />} />
                 </BarChart></ResponsiveContainer>
               </Chart>
@@ -343,8 +346,8 @@ export function PackDashboard(p: PackDashboardProps) {
               {([["Critical", "1 month or less left", risk.critical, "#FF5C5C"], ["At risk", "2 to 3 months left", risk.atRisk, "#F5C451"], ["Stable", "Over 3 months left", risk.stable, "#47CD9B"], ["No term", "Not recorded", risk.none, "#94a3b8"]] as const).map(([l, s, n, col]) => (
                 <div key={l} className="pk-chart" style={{ borderTop: `4px solid ${col}` }}>
                   <div className="pk-chart-ttl" style={{ marginBottom: 4 }}>{l}</div>
-                  <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#fff" }}>{fmtN(n)}</div>
-                  <div style={{ fontSize: ".66rem", color: "rgba(255,255,255,.4)" }}>{s}</div>
+                  <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "var(--pk-ink)" }}>{fmtN(n)}</div>
+                  <div style={{ fontSize: ".8125rem", color: "rgba(var(--w),.65)" }}>{s}</div>
                 </div>
               ))}
             </div>
@@ -363,9 +366,9 @@ export function PackDashboard(p: PackDashboardProps) {
             return (
               <div key={r.name} className="pk-rpc">
                 <div className="pk-rpc-hdr">
-                  <Initials name={r.name} color={c} size={36} />
+                  <span style={{ width: 46, height: 46, borderRadius: "50%", overflow: "hidden", flexShrink: 0, boxShadow: `0 0 0 2px ${c}` }}><CartoonAvatar id={avatarFor(r.name, p.avatars?.[r.name])} size="100%" round /></span>
                   <div>
-                    <div className="pk-rpc-name" style={{ color: "#0f1e2e" }}>{r.name}</div>
+                    <div className="pk-rpc-name">{r.name}</div>
                     <div className="pk-rpc-stats">
                       <span className="pk-rpc-stat act">{count(r, "active")} active</span>
                       <span className="pk-rpc-stat stp">{count(r, "inactive")} inactive</span>
@@ -391,9 +394,9 @@ export function PackDashboard(p: PackDashboardProps) {
       </section>
 
       <div className="pk-slogan"><div className="pk-slogan-txt">{slogan[0]}: <em>{slogan[1]}</em></div></div>
-      <div style={{ padding: "10px 24px", fontSize: ".66rem", color: "rgba(255,255,255,.35)", background: "#060e1c", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <div style={{ padding: "10px 24px", fontSize: ".8125rem", color: "rgba(var(--w),.6)", background: "var(--pk-slogan)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span>{p.importedInfo} Figures will come live from Aluxium once it is connected.</span>
-        {p.canEdit && <button type="button" className="pk-btn ghost" style={{ padding: ".25rem .7rem", fontSize: ".66rem" }} onClick={p.onImport}><FileSpreadsheet size={12} aria-hidden="true" />Update data</button>}
+        {p.canEdit && <button type="button" className="pk-btn ghost" style={{ padding: ".25rem .7rem", fontSize: ".8125rem" }} onClick={p.onImport}><FileSpreadsheet size={12} aria-hidden="true" />Update data</button>}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { colorOf } from "@/lib/palette";
+import { chartTheme, usePkTheme } from "./theme";
 
 // Chart pieces with depth, in the spirit of the Product Wheel: extruded bars, a donut with thickness, a glowing segmented
 // gauge. All colours come from the shared palette (lib/palette.ts), so the charts match the rest of the app.
@@ -37,6 +38,7 @@ export function Bar3D(props: any) {
 export interface Slice { name: string; value: number; color: string }
 export function Donut3D({ data, legend = "right", format }: { data: Slice[]; legend?: "right" | "bottom"; format?: (v: number, name: string) => [string, string] }) {
   const live = data.filter((d) => d.value > 0);
+  const ct = chartTheme(usePkTheme().theme);
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
@@ -44,11 +46,11 @@ export function Donut3D({ data, legend = "right", format }: { data: Slice[]; leg
         <Pie data={live} dataKey="value" nameKey="name" cx={legend === "right" ? "38%" : "50%"} cy="57%" innerRadius="46%" outerRadius="78%" stroke="none" isAnimationActive={false} legendType="none" tooltipType="none">
           {live.map((d, i) => <Cell key={i} fill={darker(d.color, 0.45)} />)}
         </Pie>
-        <Pie data={live} dataKey="value" nameKey="name" cx={legend === "right" ? "38%" : "50%"} cy="50%" innerRadius="46%" outerRadius="78%" stroke="rgba(12,22,40,.7)" strokeWidth={1.5} paddingAngle={1}>
+        <Pie data={live} dataKey="value" nameKey="name" cx={legend === "right" ? "38%" : "50%"} cy="50%" innerRadius="46%" outerRadius="78%" stroke={ct.SEP} strokeWidth={1.5} paddingAngle={1}>
           {live.map((d, i) => <Cell key={i} fill={d.color} />)}
         </Pie>
-        <Tooltip contentStyle={{ background: "#0f1e2e", border: "1px solid rgba(255,255,255,.15)", borderRadius: 6, color: "#fff", fontSize: 12 }} itemStyle={{ color: "#fff" }} formatter={format as any} />
-        <Legend layout={legend === "right" ? "vertical" : "horizontal"} align={legend === "right" ? "right" : "center"} verticalAlign={legend === "right" ? "middle" : "bottom"} wrapperStyle={{ fontSize: 10, color: "#fff" }} />
+        <Tooltip {...ct.TIP} formatter={format as any} />
+        <Legend layout={legend === "right" ? "vertical" : "horizontal"} align={legend === "right" ? "right" : "center"} verticalAlign={legend === "right" ? "middle" : "bottom"} wrapperStyle={ct.LEGEND} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -57,6 +59,7 @@ export function Donut3D({ data, legend = "right", format }: { data: Slice[]; leg
 /* ---- segmented gauge, like the Product Wheel's ring ---- */
 export function Gauge3D({ pct, color = "yellow", label, sub, size = 150 }: { pct: number; color?: string; label?: string; sub?: string; size?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const ct = chartTheme(usePkTheme().theme);
   const c = colorOf(color);
   const SEG = 40, R = 46, ring = 10;
   const shown = Math.max(0, Math.min(pct, 100));
@@ -71,14 +74,14 @@ export function Gauge3D({ pct, color = "yellow", label, sub, size = 150 }: { pct
       <defs>
         <linearGradient id={`g${uid}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c.color} /><stop offset="1" stopColor={c.dark} /></linearGradient>
         <filter id={`b${uid}`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" /></filter>
-        <radialGradient id={`c${uid}`}><stop offset="0" stopColor="#16294a" /><stop offset="1" stopColor="#0c1628" /></radialGradient>
+        <radialGradient id={`c${uid}`}><stop offset="0" stopColor={ct.gaugeCore[0]} /><stop offset="1" stopColor={ct.gaugeCore[1]} /></radialGradient>
       </defs>
-      <circle cx="50" cy="52" r={R - ring - 2} fill="rgba(0,0,0,.35)" />
+      <circle cx="50" cy="52" r={R - ring - 2} fill="rgba(0,0,0,.25)" />
       <circle cx="50" cy="50" r={R - ring - 2} fill={`url(#c${uid})`} />
       <g filter={`url(#b${uid})`} opacity=".55">{segs.filter((s) => s.i < on).map((s) => <path key={s.i} d={s.d} fill={c.color} />)}</g>
-      {segs.map((s) => <path key={s.i} d={s.d} fill={s.i < on ? `url(#g${uid})` : "rgba(255,255,255,.09)"} />)}
-      <text x="50" y="52" textAnchor="middle" fill="#fff" fontSize="17" fontWeight="600">{Math.round(pct)}%</text>
-      {sub && <text x="50" y="62" textAnchor="middle" fill="rgba(255,255,255,.55)" fontSize="5.5">{sub}</text>}
+      {segs.map((s) => <path key={s.i} d={s.d} fill={s.i < on ? `url(#g${uid})` : ct.gaugeOff} />)}
+      <text x="50" y="53" textAnchor="middle" fill={ct.ink} fontSize="18" fontWeight="700">{Math.round(pct)}%</text>
+      {sub && <text x="50" y="63" textAnchor="middle" fill={ct.ink} fillOpacity=".65" fontSize="6.5">{sub}</text>}
     </svg>
   );
 }

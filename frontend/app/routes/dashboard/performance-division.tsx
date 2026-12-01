@@ -88,7 +88,7 @@ export default function PerformanceDivision() {
           division={d} report={current.report} targets={data.targets}
           canEdit={canEdit} onImport={() => setImporting(true)}
           importedInfo={`Monthly pack for ${current.period}, imported ${new Date(current.importedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} by ${current.importedByName || "someone"}${current.sourceFile ? ` from ${current.sourceFile}` : ""}.`}
-          reps={reps} inVetting={totals.inVetting}
+          reps={reps} inVetting={totals.inVetting} avatars={data.avatars}
         />
         {importDialog}
       </div>
