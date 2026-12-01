@@ -86,7 +86,9 @@ export default [
     route("vetting/:caseId", "routes/dashboard/vetting-case.tsx"),
     route("exco", "routes/dashboard/exco.tsx"),
     route("kpi", "routes/dashboard/kpi.tsx"),
-    route("divisions", "routes/dashboard/divisions.tsx"),
+    route("performance", "routes/dashboard/performance.tsx"),
+    route("performance/:division", "routes/dashboard/performance-division.tsx"),
+    route("divisions", "routes/dashboard/divisions.tsx"), // old address: goes to Performance
     route("resources", "routes/dashboard/resources.tsx"),
     route("services", "routes/dashboard/services.tsx"),
     route("tools", "routes/dashboard/tools.tsx"),

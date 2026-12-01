@@ -24,6 +24,7 @@ const subjectBody = z.object({
   address1: txt(80), address2: txt(80), address3: txt(80).optional(), postalCode: txt(10),
   cell: txt(20).optional(), homeTel: txt(20).optional(), email: txt(120),
   branch: z.enum(["ICT North", "ICT South", "Enterprise", ""]).optional(),
+  salesRepName: txt(80).optional(), // only used when an admin onboards on behalf of a sales rep
 }).strict();
 
 router.get("/cases", ...staff, listCases);

@@ -4,8 +4,10 @@ import { readFile } from "node:fs/promises";
 import VettingCase from "../models/vetting-case.js";
 import User from "../models/user.js";
 import { hasSpecial } from "../libs/special-permissions.js";
+import { isAdminTier } from "../libs/authz.js";
 import { notify } from "../libs/notify.js";
 import { REQUIREMENTS, TEMPLATES } from "../libs/vetting-requirements.js";
+import { CUSTOMER_TYPE, DIVISION, fullName, stageOf } from "../libs/vetting-stage.js";
 import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validateSubject } from "../libs/experian.js";
 
 // Vetting: a sales rep creates a case (Onboarding form), uploads the customer's documents and submits it; a vetting
@@ -16,7 +18,6 @@ const isOfficer = (u) => hasSpecial(u, OFFICER_KEY);
 const isOwner = (u, c) => String(c.createdBy) === String(u._id);
 const canSee = (u, c) => isOfficer(u) || isOwner(u, c);
 const requirementsFor = (c) => REQUIREMENTS[c.customerType] || [];
-const fullName = (c) => [c.subject?.forename, c.subject?.forename2, c.subject?.surname].filter(Boolean).join(" ");
 const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "vetting_files" });
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
 const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
@@ -30,20 +31,6 @@ const findOfficers = async () => {
 };
 
 const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
-
-// Division = the branch the customer belongs to, as named on the Onboarding page.
-const DIVISION = { "ICT North": "ICTGlobe Northern", "ICT South": "ICTGlobe Southern", Enterprise: "ICTGlobe Enterprise" };
-const CUSTOMER_TYPE = { individual: "Individual", business: "Business" };
-
-// The stage the vetting officer sees. Pending = submitted, nobody has touched it; In progress = the officer has started
-// (a document reviewed or a check run); Awaiting information = sent back to the rep; Complete = approved or declined.
-const stageOf = (c) => {
-  if (c.status === "draft") return "not_submitted";
-  if (c.status === "more_info") return "awaiting_info";
-  if (c.status === "approved" || c.status === "declined") return "complete";
-  const started = c.checks.length > 0 || c.documents.some((d) => d.review?.state && d.review.state !== "pending");
-  return started ? "in_progress" : "pending";
-};
 
 const docsSummary = (c) => {
   const reqs = requirementsFor(c).filter((r) => r.required);
@@ -129,7 +116,7 @@ const createCase = async (req, res) => {
     const errors = validateSubject(subject);
     if (errors.length) return fail(res, 400, "Please correct the highlighted fields", { errors });
     const c = await VettingCase.create({
-      customerType: "individual", status: "draft", subject, branch: req.body.branch || "", createdBy: req.user._id, salesRepName: req.user.name || "",
+      customerType: "individual", status: "draft", subject, branch: req.body.branch || "", createdBy: req.user._id, salesRepName: (isAdminTier(req.user) && req.body.salesRepName?.trim()) || req.user.name || "",
       history: [{ at: new Date(), byName: req.user.name || "", action: "Created", note: "" }],
     });
     res.status(201).json(toApi(c, req.user));

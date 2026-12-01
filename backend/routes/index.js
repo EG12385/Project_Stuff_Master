@@ -17,6 +17,7 @@ import excoRoutes from "./exco.js";
 import kpiRoutes from "./kpi.js";
 import toolsRoutes from "./tools.js";
 import vettingRoutes from "./vetting.js";
+import performanceRoutes from "./performance.js";
 import notificationRoutes from "./notifications.js";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireModule, requireAnyModule } from "../middleware/role-middleware.js";
@@ -40,6 +41,7 @@ router.use("/exco", authMiddleware, requireModule("exco"), excoRoutes);
 router.use("/kpis", authMiddleware, requireAnyModule("reporting", "global"), kpiRoutes);
 router.use("/tools", toolsRoutes);
 router.use("/vetting", vettingRoutes);
+router.use("/performance", performanceRoutes);
 router.use("/notifications", notificationRoutes);
 
 export default router;

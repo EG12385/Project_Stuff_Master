@@ -1,5 +1,6 @@
-import { UnderConstruction } from "@/components/under-construction";
+import { Navigate } from "react-router";
 
+// "Divisions" is now called Performance. Old links and bookmarks land there.
 export default function Divisions() {
-  return <UnderConstruction title="Divisions" />;
+  return <Navigate to="/performance" replace />;
 }

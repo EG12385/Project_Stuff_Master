@@ -40,7 +40,7 @@ export interface VettingListItem {
   salesRepName: string; branch: string; division: string;
   submittedAt?: string; updatedAt: string; docs: { required: number; uploaded: number; approved: number }; checks: number;
 }
-export type VettingSubjectInput = Omit<VettingSubject, "gender"> & { gender: "M" | "F"; branch: string };
+export type VettingSubjectInput = Omit<VettingSubject, "gender"> & { gender: "M" | "F"; branch: string; /** admins only: onboard on behalf of this sales rep */ salesRepName?: string };
 
 export const errorMessage = (e: any, fallback = "Something went wrong. Try again.") => e?.response?.data?.message || fallback;
 export const fieldErrors = (e: any): Record<string, string> => {

@@ -6,7 +6,7 @@ import type { Workspace } from "@/types";
 import {
   ArrowLeft,
   BarChart3,
-  Building2,
+  TrendingUp,
   ChevronsLeft,
   ChevronsRight,
   Compass,
@@ -49,7 +49,7 @@ const topNavItems = [
   { title: "Vetting", href: "/vetting", icon: ShieldCheck },
   { title: "EXCO", href: "/exco", icon: Landmark, module: "exco" },
   { title: "KPIs", href: "/kpi", icon: BarChart3, anyModule: ["reporting", "global"] },
-  { title: "Divisions", href: "/divisions", icon: Building2 },
+  { title: "Performance", href: "/performance", icon: TrendingUp },
   { title: "Resources", href: "/resources", icon: Library },
   { title: "Services", href: "/services", icon: Handshake },
   { title: "Tools", href: "/tools", icon: Wrench, staffOnly: true },

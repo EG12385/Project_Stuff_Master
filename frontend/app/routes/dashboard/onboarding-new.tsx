@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Building2, FileCheck2, Handshake, Store, User } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,11 +23,15 @@ export function meta() {
 export default function OnboardingNew() {
   const create = useCreateCase();
   const navigate = useNavigate();
+  // Arriving from a sales rep's client list in Performance pre-fills the rep and the division.
+  const [params] = useSearchParams();
+  const rep = params.get("rep") ?? "";
+  const branch = ["ICT North", "ICT South", "Enterprise"].includes(params.get("branch") ?? "") ? params.get("branch")! : undefined;
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const submit = (body: VettingSubjectInput) => {
     setErrors({});
-    create.mutate(body, {
+    create.mutate(rep ? { ...body, salesRepName: rep } : body, {
       onSuccess: (c) => { toast.success("Details saved. Now add the documents."); navigate(`/vetting/${c.id}`); },
       onError: (e) => {
         const f = fieldErrors(e);
@@ -42,6 +46,7 @@ export default function OnboardingNew() {
       <div>
         <button type="button" onClick={() => navigate(-1)} className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back</button>
         <h1 className="text-2xl font-bold">Onboard a customer</h1>
+        {rep && <p className="text-sm font-medium">For sales rep {rep}</p>}
         <p className="text-sm text-muted-foreground">Step 1 of 2: who the customer is. Next you add their signed forms and documents, then submit for vetting.</p>
       </div>
 
@@ -60,7 +65,7 @@ export default function OnboardingNew() {
 
       <Card className="shadow-sm">
         <CardContent className="pt-6">
-          <IndividualForm submitLabel="Save and add documents" busy={create.isPending} errors={errors} onSubmit={submit} />
+          <IndividualForm initial={branch ? { branch } : undefined} submitLabel="Save and add documents" busy={create.isPending} errors={errors} onSubmit={submit} />
         </CardContent>
       </Card>
 

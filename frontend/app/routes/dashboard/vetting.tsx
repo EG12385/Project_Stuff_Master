@@ -3,7 +3,8 @@ import { useNavigate } from "react-router";
 import { ShieldCheck } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { Card, CardContent } from "@/components/ui/card";
-import { useVettingList, type VettingListItem, type VettingStage } from "@/hooks/use-vetting";
+import { Chip, STAGE_LABEL, STAGE_STYLE } from "@/components/vetting/stage-chip";
+import { useVettingList, type VettingListItem } from "@/hooks/use-vetting";
 import { cn } from "@/lib/utils";
 
 // Vetting: the vetting officer sees every submitted customer and works through the list; a sales rep sees only their own.
@@ -13,25 +14,6 @@ const STAGES: { key: "pending" | "in_progress" | "complete"; label: string; dot:
   { key: "in_progress", label: "In Progress", dot: "bg-blue-500" },
   { key: "complete", label: "Complete", dot: "bg-emerald-600" },
 ];
-
-const STAGE_LABEL: Record<VettingStage, string> = {
-  not_submitted: "Not submitted",
-  pending: "Pending",
-  in_progress: "In progress",
-  awaiting_info: "Awaiting information",
-  complete: "Complete",
-};
-const STAGE_STYLE: Record<VettingStage, string> = {
-  not_submitted: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-  pending: "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
-  in_progress: "bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
-  awaiting_info: "bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
-  complete: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
-};
-
-const Chip = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold", className)}>{children}</span>
-);
 
 const COLUMNS = ["Division", "Sales Rep", "Customer Type", "Client Name", "Vetting Status", "Outcome"];
 
