@@ -296,9 +296,9 @@ export function AvatarPicker({ page, current, onClose }: { page: RepPage; curren
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-left">
           <DialogTitle>Choose a picture for {page.rep.name}</DialogTitle>
-          <DialogDescription>The rep, their manager or an admin can change it. The first twelve are flat cartoons, the last twelve are soft 3D characters. A real photo can replace these later.</DialogDescription>
+          <DialogDescription>The rep, their manager or an admin can change it. A mix of flat cartoons and soft 3D characters. A real photo can replace these later.</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-4 gap-3 sm:grid-cols-6" role="radiogroup" aria-label="Pictures">
+        <div className="grid max-h-[60vh] grid-cols-4 gap-3 overflow-y-auto p-1 sm:grid-cols-6" role="radiogroup" aria-label="Pictures">
           {AVATAR_IDS.map((id) => (
             <button
               key={id} type="button" role="radio" aria-checked={id === current} aria-label={`Picture ${id.slice(1)}`}

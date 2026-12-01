@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { PALETTE } from "@/lib/palette";
 import { CLAY_FIRST, ClayAvatar } from "./avatars3d";
+import { MORE_COUNT, MORE_FIRST, MoreAvatar } from "./avatars-more";
 
 // Cartoon people for the sales reps: simple flat drawings in the app palette, so there is nothing to license. Each rep
 // gets one automatically (from their name) until they, their manager or an admin picks another. A real photo can
@@ -9,8 +10,9 @@ interface Look { skin: string; hair: string; style: "short" | "side" | "long" | 
 
 const BG = (id: string) => PALETTE.find((p) => p.id === id)!.color;
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `a${String(i + 1).padStart(2, "0")}`);
-// 1 to 12 are the flat cartoons, 13 to 24 the soft 3D characters (avatars3d.tsx). Automatic pictures use the first 12.
-export const AVATAR_IDS = ids(24);
+// 1 to 12 are the flat cartoons, 13 to 24 the soft 3D characters (avatars3d.tsx), 25 to 40 more funny ones and 41 to 48
+// women with long or medium hair (avatars-more.tsx). Automatic pictures use the first 12.
+export const AVATAR_IDS = ids(MORE_FIRST + MORE_COUNT);
 const AUTO_IDS = ids(12);
 
 const LOOKS: Look[] = [
@@ -49,6 +51,7 @@ function Hair({ look }: { look: Look }) {
 export function CartoonAvatar({ id, size = 96, round = false }: { id: string; size?: number | string; round?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const index = Math.max(0, AVATAR_IDS.indexOf(id));
+  if (index >= MORE_FIRST) return <MoreAvatar index={index} size={size} round={round} />;
   if (index >= CLAY_FIRST) return <ClayAvatar index={index} size={size} round={round} />;
   const look = LOOKS[index];
   return (
