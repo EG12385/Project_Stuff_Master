@@ -11,11 +11,11 @@
   --pk-podium: linear-gradient(160deg, #060e1c 0%, #0f1c32 55%, #0a1628 100%); --pk-dots: rgba(255,255,255,.03);
   --pk-card: rgba(255,255,255,.045); --pk-rpc: #a8b6c8; --pk-shadow: 0 2px 8px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.03);
 }
-/* Light: one light blue behind everything, white cards with a soft shadow, grey section headers that stand out. */
+/* Light: the original soft background, white cards with a soft shadow, grey section headers that stand out. */
 [data-pk-theme="light"] {
-  --w: 15,30,46; --pk-ink: #0f1e2e; --pk-bg: #dbe5f1; --pk-bg2: #ffffff; --pk-bar: #dbe5f1; --pk-hd: #c5cdd8; --pk-tgt: #dbe5f1;
-  --pk-panel: #dbe5f1; --pk-slogan: #dbe5f1; --pk-input: #ffffff; --pk-hl: #eef3f9; --pk-shade: rgba(15,30,46,.18);
-  --pk-podium: #dbe5f1; --pk-dots: rgba(15,30,46,.04);
+  --w: 15,30,46; --pk-ink: #0f1e2e; --pk-bg: #f1f5fa; --pk-bg2: #ffffff; --pk-bar: #e5ecf5; --pk-hd: #c5cdd8; --pk-tgt: #e9eff7;
+  --pk-panel: #dbe5f1; --pk-slogan: #e1e9f3; --pk-input: #ffffff; --pk-hl: #eef3f9; --pk-shade: rgba(15,30,46,.18);
+  --pk-podium: linear-gradient(160deg, #eaf0f8 0%, #f5f8fc 55%, #e8eff8 100%); --pk-dots: rgba(15,30,46,.04);
   --pk-card: #ffffff; --pk-rpc: #ffffff; --pk-shadow: 0 1px 2px rgba(15,30,46,.12), 0 4px 12px rgba(15,30,46,.09);
 }
 
