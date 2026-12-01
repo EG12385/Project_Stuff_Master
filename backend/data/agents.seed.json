@@ -1,0 +1,124 @@
+{
+  "agents": [
+    {
+      "slug": "wheeler",
+      "name": "Wheeler",
+      "role": "Product guide",
+      "colorId": "teal",
+      "tiles": [
+        "wifi",
+        "phone",
+        "cloud",
+        "shield"
+      ],
+      "trained": "Answering what a product is, who it is for and how it helps, across the whole ICTGlobe catalogue.",
+      "knowledge": [
+        "Product Wheel catalogue",
+        "ictglobe.com summaries",
+        "Compare products"
+      ],
+      "limitation": "Does not quote prices or check coverage at an address, and never invents product details.",
+      "useWhen": "A customer asks what something is, or you need a quick comparison."
+    },
+    {
+      "slug": "archie",
+      "name": "Archie",
+      "role": "Solutions architect",
+      "colorId": "orange",
+      "tiles": [
+        "bp",
+        "doc",
+        "cloud",
+        "phone"
+      ],
+      "trained": "Turning a customer situation into suggested products, questions to ask and what to check.",
+      "knowledge": [
+        "Solutions Architect scenarios",
+        "Discovery questions",
+        "Draft email and PDF"
+      ],
+      "limitation": "Does not confirm feasibility or pricing. A person reviews every recommendation before you quote.",
+      "useWhen": "You have a new customer scenario and need a good starting point."
+    },
+    {
+      "slug": "quinn",
+      "name": "Quinn",
+      "role": "Quote builder",
+      "colorId": "green",
+      "tiles": [
+        "calc",
+        "doc",
+        "chart",
+        "phone"
+      ],
+      "trained": "Drafting a first customer quote from the products you have chosen.",
+      "knowledge": [
+        "Sales Calculator",
+        "Approved price list (to be confirmed)",
+        "Quote templates"
+      ],
+      "limitation": "Drafts only. A person approves every quote, and only approved prices and discounts are used.",
+      "useWhen": "You have agreed the solution and need a first draft quote."
+    },
+    {
+      "slug": "sage",
+      "name": "Sage",
+      "role": "Support triage",
+      "colorId": "red",
+      "tiles": [
+        "ticket",
+        "chat",
+        "shield",
+        "wifi"
+      ],
+      "trained": "First-line help: sorting a customer issue, suggesting checks and choosing the right ticket.",
+      "knowledge": [
+        "Support knowledge base",
+        "Log-a-ticket link",
+        "Common fixes"
+      ],
+      "limitation": "Cannot change customer services or see live networks. Passes to ICTGlobe support when unsure.",
+      "useWhen": "A customer reports a problem and you need the right next step."
+    },
+    {
+      "slug": "ledger",
+      "name": "Ledger",
+      "role": "Account review",
+      "colorId": "violet",
+      "tiles": [
+        "chart",
+        "doc",
+        "db",
+        "users"
+      ],
+      "trained": "Preparing quarterly reseller account reviews and spotting growth opportunities.",
+      "knowledge": [
+        "Billing summaries",
+        "Review rules",
+        "Totals per reseller"
+      ],
+      "limitation": "Internal use only. Never shows commission data or individual customer bills.",
+      "useWhen": "You are preparing a reseller review meeting."
+    },
+    {
+      "slug": "pulse",
+      "name": "Pulse",
+      "role": "Performance insights",
+      "colorId": "pink",
+      "tiles": [
+        "chart",
+        "db",
+        "cloud",
+        "users"
+      ],
+      "trained": "Explaining in plain language how a division is performing and what changed.",
+      "knowledge": [
+        "Aluxium data (read-only)",
+        "Billing data (read-only)",
+        "Division dashboards"
+      ],
+      "limitation": "Reads data and never changes it. Figures are only as fresh as the last data sync.",
+      "useWhen": "You need a quick summary before a performance meeting."
+    }
+  ]
+}

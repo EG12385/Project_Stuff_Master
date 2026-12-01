@@ -8,7 +8,8 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv } from "../controllers/tools-agents.js";
+import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent } from "../controllers/tools-agents.js";
+import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -131,6 +132,20 @@ router.post(
   logRequest
 );
 router.get("/solutions-architect/requests", ...staff, getRequests);
+const agentBody = z.object({
+  name: text(40).trim().min(1),
+  role: text(60),
+  colorId: z.enum(AGENT_COLORS),
+  tiles: z.array(z.enum(AGENT_ICONS)).length(4),
+  trained: text(300),
+  knowledge: list(60, 6),
+  limitation: text(300),
+  useWhen: text(200),
+  hidden: z.boolean().optional(),
+}).strict();
+router.get("/agents", ...staff, getAgents);
+router.post("/agents", ...staff, validateRequest({ body: agentBody }), createAgent);
+router.put("/agents/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: agentBody }), updateAgent);
 /* ---------------- Globe Intelligent Agents: ratings ---------------- */
 router.post(
   "/agents/feedback",

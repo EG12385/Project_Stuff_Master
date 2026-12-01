@@ -8,15 +8,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAddAgentChange, useAgentChangesQuery, useDeleteAgentChange, useDownloadAgentCsv, type AgentChange, type AgentFeedbackData, type ChangeKind, type CsvType } from "@/hooks/use-agents";
-import { AGENTS } from "./agents";
+import { useAddAgentChange, useAgentCatalog, useAgentChangesQuery, useDeleteAgentChange, useDownloadAgentCsv, type AgentChange, type AgentFeedbackData, type ChangeKind, type CsvType } from "@/hooks/use-agents";
 
 const PATHS: Record<string, string> = {
   "phone-system": "Small office phone system",
   "backup-connection": "Backup connection",
   "data-protection": "Data protection",
 };
-const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id;
+// Name of an agent from its id (falls back to the id for an agent that is no longer listed).
+const useAgentName = () => { const { agents } = useAgentCatalog(); return (id: string) => agents.find((a) => a.id === id)?.name ?? id; };
 const pathName = (p: string) => PATHS[p] ?? (p || "General");
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -33,6 +33,7 @@ const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStri
 /* Progress over time: the average rating per agent and conversation, month by month (numbers only).
    A diamond marks a month in which that agent was changed (see the change log). */
 function Progress({ data, changes }: { data: AgentFeedbackData; changes: AgentChange[] }) {
+  const agentName = useAgentName();
   const history = data.history ?? [];
   const months = [...new Set(history.map((h) => h.month))].sort().slice(-6);
   if (months.length === 0) return null;
@@ -102,8 +103,11 @@ function CompareChip({ c }: { c: AgentChange["compare"] }) {
 function ChangeLog({ changes }: { changes: AgentChange[] }) {
   const add = useAddAgentChange();
   const del = useDeleteAgentChange();
+  const agentName = useAgentName();
+  const { agents } = useAgentCatalog();
   const [open, setOpen] = useState(false);
-  const [agentId, setAgentId] = useState(AGENTS[0].id);
+  const [pickedAgent, setAgentId] = useState("");
+  const agentId = pickedAgent || agents[0]?.id || "";
   const [path, setPath] = useState("");
   const [kind, setKind] = useState<ChangeKind>("wording");
   const [title, setTitle] = useState("");
@@ -135,7 +139,7 @@ function ChangeLog({ changes }: { changes: AgentChange[] }) {
             <Label className="text-sm font-medium">Agent</Label>
             <Select value={agentId} onValueChange={(v) => { setAgentId(v); setPath(""); }}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>{AGENTS.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}, {a.role}</SelectItem>)}</SelectContent>
+              <SelectContent>{agents.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}, {a.role}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
@@ -238,6 +242,7 @@ function Downloads({ data }: { data: AgentFeedbackData }) {
 }
 
 export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
+  const agentName = useAgentName();
   const changesQuery = useAgentChangesQuery(true);
   const changes = changesQuery.data?.changes ?? [];
   const flagged = data.byPath.filter((p) => p.flagged);

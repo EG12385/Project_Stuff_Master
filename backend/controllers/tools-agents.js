@@ -4,6 +4,8 @@ import AgentChange from "../models/tools-agent-change.js";
 import AgentExport from "../models/tools-agent-export.js";
 import { summariseFeedback } from "../jobs/solution-request-retention.js";
 import { hasSpecial } from "../libs/special-permissions.js";
+import { isAdminTier } from "../libs/authz.js";
+import Agent from "../models/tools-agent.js";
 
 // Who may read the ratings: admin tier, or the Special Permission "agents:manage" (granted by a Super
 // Admin in Members). Any staff member can leave a rating.
@@ -186,4 +188,73 @@ const exportCsv = async (req, res) => {
   }
 };
 
-export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv };
+/* ---------------- the agents themselves: list, add, change ---------------- */
+// Creators (agents:manage) add agents and change the ones they created. Admins and Super Admins change any.
+// Starter (sample) agents belong to nobody, so only admins change them. Agents are hidden, never deleted.
+const canEditAgent = (user, agent) =>
+  isAdminTier(user) || (hasSpecial(user, MANAGE_KEY) && agent.createdBy && String(agent.createdBy) === String(user._id));
+
+const toApiAgent = (a, user) => ({
+  id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
+  limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden, canEdit: !!canEditAgent(user, a),
+  createdByName: a.createdByName || "", updatedAt: a.updatedAt,
+});
+
+const getAgents = async (req, res) => {
+  try {
+    const all = await Agent.find().sort({ order: 1, createdAt: 1 }).lean();
+    // Everyone sees the visible agents; people who can change an agent also see it when it is hidden.
+    const agents = all.filter((a) => !a.hidden || canEditAgent(req.user, a)).map((a) => toApiAgent(a, req.user));
+    res.status(200).json({ canCreate: hasSpecial(req.user, MANAGE_KEY), agents });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const slugFrom = (name) => name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+
+const createAgent = async (req, res) => {
+  try {
+    if (!hasSpecial(req.user, MANAGE_KEY)) return res.status(403).json({ message: "You do not have permission to add agents" });
+    const b = req.body;
+    const base = slugFrom(b.name);
+    if (!base) return res.status(400).json({ message: "Please give the agent a name made of letters or numbers" });
+    let slug = base;
+    for (let n = 2; await Agent.exists({ slug }); n++) slug = `${base}-${n}`;
+    const last = await Agent.findOne().sort({ order: -1 }).lean();
+    const agent = await Agent.create({
+      slug, name: b.name.trim(), role: b.role.trim(), colorId: b.colorId, tiles: b.tiles, trained: b.trained.trim(),
+      knowledge: b.knowledge.map((k) => k.trim()).filter(Boolean), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
+      hidden: !!b.hidden, order: (last?.order ?? -1) + 1,
+      createdBy: req.user._id, createdByName: req.user.name || "", updatedBy: req.user._id, updatedByName: req.user.name || "",
+    });
+    res.status(201).json(toApiAgent(agent.toObject(), req.user));
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const updateAgent = async (req, res) => {
+  try {
+    const agent = await Agent.findOne({ slug: req.params.slug });
+    if (!agent) return res.status(404).json({ message: "Agent not found" });
+    if (!canEditAgent(req.user, agent)) {
+      return res.status(403).json({ message: "You can only change agents you created yourself" });
+    }
+    const b = req.body;
+    agent.set({
+      name: b.name.trim(), role: b.role.trim(), colorId: b.colorId, tiles: b.tiles, trained: b.trained.trim(),
+      knowledge: b.knowledge.map((k) => k.trim()).filter(Boolean), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
+      hidden: !!b.hidden, updatedBy: req.user._id, updatedByName: req.user.name || "",
+    });
+    await agent.save();
+    res.status(200).json(toApiAgent(agent.toObject(), req.user));
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent };

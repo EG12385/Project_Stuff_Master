@@ -1,4 +1,5 @@
-import { deleteData, fetchData, postData } from "@/lib/fetch-util";
+import { deleteData, fetchData, postData, updateData } from "@/lib/fetch-util";
+import { toAgent, type Agent, type AgentRecord } from "@/components/tools/intelligent-agents/agents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export interface AgentFeedbackEntry {
@@ -76,5 +77,25 @@ export const useDeleteAgentChange = () => {
   return useMutation({
     mutationFn: (id: string) => deleteData(`${CHANGES}/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: CHANGES_KEY }),
+  });
+};
+
+/* ---- the agents themselves: everyone reads them; AI Agent creators add them and change the ones they created ---- */
+const AGENTS_KEY = ["tools", "agents", "catalog"];
+export interface AgentInput {
+  name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; hidden: boolean;
+}
+
+export const useAgentCatalog = () => {
+  const q = useQuery<{ canCreate: boolean; agents: AgentRecord[] }>({ queryKey: AGENTS_KEY, queryFn: () => fetchData("/tools/agents") });
+  const agents: Agent[] = (q.data?.agents ?? []).map(toAgent);
+  return { agents, canCreate: q.data?.canCreate ?? false, isLoading: q.isLoading, loaded: !!q.data };
+};
+
+export const useSaveAgent = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: AgentInput }) => (id ? updateData(`/tools/agents/${id}`, body) : postData("/tools/agents", body)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: AGENTS_KEY }),
   });
 };

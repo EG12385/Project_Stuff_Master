@@ -9,7 +9,7 @@ import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
 import { useRequestsQuery, useScenariosQuery } from "@/hooks/use-solutions-architect";
 import { AgentsPage } from "@/components/tools/intelligent-agents/agents-page";
-import { AGENTS } from "@/components/tools/intelligent-agents/agents";
+import { useAgentCatalog } from "@/hooks/use-agents";
 import { Badge } from "@/components/ui/badge";
 import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
 import { SolutionsArchitect, type ProductLookup } from "@/components/tools/solutions-architect/solutions-architect";
@@ -168,7 +168,8 @@ export default function Tools() {
   const isArchitect = open?.id === "solutions-architect";
   const isWheel = open?.id === "product-wheel";
   const isAgents = open?.id === "intelligent-agents";
-  const agentId = AGENTS.some((a) => a.id === params.get("agent")) ? params.get("agent") : null;
+  const { agents: agentList, loaded: agentsLoaded } = useAgentCatalog();
+  const agentId = params.get("agent") && (!agentsLoaded || agentList.some((a) => a.id === params.get("agent"))) ? params.get("agent") : null;
   const scenarioList = useScenariosQuery(isArchitect);
   const wheelList = useProductWheelQuery(isWheel);
   const categories = wheelList.data?.categories ?? [];
@@ -181,7 +182,7 @@ export default function Tools() {
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
     : isAgents
       ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams(v === "all" ? { tool: "intelligent-agents" } : { tool: "intelligent-agents", agent: v }),
-          items: [{ value: "all", label: "All agents", disabled: false }, ...AGENTS.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
+          items: [{ value: "all", label: "All agents", disabled: false }, ...agentList.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
     : isArchitect
       ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
           items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
