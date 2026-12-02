@@ -1,14 +1,11 @@
 import { Fragment, useMemo, useState } from "react";
 import {
   ChevronDown, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
-  History, LayoutList, Pencil, Plus, RotateCcw, ShieldCheck, StickyNote, Wallet,
+  History, LayoutList, Pencil, Plus, RotateCcw, StickyNote, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router";
 
 import { Loader } from "@/components/loader";
-import { useAuth } from "@/provider/auth-context";
-import { useVettingCount } from "@/hooks/use-vetting";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -114,11 +111,6 @@ const OnboardingPage = () => {
 
   const all = data?.onboardings ?? [];
   const canManage = data?.permissions?.canManage ?? false;
-  // Vetting: officers see how many new requests wait; reps see how many of their customers need something from them.
-  const { user } = useAuth();
-  const isStaff = (user as any)?.role !== "client";
-  const { data: vetting } = useVettingCount(isStaff);
-  const navigate = useNavigate();
   const activities = actData?.activities ?? [];
   const monthLabel = filters.month === ALL ? "All months" : filters.month;
 
@@ -193,19 +185,6 @@ const OnboardingPage = () => {
           </h1>
           <p className="text-sm text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
         </div>
-        {/* Only a count: new vetting requests waiting for the vetting officer. "View" opens the Vetting section. */}
-        {vetting?.isOfficer && vetting.inVetting > 0 && (
-          <button
-            type="button"
-            onClick={() => navigate("/vetting")}
-            className="inline-flex items-center gap-2 rounded-full border border-sky-300 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
-          >
-            <ShieldCheck className="size-4" aria-hidden="true" />
-            <span className="rounded-full bg-rose-600 px-1.5 text-xs font-semibold leading-5 text-white">{vetting.inVetting}</span>
-            new vetting request{vetting.inVetting > 1 ? "s" : ""}
-            <span className="font-semibold underline">View</span>
-          </button>
-        )}
       </div>
 
       {/* KPI strip */}
