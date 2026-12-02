@@ -60,6 +60,6 @@ router.post(
 );
 router.post("/cases/:id/submit", ...staff, validateRequest({ params: z.object({ id }) }), submitCase);
 router.post("/cases/:id/check", ...staff, validateRequest({ params: z.object({ id }), body: z.object({ scenario: z.enum(["clean", "adverse", "thin"]).optional() }).strict() }), runCheck);
-router.post("/cases/:id/decision", ...staff, validateRequest({ params: z.object({ id }), body: z.object({ outcome: z.enum(["approved", "declined", "more_info"]), reason: txt(1000).optional() }).strict() }), decide);
+router.post("/cases/:id/decision", ...staff, validateRequest({ params: z.object({ id }), body: z.object({ outcome: z.enum(["approved", "declined", "more_info"]), reason: txt(1000).optional(), creditCheckNotRequired: z.boolean().optional() }).strict() }), decide);
 
 export default router;

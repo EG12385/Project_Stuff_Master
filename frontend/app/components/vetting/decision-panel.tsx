@@ -19,8 +19,11 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
   const [reason, setReason] = useState("");
   const required = c.requirements.filter((r) => r.required);
   const docsOk = required.every((r) => r.document?.review.state === "ok");
-  const checked = (c.checks ?? []).length > 0;
-  const canApprove = docsOk && checked;
+  const ran = (c.checks ?? []).length > 0;
+  const [notRequired, setNotRequired] = useState(false);
+  const checked = ran || notRequired;
+  // Approving without a credit check needs a reason, kept in the history.
+  const canApprove = docsOk && checked && (ran || !!reason.trim());
   const flagged = c.requirements.filter((r) => r.document?.review.state === "issue");
 
   // When documents are flagged, start the note for the sales rep from what was flagged (the officer can edit it).
@@ -34,7 +37,7 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
   const go = (outcome: "approved" | "declined" | "more_info") => {
     const label = outcome === "approved" ? "Approve" : outcome === "declined" ? "Decline" : "Ask for more information on";
     if (!window.confirm(`${label} ${c.name}? The sales rep will be told by email and in their notifications.`)) return;
-    decide.mutate({ id: c.id, outcome, reason: reason.trim() }, {
+    decide.mutate({ id: c.id, outcome, reason: reason.trim(), creditCheckNotRequired: outcome === "approved" && !ran && notRequired }, {
       onSuccess: () => { toast.success("Decision recorded and the sales rep has been told."); setReason(""); },
       onError: (e) => toast.error(errorMessage(e)),
     });
@@ -44,8 +47,14 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
     <div className="space-y-4">
       <ul className="space-y-1.5">
         <Step ok={docsOk}>Every required document accepted ({required.filter((r) => r.document?.review.state === "ok").length} of {required.length})</Step>
-        <Step ok={checked}>Credit check run</Step>
+        <Step ok={checked}>{ran ? "Credit check run" : notRequired ? "Credit check not required (say why in the note below)" : "Credit check run"}</Step>
       </ul>
+      {!ran && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4" checked={notRequired} onChange={(e) => setNotRequired(e.target.checked)} />
+          Credit check not required for this client
+        </label>
+      )}
       <div className="space-y-1.5">
         <label htmlFor="decision-reason" className="text-sm font-medium">Reason or note <span className="font-normal text-muted-foreground">(required to decline or ask for more information)</span></label>
         <Textarea id="decision-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please upload a readable proof of address" />
@@ -56,7 +65,7 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
         <Button variant={flagged.length ? "default" : "outline"} disabled={!reason.trim() || decide.isPending} onClick={() => go("more_info")}>Request more information</Button>
         <Button variant="outline" disabled={!reason.trim() || decide.isPending} className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => go("declined")}>Decline</Button>
       </div>
-      {!canApprove && <p className="text-xs text-muted-foreground">Approve unlocks once the documents are accepted and a credit check has been run.</p>}
+      {!canApprove && <p className="text-xs text-muted-foreground">Approve unlocks once the documents are accepted and a credit check has been run (or ticked as not required, with a note). Request more information and Decline are available at any time once you have written a note.</p>}
     </div>
   );
 }

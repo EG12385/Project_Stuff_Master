@@ -291,15 +291,18 @@ const decide = async (req, res) => {
     const c = await load(req, res); if (!c) return;
     if (c.status !== "in_vetting") return fail(res, 409, "Only a case that is in vetting can be decided");
     const { outcome } = req.body; const reason = (req.body.reason || "").trim();
+    const waived = req.body.creditCheckNotRequired === true;
     if (["declined", "more_info"].includes(outcome) && !reason) return fail(res, 400, outcome === "declined" ? "Give the reason for declining" : "Say what information is needed");
     if (outcome === "approved") {
       const reqs = requirementsFor(c).filter((r) => r.required);
       const notOk = reqs.filter((r) => c.documents.find((d) => d.kind === r.kind)?.review?.state !== "ok");
       if (notOk.length) return fail(res, 409, `Accept these documents first: ${notOk.map((r) => r.label).join("; ")}`);
-      if (c.checks.length === 0) return fail(res, 409, "Run the credit check before approving");
+      if (c.checks.length === 0 && !waived) return fail(res, 409, "Run the credit check before approving, or tick that a credit check is not required");
+      if (c.checks.length === 0 && waived && !reason) return fail(res, 400, "Say why a credit check is not required");
     }
     c.decision = { outcome, reason, byName: req.user.name || "", at: new Date() };
     c.status = outcome;
+    if (outcome === "approved" && c.checks.length === 0 && waived) addHistory(c, req.user, "Credit check not required", reason);
     addHistory(c, req.user, outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information requested", reason);
     await c.save();
 

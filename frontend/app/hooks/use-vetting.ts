@@ -91,7 +91,7 @@ export const useCreateCase = () => useCaseMutation((body: VettingSubjectInput) =
 export const useUpdateCase = () => useCaseMutation(({ id, body }: { id: string; body: VettingSubjectInput }) => updateData<VettingCase>(`/vetting/cases/${id}`, body), (v) => v.id);
 export const useSubmitCase = () => useCaseMutation((id: string) => postData<VettingCase>(`/vetting/cases/${id}/submit`, {}), (id) => id);
 export const useRunCheck = () => useCaseMutation(({ id, scenario }: { id: string; scenario?: string }) => postData<VettingCase>(`/vetting/cases/${id}/check`, scenario ? { scenario } : {}), (v) => v.id);
-export const useDecide = () => useCaseMutation(({ id, outcome, reason }: { id: string; outcome: "approved" | "declined" | "more_info"; reason?: string }) => postData<VettingCase>(`/vetting/cases/${id}/decision`, { outcome, reason }), (v) => v.id);
+export const useDecide = () => useCaseMutation(({ id, outcome, reason, creditCheckNotRequired }: { id: string; outcome: "approved" | "declined" | "more_info"; reason?: string; creditCheckNotRequired?: boolean }) => postData<VettingCase>(`/vetting/cases/${id}/decision`, { outcome, reason, creditCheckNotRequired }), (v) => v.id);
 export const useReviewDocument = () =>
   useCaseMutation(({ id, docId, state, note }: { id: string; docId: string; state: ReviewState; note?: string }) => patchData<VettingCase>(`/vetting/cases/${id}/documents/${docId}/review`, { state, note }), (v) => v.id);
 export const useDeleteDocument = () => useCaseMutation(({ id, docId }: { id: string; docId: string }) => deleteData<VettingCase>(`/vetting/cases/${id}/documents/${docId}`), (v) => v.id);
