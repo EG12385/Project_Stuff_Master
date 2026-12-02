@@ -12,7 +12,7 @@ import {
 const router = express.Router();
 
 // Vetting is for staff (clients are refused). What each person may do on a case is decided in the controller:
-// the sales rep who created it, or a vetting officer (Special Permission "vetting:manage", admins always).
+// the sales rep who created it, or a vetting officer (Special Permission "vetting:manage"; admins are not officers).
 const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
 const id = z.string().regex(/^[a-f0-9]{24}$/);
 const txt = (max) => z.string().max(max);

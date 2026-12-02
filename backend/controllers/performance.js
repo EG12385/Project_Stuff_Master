@@ -34,7 +34,7 @@ const SERVICE_LABELS = ["Connectivity", "Voice", "Cloud", "Software", "Hardware"
 // billing clients are included whatever the viewer's own pack or vetting rights are.
 const buildSales = async (division, user, asRep) => {
   const forRep = (name) => !!asRep && norm(name) === norm(asRep);
-  const seeAllVetting = hasSpecial(user, "vetting:manage") || isAdminTier(user);
+  const seeAllVetting = user?.specialPermissions?.["vetting:manage"] === true; // officers only (admins are not officers)
   const viewPack = canViewPack(user, division);
   const [onboardings, allCases, latest] = await Promise.all([
     Onboarding.find({ branch: division.branch }, "name type status salesRep accountId activeDate").lean(),

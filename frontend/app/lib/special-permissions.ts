@@ -46,7 +46,7 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
   {
     id: "vetting",
     title: "Vetting",
-    hint: "For the people who vet new customers: they are told about new requests, review the documents, run the credit check and approve or decline. Admins and Super Admins can always do this.",
+    hint: "For the people who vet new customers: they are told about new requests, review the documents, run the credit check and approve or decline. Admins and Super Admins cannot process vetting, only officers can.",
     options: [{ key: "vetting:manage", label: "Vetting officer" }],
   },
   {

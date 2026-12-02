@@ -99,7 +99,7 @@ export function PackClientsPanel({ rep, divisionKey, accent, isOfficer, onboardU
                             ? (isOfficer
                               ? <Link to="/onboarding" className="rp-btn grn" style={{ padding: "3px 10px" }}>Add to Onboarding</Link>
                               : <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem", alignSelf: "center" }}>Approved</span>)
-                            : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, isOfficer)}</Link>}
+                            : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, false)}</Link>}
                           {c.canTransfer && <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} aria-expanded={act?.id === c.id && act.mode === "transfer"} onClick={() => setAct(act?.id === c.id && act.mode === "transfer" ? null : { id: c.id, mode: "transfer" })}>Transfer</button>}
                           {c.canCancel && <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} aria-expanded={act?.id === c.id && act.mode === "cancel"} onClick={() => setAct(act?.id === c.id && act.mode === "cancel" ? null : { id: c.id, mode: "cancel" })}>Cancel</button>}
                         </span>

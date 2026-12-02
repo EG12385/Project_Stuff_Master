@@ -3,7 +3,6 @@ import { finished } from "node:stream/promises";
 import { readFile } from "node:fs/promises";
 import VettingCase from "../models/vetting-case.js";
 import User from "../models/user.js";
-import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { canManageRep, findRepUser } from "../libs/performance-access.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
@@ -13,10 +12,11 @@ import { CUSTOMER_TYPE, DIVISION, fullName, stageOf } from "../libs/vetting-stag
 import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validateSubject } from "../libs/experian.js";
 
 // Vetting: a sales rep creates a case (Onboarding form), uploads the customer's documents and submits it; a vetting
-// officer reviews the documents, runs the credit check and decides. Officer = Special Permission "vetting:manage"
-// (Admins and Super Admins always are). Reps only ever see their own cases, and never the credit check.
+// officer reviews the documents, runs the credit check and decides. Officer = Special Permission "vetting:manage" and
+// ONLY that: Admins and Super Admins are not officers and cannot process vetting. Reps only ever see their own cases,
+// and never the credit check.
 const OFFICER_KEY = "vetting:manage";
-const isOfficer = (u) => hasSpecial(u, OFFICER_KEY);
+const isOfficer = (u) => u?.specialPermissions?.[OFFICER_KEY] === true;
 const isOwner = (u, c) => String(c.createdBy) === String(u._id);
 const canSee = (u, c) => isOfficer(u) || isOwner(u, c);
 const requirementsFor = (c) => REQUIREMENTS[c.customerType] || [];
@@ -24,13 +24,9 @@ const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { b
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
 const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
 
-// Who gets told about new vetting requests: people holding the vetting officer permission. If nobody does yet,
-// the Super Admins, so a request never goes unseen.
-const findOfficers = async () => {
-  const holders = await User.find({ [`specialPermissions.${OFFICER_KEY}`]: true, role: { $ne: "client" }, status: "active" }, "_id").lean();
-  if (holders.length) return holders;
-  return User.find({ role: "superadmin", status: "active" }, "_id").lean();
-};
+// Who gets told about new vetting requests: only the people holding the vetting officer permission.
+const findOfficers = () =>
+  User.find({ [`specialPermissions.${OFFICER_KEY}`]: true, role: { $ne: "client" }, status: "active" }, "_id").lean();
 
 const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
 

@@ -35,10 +35,11 @@ const inDivisionProfile = (user, d) =>
 export const isMemberOf = (user, d) => inDivisionProfile(user, d) || (d.reps || []).some((n) => isRepSelf(user, n));
 
 // Opening a division (its numbers, the monthly pack, the Onboarding list): admins, division managers, people with Reporting
-// access or the division's Reporting permission, vetting officers, and the people who belong to that division.
+// access or the division's Reporting permission, and the people who belong to that division. A vetting officer does NOT
+// get every division: only their own.
 export const canOpenDivision = (user, d) =>
   isAdminTier(user) || isDivisionManager(user) || hasReporting(user) || user?.specialPermissions?.[`performance:${d.key}`] === true
-  || user?.specialPermissions?.["vetting:manage"] === true || isMemberOf(user, d);
+  || isMemberOf(user, d);
 
 // The sales reps of a division: the ones named in v1 plus anyone whose profile puts them in it as a sales rep.
 export const extraRepNames = async (d) => {
