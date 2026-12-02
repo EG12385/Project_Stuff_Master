@@ -17,7 +17,13 @@ import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validat
 // and never the credit check.
 const OFFICER_KEY = "vetting:manage";
 const isOfficer = (u) => u?.specialPermissions?.[OFFICER_KEY] === true;
-const isOwner = (u, c) => String(c.createdBy) === String(u._id);
+// The owner of a request: whoever created it, and the sales rep it is for (matched by name, as in Performance). So when a
+// request is made on a rep's behalf, the rep can still open it, upload missing documents, resubmit and is told about it.
+const isOwner = (u, c) => String(c.createdBy) === String(u._id) || (!!c.salesRepName && sameName(u.name, c.salesRepName));
+const escapeRe = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch);
+const mineQuery = (u) => ({ $or: [{ createdBy: u._id }, ...(u.name ? [{ salesRepName: new RegExp(`^${escapeRe(String(u.name).trim())}$`, "i") }] : [])] });
+// Who is told about a decision on a request: whoever created it and the sales rep it is for.
+const ownersOf = async (c) => [c.createdBy, (await findRepUser(c.salesRepName))?._id].filter(Boolean);
 const canSee = (u, c) => isOfficer(u) || isOwner(u, c);
 const requirementsFor = (c) => REQUIREMENTS[c.customerType] || [];
 const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "vetting_files" });
@@ -83,7 +89,7 @@ const listCases = async (req, res) => {
   try {
     // Officers see everything submitted (plus their own drafts). Everyone else sees only the cases they created.
     // Cancelled requests are kept in the case history but no longer listed.
-    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }], status: { $ne: "cancelled" } } : { createdBy: req.user._id, status: { $ne: "cancelled" } };
+    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, ...mineQuery(req.user).$or], status: { $ne: "cancelled" } } : { ...mineQuery(req.user), status: { $ne: "cancelled" } };
     const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(300);
     res.status(200).json({ isOfficer: isOfficer(req.user), cases: cases.map(toListItem) });
   } catch (error) { oops(res, error); }
@@ -95,7 +101,7 @@ const getCount = async (req, res) => {
     const officer = isOfficer(req.user);
     const [inVetting, needsAction] = await Promise.all([
       officer ? VettingCase.countDocuments({ status: "in_vetting" }) : 0,
-      VettingCase.countDocuments({ createdBy: req.user._id, status: { $in: ["more_info", "draft"] } }),
+      VettingCase.countDocuments({ ...mineQuery(req.user), status: { $in: ["more_info", "draft"] } }),
     ]);
     res.status(200).json({ isOfficer: officer, inVetting, needsAction });
   } catch (error) { oops(res, error); }
@@ -296,7 +302,7 @@ const decide = async (req, res) => {
     await c.save();
 
     const verb = outcome === "approved" ? "approved" : outcome === "declined" ? "declined" : "needs more information";
-    await notify(c.createdBy, {
+    await notify(await ownersOf(c), {
       kind: "vetting", title: `Vetting ${verb}: ${fullName(c)}`,
       body: reason || (outcome === "approved" ? "Vetting is complete. The customer can now be onboarded." : ""), link: `/vetting/${c._id}`, fromName: req.user.name || "",
     }, { email: true });
