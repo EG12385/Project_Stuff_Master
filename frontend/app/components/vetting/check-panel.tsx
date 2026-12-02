@@ -58,7 +58,7 @@ export function CheckPanel({ c }: { c: VettingCase }) {
   const consent = c.requirements.find((r) => r.kind === "credit_consent")?.document;
   const example = c.experianMode === "example";
   const open = c.status === "in_vetting" || c.status === "more_info";
-  const blocker = !consent ? "The signed credit check consent has not been uploaded yet." : consent.review.state === "issue" ? "The consent was flagged. Wait for a corrected copy." : null;
+  const blocker = !consent ? "The signed credit check consent has not been uploaded yet." : consent.review.state === "issue" ? "The consent was flagged. Send the request back with Request more information (Decision, above). Run the check once the corrected copy is accepted." : null;
 
   return (
     <div className="space-y-4">

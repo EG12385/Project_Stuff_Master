@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,15 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
   const docsOk = required.every((r) => r.document?.review.state === "ok");
   const checked = (c.checks ?? []).length > 0;
   const canApprove = docsOk && checked;
+  const flagged = c.requirements.filter((r) => r.document?.review.state === "issue");
+
+  // When documents are flagged, start the note for the sales rep from what was flagged (the officer can edit it).
+  useEffect(() => {
+    if (flagged.length && !reason.trim()) {
+      setReason(`Please upload a corrected copy of: ${flagged.map((r) => `${r.label}${r.document?.review.note ? ` (${r.document.review.note})` : ""}`).join("; ")}.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flagged.map((r) => r.kind).join(",")]);
 
   const go = (outcome: "approved" | "declined" | "more_info") => {
     const label = outcome === "approved" ? "Approve" : outcome === "declined" ? "Decline" : "Ask for more information on";
@@ -41,9 +50,10 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
         <label htmlFor="decision-reason" className="text-sm font-medium">Reason or note <span className="font-normal text-muted-foreground">(required to decline or ask for more information)</span></label>
         <Textarea id="decision-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please upload a readable proof of address" />
       </div>
+      {flagged.length > 0 && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{flagged.length === 1 ? "A document is flagged." : `${flagged.length} documents are flagged.`} Send the request back so the sales rep can upload a corrected copy. They are told by email and in their bell, and can replace only the flagged or missing documents.</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={!canApprove || decide.isPending} className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => go("approved")}>Approve</Button>
-        <Button variant="outline" disabled={!reason.trim() || decide.isPending} onClick={() => go("more_info")}>Request more information</Button>
+        <Button variant={flagged.length ? "default" : "outline"} disabled={!reason.trim() || decide.isPending} onClick={() => go("more_info")}>Request more information</Button>
         <Button variant="outline" disabled={!reason.trim() || decide.isPending} className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => go("declined")}>Decline</Button>
       </div>
       {!canApprove && <p className="text-xs text-muted-foreground">Approve unlocks once the documents are accepted and a credit check has been run.</p>}
