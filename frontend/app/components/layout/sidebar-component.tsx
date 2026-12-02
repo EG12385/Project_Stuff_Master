@@ -2,7 +2,6 @@ import { cn } from "@/lib/utils";
 import { isClientUser, isDivisionManager } from "@/lib/access";
 import { useAuth } from "@/provider/auth-context";
 import { UseProjectQuery } from "@/hooks/use-project";
-import { useVettingCount } from "@/hooks/use-vetting";
 import type { Workspace } from "@/types";
 import {
   ArrowLeft,
@@ -69,10 +68,7 @@ export const SidebarComponent = ({
   // A section is visible when it's ungated, the user is admin-tier, or the user
   // holds its explicit module grant.
   const mods = (user as any)?.modules ?? {};
-  // Vetting officers see how many new requests wait, on Onboarding and on Vetting (it opens the Vetting section).
-  const isStaff = (user as any)?.role !== "client";
-  const { data: vettingCount } = useVettingCount(isStaff);
-  const waiting = vettingCount?.isOfficer ? vettingCount.inVetting : 0;
+  // New vetting requests reach the vetting officer through the bell, not as a number on the menu.
   const isClient = isClientUser(user as any);
   const visibleTopNav = topNavItems.filter((it) => {
     if (isClient) return it.href === "/workspaces"; // a client sees the project registry and nothing else
@@ -82,7 +78,7 @@ export const SidebarComponent = ({
     if (it.module) return isAdmin || !!mods[it.module];
     if (it.anyModule) return isAdmin || it.anyModule.some((m) => !!mods[m]);
     return true;
-  }).map((it) => (it.href === "/onboarding" || it.href === "/vetting" ? { ...it, badge: waiting, prefix: true } : it));
+  });
   const { workspaceId, projectId } = useParams<{
     workspaceId: string;
     projectId: string;
