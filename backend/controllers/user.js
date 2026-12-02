@@ -21,7 +21,7 @@ const getAllUsers = async (req, res) => {
 // and returns a set-password link (also emailed best-effort).
 const inviteUser = async (req, res) => {
   try {
-    const { email, name, role, regions, departments, title, modules, specialPermissions, authorizedProjects } = req.body;
+    const { email, name, role, regions, departments, title, modules, specialPermissions, authorizedProjects, reportsTo } = req.body;
 
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -38,6 +38,7 @@ const inviteUser = async (req, res) => {
       modules: modules || {},
       specialPermissions: specialPermissions || {},
       authorizedProjects: authorizedProjects || [],
+      reportsTo: reportsTo || null,
       status: "invited",
       isEmailVerified: true, // invite email proves ownership; no separate verify step
     });

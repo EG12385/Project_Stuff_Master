@@ -36,11 +36,11 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
   },
   {
     id: "performance",
-    title: "Performance: monthly packs",
-    hint: "Who imports each division's monthly Excel workbook. To let someone VIEW the packs (figures, targets and billing clients), give them the Performance section access above. Admins can always import and view.",
+    title: "Reporting: monthly import",
+    hint: "Who imports each division's monthly Excel workbook (this will come from the company systems later). Everyone in a division, and managers, can already view that division. To let someone view ALL divisions and the KPIs, give them the Reporting section access above. Admins can always do both.",
     options: [
-      { key: "performance:commercial-north", label: "Commercial North pack" },
-      { key: "performance:commercial-south", label: "Commercial South pack" },
+      { key: "performance:commercial-north", label: "Commercial North" },
+      { key: "performance:commercial-south", label: "Commercial South" },
     ],
   },
   {

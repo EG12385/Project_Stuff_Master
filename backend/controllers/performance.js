@@ -7,7 +7,7 @@ import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
-import { canManageRep, canViewRepPage, findRepUser, isRepSelf } from "../libs/performance-access.js";
+import { canManageRep, canOpenDivision, canViewRepPage, extraRepNames, findRepUser, isRepSelf } from "../libs/performance-access.js";
 import User from "../models/user.js";
 import { canCancel, canTransfer } from "./vetting.js";
 import { CUSTOMER_TYPE, DIVISION, fullName, outstandingOf, stageOf } from "../libs/vetting-stage.js";
@@ -23,9 +23,10 @@ const norm = (s) => String(s || "").trim().toLowerCase();
 const UNASSIGNED = "Unassigned";
 
 const canEditPack = (user, d) => !!d.pack && hasSpecial(user, `performance:${d.key}`);
-const canViewPack = (user, d) => !!d.pack && (canEditPack(user, d) || isAdminTier(user) || user?.modules?.performance === true);
+// Everyone who may open the division sees its monthly pack; only the importers (and admins) may import it.
+const canViewPack = (user, d) => !!d.pack && (canEditPack(user, d) || canOpenDivision(user, d));
 
-const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description, pack: !!d.pack, ...(d.kind === "sales" ? { repNames: d.reps || [] } : {}), ...(d.pack ? { packReps: d.reps } : {}) });
+const meta = (d, repNames = d.reps || [], canOpen = true) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description, pack: !!d.pack, canOpen, ...(d.kind === "sales" ? { repNames } : {}), ...(d.pack ? { packReps: d.reps } : {}) });
 
 const SERVICE_LABELS = ["Connectivity", "Voice", "Cloud", "Software", "Hardware", "Support"];
 
@@ -49,7 +50,7 @@ const buildSales = async (division, user, asRep) => {
     if (!reps.has(norm(display))) reps.set(norm(display), { name: display, clients: [], counts: { active: 0, new: 0, inactive: 0, inVetting: 0, ready: 0, notSubmitted: 0, newClients: 0 } });
     return reps.get(norm(display));
   };
-  (division.reps || []).forEach(rep);
+  [...(division.reps || []), ...(await extraRepNames(division))].forEach(rep);
 
   // Billing clients from the latest pack. A rep always sees their own; others need permission to view the pack.
   const packSeen = new Set();
@@ -143,7 +144,7 @@ const listDivisions = async (req, res) => {
   try {
     const out = [];
     for (const d of DIVISIONS) {
-      const item = meta(d);
+      const item = meta(d, d.reps, canOpenDivision(req.user, d));
       if (d.kind === "sales") item.totals = (await buildSales(d, req.user)).totals;
       out.push(item);
     }
@@ -155,9 +156,11 @@ const getDivision = async (req, res) => {
   try {
     const d = DIVISIONS.find((x) => x.key === req.params.key);
     if (!d) return fail(res, 404, "Division not found");
+    if (!canOpenDivision(req.user, d)) return fail(res, 403, "You do not have access to this division");
     const body = { division: meta(d) };
     if (d.kind === "sales") {
       Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
+      body.division.repNames = body.reps.map((r) => r.name).filter((n) => n !== UNASSIGNED);
       const profiles = await PerformanceRepProfile.find({}, "rep avatar").lean();
       body.avatars = Object.fromEntries(profiles.filter((x) => x.avatar).map((x) => [x.rep, x.avatar]));
       // A rep's real profile picture (from their SLiM account, matched by name) is shown in place of the cartoon.
@@ -172,21 +175,19 @@ const getDivision = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-// The Onboarding section on a division page. Everyone who can open Performance sees every new client of the division
+// The Onboarding section on a division page. Everyone who belongs to the division (and managers/admins) sees every new client of the division
 // and where it is (Draft, Vetting in progress, Needs information, Approved, in Onboarding, recently Active), so two
 // people never approach the same client, and so it is transparent. It is read-only: a client is worked on from the sales
 // rep's own page. Only the stage, the sales rep, when it last changed and what is outstanding are shown: no ID numbers,
 // documents or credit check results. Active = went Active in the last 90 days; older clients stay in the rep's customer list.
 const RECENT_DAYS = 90;
-const canSeeOnboarding = (user, d) =>
-  isAdminTier(user) || user?.modules?.performance === true || hasSpecial(user, `performance:${d.key}`) || hasSpecial(user, "vetting:manage")
-  || (d.reps || []).some((n) => isRepSelf(user, n));
+const canSeeOnboarding = (user, d) => canOpenDivision(user, d);
 
 const getDivisionOnboarding = async (req, res) => {
   try {
     const d = DIVISIONS.find((x) => x.key === req.params.key);
     if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
-    if (!canSeeOnboarding(req.user, d)) return fail(res, 403, "The onboarding list is shared with people who have access to Performance");
+    if (!canSeeOnboarding(req.user, d)) return fail(res, 403, "The onboarding list is for the people who belong to this division");
     const since = new Date(Date.now() - RECENT_DAYS * 86400000);
     const [cases, records] = await Promise.all([
       VettingCase.find({ branch: d.branch, status: { $nin: ["declined", "cancelled"] } }).sort({ updatedAt: -1 }).limit(300),

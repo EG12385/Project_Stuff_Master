@@ -2,6 +2,8 @@ import express from "express";
 import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
+import { isAdminTier } from "../libs/authz.js";
+import { isDivisionManager } from "../libs/performance-access.js";
 import {
   getOnboardings,
   getOnboardingActivity,
@@ -11,6 +13,10 @@ import {
 } from "../controllers/onboarding.js";
 
 const router = express.Router();
+
+// The Onboarding section is for division managers and admins only (not for other staff, and never for clients).
+const managersOnly = (req, res, next) =>
+  isAdminTier(req.user) || isDivisionManager(req.user) ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
 
 const onboardingBody = z.object({
   name: z.string().min(1),
@@ -31,20 +37,20 @@ const onboardingBody = z.object({
   commission: z.record(z.any()).optional(),
 });
 
-router.get("/", authMiddleware, getOnboardings);
+router.get("/", authMiddleware, managersOnly, getOnboardings);
 
-router.get("/activity", authMiddleware, getOnboardingActivity);
+router.get("/activity", authMiddleware, managersOnly, getOnboardingActivity);
 
 router.post(
   "/",
-  authMiddleware,
+  authMiddleware, managersOnly,
   validateRequest({ body: onboardingBody }),
   createOnboarding
 );
 
 router.put(
   "/:id",
-  authMiddleware,
+  authMiddleware, managersOnly,
   validateRequest({
     params: z.object({ id: z.string() }),
     body: onboardingBody.partial(),
@@ -54,7 +60,7 @@ router.put(
 
 router.delete(
   "/:id",
-  authMiddleware,
+  authMiddleware, managersOnly,
   validateRequest({ params: z.object({ id: z.string() }) }),
   deleteOnboarding
 );

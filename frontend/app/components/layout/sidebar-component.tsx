@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { isClientUser, isDivisionManager } from "@/lib/access";
 import { useAuth } from "@/provider/auth-context";
 import { UseProjectQuery } from "@/hooks/use-project";
 import { useVettingCount } from "@/hooks/use-vetting";
@@ -72,7 +73,10 @@ export const SidebarComponent = ({
   const isStaff = (user as any)?.role !== "client";
   const { data: vettingCount } = useVettingCount(isStaff);
   const waiting = vettingCount?.isOfficer ? vettingCount.inVetting : 0;
+  const isClient = isClientUser(user as any);
   const visibleTopNav = topNavItems.filter((it) => {
+    if (isClient) return it.href === "/workspaces"; // a client sees the project registry and nothing else
+    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any); // managers of divisions only
     if (it.adminOnly) return isAdmin;
     if (it.staffOnly) return (user as any)?.role !== "client";
     if (it.module) return isAdmin || !!mods[it.module];
@@ -122,7 +126,7 @@ export const SidebarComponent = ({
       )}
     >
       <div className="flex h-14 items-center border-b px-4 mb-4">
-        <Link to="/dashboard" className="flex items-center">
+        <Link to={isClient ? "/workspaces" : "/dashboard"} className="flex items-center">
           {!isCollapsed && (
             <div className="flex items-center gap-2">
               <Wrench className="size-6 text-blue-600" />

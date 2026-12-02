@@ -99,7 +99,7 @@ export function PackDashboard(p: PackDashboardProps) {
   const repList = useMemo(() => {
     const byName = new Map(p.reps.map((r) => [r.name, r]));
     const fromReport = report.reps.map((r) => byName.get(r.name)).filter((r): r is RepSummary => !!r);
-    const extra = p.reps.filter((r) => !report.reps.some((x) => x.name === r.name) && r.name !== "Unassigned" && r.clients.length > 0);
+    const extra = p.reps.filter((r) => !report.reps.some((x) => x.name === r.name) && r.name !== "Unassigned");
     return [...fromReport, ...extra];
   }, [p.reps, report.reps]);
   const count = (r: RepSummary, k: "active" | "inactive") => (k === "active" ? r.counts.active : r.counts.inactive);

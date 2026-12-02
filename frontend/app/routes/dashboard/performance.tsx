@@ -64,7 +64,7 @@ export default function Performance() {
     <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold"><TrendingUp className="size-6 text-primary" />Performance</h1>
-        <p className="text-sm text-muted-foreground">How each division is doing. Open a division to see its overview and, for sales divisions, each sales rep's clients.</p>
+        <p className="text-sm text-muted-foreground">How each department is doing. Open a division you are part of to see its overview and any actions associated with your employment role.</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {(data?.divisions ?? []).map((d) => <DivisionCard key={d.key} d={d} />)}

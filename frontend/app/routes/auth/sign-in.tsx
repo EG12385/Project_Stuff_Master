@@ -53,9 +53,8 @@ const SignIn = () => {
         // Route by role. Users stored before roles existed default to "user".
         const role = data?.user?.role ?? "user";
         if (role === "client") {
-          // Phase 2 will send clients to the projects view only.
-          // For now, clients land on the dashboard like everyone else.
-          navigate("/dashboard");
+          // Clients only see the project registry (their own projects).
+          navigate("/workspaces");
         } else {
           navigate("/dashboard");
         }

@@ -39,6 +39,7 @@ router.post(
       modules: z.record(z.boolean()).optional(),
       specialPermissions: z.record(z.string().regex(SPECIAL_KEY), z.boolean()).optional(),
       authorizedProjects: z.array(z.string()).optional(),
+      reportsTo: z.string().regex(/^[a-f0-9]{24}$/).nullable().optional(),
     }),
   }),
   inviteUser

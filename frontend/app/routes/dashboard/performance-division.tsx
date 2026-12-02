@@ -29,7 +29,7 @@ const Tile = ({ label, value, tone }: { label: string; value: number; tone?: "wa
 
 export default function PerformanceDivision() {
   const { division = "" } = useParams();
-  const { data, isLoading, isError } = useDivision(division);
+  const { data, isLoading, isError, error } = useDivision(division);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -46,9 +46,10 @@ export default function PerformanceDivision() {
 
   if (isLoading) return <Loader />;
   if (isError || !data) {
+    const forbidden = (error as any)?.response?.status === 403;
     return (
       <div className="space-y-3 py-10 text-center">
-        <p className="text-lg font-semibold">We could not find that division</p>
+        <p className="text-lg font-semibold">{forbidden ? "You are not assigned or authorized to view this division. If you think you require access to this data, please speak to your manager." : "We could not find that division"}</p>
         <Button variant="outline" onClick={() => navigate("/performance")}>Back to Performance</Button>
       </div>
     );

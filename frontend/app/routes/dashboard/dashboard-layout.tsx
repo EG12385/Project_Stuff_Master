@@ -5,10 +5,13 @@ import { Loader } from "@/components/loader";
 import { useWorkspaceContext } from "@/context/WorkspaceContext";
 import { useAuth } from "@/provider/auth-context";
 import type { Workspace } from "@/types";
-import { Navigate, Outlet } from "react-router";
+import { NoAccess } from "@/components/no-access";
+import { blockedSection, isClientUser } from "@/lib/access";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 const DashboardLayout = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const { pathname } = useLocation();
 
   const { selectedWorkspace: selectedWorkspaceFromContext } = useWorkspaceContext();
 
@@ -23,6 +26,10 @@ const DashboardLayout = () => {
     return <Navigate to="/sign-in" />;
   }
 
+  // A client only ever sees the project registry (their own projects): not the home page, not any other section.
+  if (isClientUser(user as any) && !pathname.startsWith("/workspaces")) return <Navigate to="/workspaces" replace />;
+  const blocked = blockedSection(user as any, pathname);
+
   return (
     // overflow-hidden here guarantees the window itself never scrolls on
     // dashboard pages — `main` is the sole scroll container. This keeps a
@@ -36,7 +43,7 @@ const DashboardLayout = () => {
 
         <main className="flex-1 overflow-y-auto h-full w-full">
           <div className="mx-auto container px-2 sm:px-6 lg:px-8 py-4 md:py-8 w-full">
-            <Outlet />
+            {blocked ? <NoAccess what={blocked} /> : <Outlet />}
           </div>
         </main>
       </div>

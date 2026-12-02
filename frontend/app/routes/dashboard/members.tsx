@@ -33,15 +33,14 @@ const ROLES = [
   { v: "client", l: "Client" },
 ];
 const REGIONS = ["North", "South"];
-const DEPARTMENTS = ["Finance", "Operations", "Commercial", "Support", "Projects"];
+const DEPARTMENTS = ["Finance", "Operations", "Commercial", "Enterprise", "Support", "Service Edge", "Projects"];
 
 const TITLES = [
   "Executive", "Regional Head", "Manager", "Team Leader",
   "Sales Representative", "Account Manager", "CRM", "Field Services", "Support",
 ];
 const MODULES = [
-  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" }, { k: "performance", l: "Performance packs" },
-  { k: "onboarding", l: "Onboarding" }, { k: "vetting", l: "Vetting" },
+  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" }, { k: "reporting", l: "Reporting" },
 ];
 
 const ROLE_BADGE: Record<string, string> = {
@@ -51,6 +50,16 @@ const ROLE_BADGE: Record<string, string> = {
   client: "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
 };
 const ROLE_LABEL: Record<string, string> = Object.fromEntries(ROLES.map((r) => [r.v, r.l]));
+
+// What to tell the person when a save fails: the server's message, or a plain reason if it never answered / rejected the form.
+const errText = (e: any, fallback: string) => {
+  if (!e?.response) return `${fallback}: the server did not answer (it may be restarting). Please try again in a few seconds.`;
+  const d = e.response.data;
+  if (typeof d?.message === "string") return d.message;
+  const first = Array.isArray(d?.errors) ? d.errors[0] : Array.isArray(d) ? d[0] : null;
+  const msg = first?.message ?? first?.errors?.issues?.[0]?.message;
+  return msg ? `${fallback}: ${msg}` : fallback;
+};
 
 const initials = (name?: string) =>
   (name || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
@@ -202,15 +211,17 @@ const InviteDialog = ({ onClose }: { onClose: () => void }) => {
   const [form, setForm] = useState<Form>(emptyForm());
   const set = (f: Partial<Form>) => setForm((prev) => ({ ...prev, ...f }));
   const invite = useInviteUser();
+  const { data: people } = useGetUsersQuery();
   const [link, setLink] = useState<string | null>(null);
 
   const submit = () => {
     if (!form.name.trim() || !form.email.trim()) { toast.error("Name and email are required"); return; }
+    const { reportsTo, ...rest } = form;
     invite.mutate(
-      { ...(form as MemberSettings), email: form.email.trim(), name: form.name.trim() },
+      { ...(rest as MemberSettings), ...(reportsTo ? { reportsTo } : {}), email: form.email.trim(), name: form.name.trim() },
       {
         onSuccess: (res) => { setLink(res.inviteLink); toast.success("Invite created"); },
-        onError: (e: any) => toast.error(e?.response?.data?.message || "Failed to invite"),
+        onError: (e: any) => toast.error(errText(e, "Failed to invite")),
       }
     );
   };
@@ -242,7 +253,7 @@ const InviteDialog = ({ onClose }: { onClose: () => void }) => {
                 <Input type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} placeholder="name@ictglobe.com" />
               </div>
             </div>
-            <AttributeFields form={form} set={set} />
+            <AttributeFields form={form} set={set} people={people} />
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>Cancel</Button>
               <Button onClick={submit} disabled={invite.isPending}>
@@ -276,7 +287,7 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
       { id: user._id, data: { ...rest, reportsTo: reportsTo || null } as MemberSettings },
       {
         onSuccess: () => { toast.success("Member updated"); onClose(); },
-        onError: (e: any) => toast.error(e?.response?.data?.message || "Failed to update"),
+        onError: (e: any) => toast.error(errText(e, "Failed to update")),
       }
     );
   };
@@ -286,7 +297,7 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
       { id: user._id, data: { status: isBlocked ? "active" : "disabled" } },
       {
         onSuccess: () => { toast.success(isBlocked ? "Member unblocked" : "Member blocked"); onClose(); },
-        onError: (e: any) => toast.error(e?.response?.data?.message || "Failed to update"),
+        onError: (e: any) => toast.error(errText(e, "Failed to update")),
       }
     );
   };
@@ -381,7 +392,7 @@ const Members = () => {
     catch { toast.error("Couldn't read that image"); setUploadingId(null); return; }
     const onDone = {
       onSuccess: () => { toast.success("Profile picture updated"); qc.invalidateQueries({ queryKey: ["users"] }); },
-      onError: (e: any) => toast.error(e?.response?.data?.message || "Failed to update picture"),
+      onError: (e: any) => toast.error(errText(e, "Failed to update picture")),
       onSettled: () => setUploadingId(null),
     };
     if (u._id === me?._id) {
