@@ -67,7 +67,7 @@ export default function VettingNew() {
 
       <Card className="shadow-sm">
         <CardContent className="pt-6">
-          <IndividualForm initial={branch ? { branch } : undefined} submitLabel="Save draft and add documents" busy={create.isPending} errors={errors} onSubmit={submit} />
+          <IndividualForm initial={branch ? { branch } : undefined} branchLocked={!!branch} submitLabel="Save draft and add documents" busy={create.isPending} errors={errors} onSubmit={submit} />
         </CardContent>
       </Card>
 

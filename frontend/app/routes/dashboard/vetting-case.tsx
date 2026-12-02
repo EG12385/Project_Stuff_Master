@@ -62,7 +62,7 @@ function Details({ c }: { c: VettingCase }) {
       <Dialog open={editing} onOpenChange={(o) => !o && setEditing(false)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Edit customer details</DialogTitle></DialogHeader>
-          <IndividualForm initial={{ ...s, gender: (s.gender || "M") as "M" | "F", branch: c.branch }} submitLabel="Save changes" busy={update.isPending} errors={errors} onSubmit={save} onCancel={() => setEditing(false)} />
+          <IndividualForm branchLocked initial={{ ...s, gender: (s.gender || "M") as "M" | "F", branch: c.branch }} submitLabel="Save changes" busy={update.isPending} errors={errors} onSubmit={save} onCancel={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
     </Panel>

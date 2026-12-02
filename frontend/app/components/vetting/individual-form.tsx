@@ -44,7 +44,9 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
-export function IndividualForm({ initial, submitLabel, busy, errors = {}, onSubmit, onCancel }: {
+export function IndividualForm({ initial, submitLabel, busy, errors = {}, onSubmit, onCancel, branchLocked }: {
+  /** the branch is fixed (it comes from the sales rep's division); only a manager or admin can transfer a client */
+  branchLocked?: boolean;
   initial?: Partial<VettingSubjectInput>; submitLabel: string; busy?: boolean; errors?: Record<string, string>;
   onSubmit: (v: VettingSubjectInput) => void; onCancel?: () => void;
 }) {
@@ -104,10 +106,15 @@ export function IndividualForm({ initial, submitLabel, busy, errors = {}, onSubm
 
       <Section title="ICTGlobe">
         <Field label="Branch">
-          <Select value={v.branch} onValueChange={(x) => set("branch", x)}>
+          {branchLocked ? (
+            <>
+              <p className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-sm">{BRANCHES.find((b) => b.value === v.branch)?.label ?? v.branch}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Set by the sales rep's division. A manager or admin can transfer the client to another division.</p>
+            </>
+          ) : <Select value={v.branch} onValueChange={(x) => set("branch", x)}>
             <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>{BRANCHES.map((b) => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}</SelectContent>
-          </Select>
+          </Select>}
         </Field>
       </Section>
 
