@@ -1,6 +1,6 @@
 import { BackButton } from "@/components/back-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PictureSettings } from "@/components/performance/picture-settings";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -154,6 +154,16 @@ const Profile = () => {
 
       <Card>
         <CardHeader>
+          <CardTitle>My Picture</CardTitle>
+          <CardDescription>Upload your photo, or choose a character to use when there is no photo.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {user && <PictureSettings user={user} />}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Personal Information</CardTitle>
           <CardDescription>Update your personal details.</CardDescription>
         </CardHeader>
@@ -163,41 +173,6 @@ const Profile = () => {
               onSubmit={profileForm.handleSubmit(handleProfileFormSubmit)}
               className="grid gap-4"
             >
-              <div className="flex items-center space-x-4 mb-6">
-                <Avatar className="h-20 w-20 bg-gray-600">
-                  <AvatarImage
-                    src={
-                      profileForm.watch("profilePicture") ||
-                      user?.profilePicture
-                    }
-                    alt={user?.name}
-                  />
-                  <AvatarFallback className="text-xl">
-                    {user?.name?.charAt(0) || "U"}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <input
-                    id="avatar-upload"
-                    type="file"
-                    accept="image/*"
-                    // onChange={handleAvatarChange}
-                    // disabled={uploading || isUpdatingProfile}
-                    style={{ display: "none" }}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      document.getElementById("avatar-upload")?.click()
-                    }
-                    // disabled={uploading || isUpdatingProfile}
-                  >
-                    Change Avatar
-                  </Button>
-                </div>
-              </div>
               <FormField
                 control={profileForm.control}
                 name="name"

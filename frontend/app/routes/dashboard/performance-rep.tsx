@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, CalendarDays, Pencil, ShieldAlert } from "lucide-react";
+import { ArrowLeft, CalendarDays, ShieldAlert } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { PackClientsPanel } from "@/components/performance/pack-clients-panel";
 import { PackSofPanel } from "@/components/performance/pack-sof-panel";
 import { ACCENTS } from "@/components/performance/pack-view";
-import { RepPicture, avatarFor } from "@/components/performance/avatars";
-import { AiCard, AvatarPicker, CustomerCard, KpiCard, SofCard, ToolsCard, TrendCard } from "@/components/performance/rep-cards";
+import { RepPicture } from "@/components/performance/avatars";
+import { AiCard, CustomerCard, KpiCard, SofCard, ToolsCard, TrendCard } from "@/components/performance/rep-cards";
 import { RepCalendar } from "@/components/performance/rep-calendar";
 import { ThemeToggle, usePkTheme } from "@/components/performance/theme";
 import { useRep } from "@/hooks/use-performance";
@@ -29,7 +29,6 @@ export default function PerformanceRep() {
   const [clientsOpen, setClientsOpen] = useState(false);
   const [sofsOpen, setSofsOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
-  const [pickOpen, setPickOpen] = useState(false);
   const back = (
     <Link to={`/performance/${division}`} className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back to the division</Link>
   );
@@ -50,7 +49,6 @@ export default function PerformanceRep() {
   const a = ACCENTS[division] ?? ACCENTS["commercial-north"];
   const accent = { "--div": a.div, "--div-dark": a.dark, "--div-strip": a.strip } as React.CSSProperties;
   const counts = data.rep.counts;
-  const avatar = avatarFor(data.rep.name, data.avatar);
   const onboardUrl = data.isSelf || isAdmin ? `/vetting/new?${new URLSearchParams({ rep: data.rep.name, branch: data.division.branch }).toString()}` : undefined;
   const inactive = data.rep.clients.filter((c) => (c.kind === "billing" && c.status === "Stopped") || (c.kind === "onboarding" && (c.status === "Suspended" || c.status === "Inactive"))).length;
 
@@ -61,9 +59,7 @@ export default function PerformanceRep() {
       <div className="pk rp" style={{ ...accent, padding: 16 }} data-pk-theme={theme}>
         <div className="rp-card rp-id">
           <div className="rp-photo">
-            <RepPicture name={data.rep.name} photo={data.photo} chosen={data.avatar} />
-            <button type="button" onClick={() => setPickOpen(true)} aria-label="Change the picture" title="Change the picture"><Pencil size={14} aria-hidden="true" /></button>
-          </div>
+            <RepPicture name={data.rep.name} photo={data.photo} chosen={data.avatar} />          </div>
           <div className="rp-id-main">
             <div className="rp-name">{data.rep.name}</div>
             <div className="rp-sub">Sales rep, {data.division.name}</div>
@@ -93,8 +89,6 @@ export default function PerformanceRep() {
           source={data.pack ? `Refreshed monthly from the billing system. Pack: ${data.pack.period}.` : "No data yet."} accent={accent} onClose={() => setSofsOpen(false)}
         />
       )}
-      {calOpen && <RepCalendar name={data.rep.name} accent={accent} onClose={() => setCalOpen(false)} />}
-      {pickOpen && <AvatarPicker page={data} current={avatar} onClose={() => setPickOpen(false)} />}
-    </div>
+      {calOpen && <RepCalendar name={data.rep.name} accent={accent} onClose={() => setCalOpen(false)} />}    </div>
   );
 }

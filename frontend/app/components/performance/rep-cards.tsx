@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
-import { ArrowRight, Pencil, Trash2, Upload, UserPlus } from "lucide-react";
+import { ArrowRight, Pencil, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,7 @@ import { C } from "@/lib/palette";
 import { QUARTER_RANGE, fiscalOf } from "@/lib/fiscal";
 import type { PackMonth } from "@/lib/performance-import";
 import { errorMessage } from "@/hooks/use-vetting";
-import { useSaveAvatar, useSavePhoto, useSaveTarget, type RepPage } from "@/hooks/use-performance";
-import { resizeImage } from "@/lib/resize-image";
-import { AVATAR_IDS, CartoonAvatar, RepPicture } from "./avatars";
+import { useSaveTarget, type RepPage } from "@/hooks/use-performance";
 import { Bar3D, Gauge3D } from "./charts3d";
 import { chartTheme, usePkTheme } from "./theme";
 
@@ -286,59 +284,5 @@ export function ToolsCard() {
         ))}
       </div>
     </Card>
-  );
-}
-
-/* ---------------- choose the cartoon picture ---------------- */
-export function AvatarPicker({ page, current, onClose }: { page: RepPage; current: string; onClose: () => void }) {
-  const save = useSaveAvatar(page.division.key, page.rep.name);
-  const savePhoto = useSavePhoto(page.division.key, page.rep.name);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const hasPhoto = !!page.photo;
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { toast.error("Please choose a picture file (JPG, PNG or WebP)"); return; }
-    let dataUrl: string;
-    try { dataUrl = await resizeImage(file); } catch { toast.error("Could not read that picture"); return; }
-    savePhoto.mutate(dataUrl, { onSuccess: () => toast.success("Photo saved"), onError: (e) => toast.error(errorMessage(e)) });
-  };
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="text-left">
-          <DialogTitle>Picture for {page.rep.name}</DialogTitle>
-          <DialogDescription>The rep, their manager or an admin can change it. Upload a real photo, or use one of the characters below when there is no photo.</DialogDescription>
-        </DialogHeader>
-
-        <div className="flex items-center gap-4 rounded-lg border bg-muted/30 p-3">
-          <div className="size-20 shrink-0 overflow-hidden rounded-full border bg-background"><RepPicture name={page.rep.name} photo={page.photo} chosen={page.avatar} round /></div>
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-medium">{hasPhoto ? "Showing the profile photo" : "Showing a character"}</p>
-            {page.canChangePhoto ? (
-              <div className="flex flex-wrap gap-2">
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose a photo" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
-                <Button size="sm" className="gap-1.5" disabled={savePhoto.isPending} onClick={() => fileRef.current?.click()}><Upload className="size-4" aria-hidden="true" />{hasPhoto ? "Replace photo" : "Upload photo"}</Button>
-                {hasPhoto && <Button size="sm" variant="outline" className="gap-1.5" disabled={savePhoto.isPending} onClick={() => savePhoto.mutate(null, { onSuccess: () => toast.success("Photo removed"), onError: (e) => toast.error(errorMessage(e)) })}><Trash2 className="size-4" aria-hidden="true" />Remove photo</Button>}
-              </div>
-            ) : <p className="text-sm text-muted-foreground">A photo can be added once this rep has a SLiM account (Members).</p>}
-          </div>
-        </div>
-
-        <p className="text-sm text-muted-foreground">{hasPhoto ? "Characters are used when there is no photo. Remove the photo to pick one." : "Or choose a character:"}</p>
-        <div className={`grid max-h-[40vh] grid-cols-4 gap-3 overflow-y-auto p-1 sm:grid-cols-6 ${hasPhoto ? "pointer-events-none opacity-40" : ""}`} role="radiogroup" aria-label="Pictures" aria-disabled={hasPhoto}>
-          {AVATAR_IDS.map((id) => (
-            <button
-              key={id} type="button" role="radio" aria-checked={id === current} aria-label={`Picture ${id.slice(1)}`} tabIndex={hasPhoto ? -1 : 0}
-              className={`overflow-hidden rounded-xl border-2 transition-transform hover:scale-105 ${id === current ? "border-primary ring-2 ring-primary/40" : "border-transparent"}`}
-              disabled={save.isPending || hasPhoto}
-              onClick={() => save.mutate(id, { onSuccess: () => { toast.success("Picture saved"); onClose(); }, onError: (e) => toast.error(errorMessage(e)) })}
-            >
-              <CartoonAvatar id={id} size="100%" />
-            </button>
-          ))}
-        </div>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Close</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -13,6 +13,8 @@ interface AuthContextType {
   isSuperAdmin: boolean;
   login: (data: any) => Promise<void>;
   logout: () => Promise<void>;
+  /** Change fields of the signed-in user in memory and in the saved copy (for example a new profile picture), so the header updates. */
+  updateUser: (patch: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -70,6 +72,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsAuthenticated(true);
   };
 
+  const updateUser = (patch: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current;
+      const next = { ...current, ...patch };
+      try { localStorage.setItem("user", JSON.stringify(next)); } catch { /* storage unavailable: the in-memory copy still updates */ }
+      return next;
+    });
+  };
+
   const logout = async () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -96,6 +107,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     isSuperAdmin,
     login,
     logout,
+    updateUser,
   };
 
   return <AuthContext.Provider value={values}>{children}</AuthContext.Provider>;

@@ -94,7 +94,6 @@ export interface RepPage {
   canEditTarget: boolean;
   avatar: string | null;
   photo: string | null;
-  canChangePhoto: boolean;
   pack: { period: string; importedAt: string } | null;
   months: PackMonth[];
   target: RepTarget;
@@ -118,26 +117,13 @@ export const useSaveTarget = (division: string, rep: string) => {
   });
 };
 
-// Upload (a small data URL) or remove (null) the rep's real profile picture.
-export const useSavePhoto = (division: string, rep: string) => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (photo: string | null) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/photo`, { photo }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
-      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
-      qc.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-};
+// The signed-in person's own character picture (chosen on the Profile page).
+export const useMyAvatar = () => useQuery<{ avatar: string | null }>({ queryKey: ["performance", "my-avatar"], queryFn: () => fetchData("/performance/me/avatar") });
 
-export const useSaveAvatar = (division: string, rep: string) => {
+export const useSaveMyAvatar = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (avatar: string) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/avatar`, { avatar }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
-      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
-    },
+    mutationFn: (avatar: string) => updateData("/performance/me/avatar", { avatar }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["performance"] }),
   });
 };

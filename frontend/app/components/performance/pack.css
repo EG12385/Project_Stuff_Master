@@ -167,7 +167,7 @@
 /* Customer list: type, partner, customer, then the six services with their full names. The grid keeps a minimum width
    so the words are never cut; on a narrow screen the list scrolls sideways instead of hiding columns. */
 .pk-grid-row { display: grid; grid-template-columns: 92px 180px minmax(200px, 1fr) repeat(6, 100px) 90px; gap: 0 8px; align-items: center; min-width: 1240px; }
-.pk-grid-row.vt { grid-template-columns: 190px 92px minmax(240px, 1fr) 170px; min-width: 760px; }
+.pk-grid-row.vt { grid-template-columns: 190px 92px minmax(240px, 1fr) 170px; column-gap: 28px; min-width: 780px; }
 .pk-grid-head .pk-svc { text-align: center; letter-spacing: .02em; white-space: nowrap; }
 .pk-grid-row .pk-svc { text-align: center; }
 .pk-grid-head { position: sticky; top: 0; z-index: 2; background: var(--pk-bg2); padding: 8px 0; border-bottom: 1px solid rgba(var(--w),.18); margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--pk-ink); text-transform: uppercase; letter-spacing: .05em; }

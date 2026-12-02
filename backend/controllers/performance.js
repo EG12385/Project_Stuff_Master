@@ -266,7 +266,6 @@ const getRep = async (req, res) => {
     res.status(200).json({
       avatar: profile?.avatar || null,
       photo: repUser?.profilePicture || null, // the rep's real profile picture, shown instead of the cartoon when set
-      canChangePhoto: !!repUser, // a photo belongs to the rep's SLiM account, so it needs one
       division: meta(d),
       rep: { name: rep.name, total: rep.total, counts: rep.counts, clients: rep.clients },
       isSelf: isRepSelf(req.user, rep.name),
@@ -302,15 +301,25 @@ const saveTarget = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-// The cartoon picture: the rep, their manager or an admin may change it.
-const saveAvatar = async (req, res) => {
+// The character picture is chosen on the person's own Profile page and kept under their rep name, so it follows them to
+// the Performance pages (division cards, podium and their own page). Reps are matched to accounts by name. Their real
+// photo is the account's profile picture, also set on the Profile page.
+const repKeyFor = (user) => {
+  const all = DIVISIONS.flatMap((d) => d.reps || []);
+  return all.find((n) => norm(n) === norm(user.name)) || String(user.name || "").trim();
+};
+
+const getMyAvatar = async (req, res) => {
   try {
-    const d = DIVISIONS.find((x) => x.key === req.params.key);
-    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
-    const repName = req.params.rep;
-    if (!(await canViewRepPage(req.user, repName))) return fail(res, 403, "Only the sales rep, their manager or an admin can change this picture");
+    const row = await PerformanceRepProfile.findOne({ rep: repKeyFor(req.user) }, "avatar").lean();
+    res.status(200).json({ avatar: row?.avatar || null });
+  } catch (error) { oops(res, error); }
+};
+
+const saveMyAvatar = async (req, res) => {
+  try {
     const row = await PerformanceRepProfile.findOneAndUpdate(
-      { rep: repName },
+      { rep: repKeyFor(req.user) },
       { $set: { avatar: req.body.avatar, updatedByName: req.user.name || "" } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
@@ -318,23 +327,4 @@ const saveAvatar = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-// The real profile picture: the rep, their manager or an admin may upload or remove it. It is the rep's SLiM profile
-// picture, so it shows everywhere in SLiM. Removing it brings the cartoon back.
-const savePhoto = async (req, res) => {
-  try {
-    const d = DIVISIONS.find((x) => x.key === req.params.key);
-    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
-    const repName = req.params.rep;
-    if (!(await canViewRepPage(req.user, repName))) return fail(res, 403, "Only the sales rep, their manager or an admin can change this picture");
-    const repUser = await findRepUser(repName);
-    if (!repUser) return fail(res, 404, "This sales rep does not have a SLiM account yet, so there is no profile picture to change");
-    const photo = req.body.photo;
-    await User.updateOne({ _id: repUser._id }, { $set: { profilePicture: photo || "" } });
-    await recordActivity(req.user._id, "updated_performance", "Performance", repUser._id, {
-      action: photo ? "Updated" : "Removed", subject: `${repName} picture`, description: `${photo ? "changed" : "removed"} the profile picture of ${repName}`,
-    });
-    res.status(200).json({ photo: photo || null });
-  } catch (error) { oops(res, error); }
-};
-
-export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar, savePhoto, getPipeline };
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getPipeline };

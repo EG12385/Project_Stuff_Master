@@ -3,7 +3,7 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
-import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar, savePhoto, getPipeline } from "../controllers/performance.js";
+import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getPipeline } from "../controllers/performance.js";
 
 const router = express.Router();
 const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
@@ -65,22 +65,13 @@ router.put(
   saveTarget
 );
 
+// The signed-in person's own character picture. Their real photo is set on the Profile page, with their account.
+router.get("/me/avatar", ...staff, getMyAvatar);
 router.put(
-  "/divisions/:key/reps/:rep/avatar",
+  "/me/avatar",
   ...staff,
-  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ avatar: z.string().regex(/^a(0[1-9]|[1-3][0-9]|4[0-8])$/) }).strict() }),
-  saveAvatar
-);
-
-// A real picture: a small JPEG/PNG/WebP data URL (the browser shrinks it to 256px first), or null to remove it.
-router.put(
-  "/divisions/:key/reps/:rep/photo",
-  ...staff,
-  validateRequest({
-    params: z.object({ key, rep: repName }),
-    body: z.object({ photo: z.string().regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).max(400000).nullable() }).strict(),
-  }),
-  savePhoto
+  validateRequest({ body: z.object({ avatar: z.string().regex(/^a(0[1-9]|[1-3][0-9]|4[0-8])$/) }).strict() }),
+  saveMyAvatar
 );
 
 export default router;
