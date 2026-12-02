@@ -19,12 +19,16 @@ const OFFICER_KEY = "vetting:manage";
 const isOfficer = (u) => u?.specialPermissions?.[OFFICER_KEY] === true;
 // The owner of a request: whoever created it, and the sales rep it is for (matched by name, as in Performance). So when a
 // request is made on a rep's behalf, the rep can still open it, upload missing documents, resubmit and is told about it.
+// Credit check results are sensitive personal information: only the vetting officer, the director (Special Permission
+// "vetting:director") and a Super Admin may see them. Everyone else, including admins and the sales rep, sees only the final decision.
+const isDirector = (u) => u?.specialPermissions?.["vetting:director"] === true;
+const canSeeChecks = (u) => isOfficer(u) || isDirector(u) || u?.role === "superadmin";
 const isOwner = (u, c) => String(c.createdBy) === String(u._id) || (!!c.salesRepName && sameName(u.name, c.salesRepName));
 const escapeRe = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch);
 const mineQuery = (u) => ({ $or: [{ createdBy: u._id }, ...(u.name ? [{ salesRepName: new RegExp(`^${escapeRe(String(u.name).trim())}$`, "i") }] : [])] });
 // Who is told about a decision on a request: whoever created it and the sales rep it is for.
 const ownersOf = async (c) => [c.createdBy, (await findRepUser(c.salesRepName))?._id].filter(Boolean);
-const canSee = (u, c) => isOfficer(u) || isOwner(u, c);
+const canSee = (u, c) => canSeeChecks(u) || isOwner(u, c);
 const requirementsFor = (c) => REQUIREMENTS[c.customerType] || [];
 const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "vetting_files" });
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
@@ -48,14 +52,14 @@ const toApi = (c, user) => {
   const base = {
     id: c._id, customerType: c.customerType, status: c.status, stage: stageOf(c), division: DIVISION[c.branch] || c.branch, name: fullName(c), subject: c.subject, branch: c.branch,
     salesRepName: c.salesRepName, submittedAt: c.submittedAt, createdAt: c.createdAt, updatedAt: c.updatedAt,
-    isOwner: isOwner(user, c), isOfficer: officer, docs: docsSummary(c),
+    isOwner: isOwner(user, c), isOfficer: officer, canViewChecks: canSeeChecks(user), docs: docsSummary(c),
     requirements: requirementsFor(c).map((r) => ({ ...r, document: (() => {
       const d = c.documents.find((x) => x.kind === r.kind);
       return d ? { id: d._id, fileName: d.fileName, size: d.size, mime: d.mime, uploadedByName: d.uploadedByName, uploadedAt: d.uploadedAt, review: d.review } : null;
     })() })),
     decision: c.decision?.outcome ? c.decision : null,
   };
-  if (!officer) return base; // the rep never sees the credit check or the internal history
+  if (!canSeeChecks(user)) return base; // everyone else sees only the final decision, never the credit check or the internal history
   return {
     ...base,
     experianMode: EXPERIAN_MODE,
@@ -89,9 +93,9 @@ const listCases = async (req, res) => {
   try {
     // Officers see everything submitted (plus their own drafts). Everyone else sees only the cases they created.
     // Cancelled requests are kept in the case history but no longer listed.
-    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, ...mineQuery(req.user).$or], status: { $ne: "cancelled" } } : { ...mineQuery(req.user), status: { $ne: "cancelled" } };
+    const filter = canSeeChecks(req.user) ? { $or: [{ status: { $ne: "draft" } }, ...mineQuery(req.user).$or], status: { $ne: "cancelled" } } : { ...mineQuery(req.user), status: { $ne: "cancelled" } };
     const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(300);
-    res.status(200).json({ isOfficer: isOfficer(req.user), cases: cases.map(toListItem) });
+    res.status(200).json({ isOfficer: canSeeChecks(req.user), cases: cases.map(toListItem) });
   } catch (error) { oops(res, error); }
 };
 
@@ -275,7 +279,8 @@ const runCheck = async (req, res) => {
     let result;
     if (EXPERIAN_MODE === "example") result = runExample(c.subject, { scenario: req.body?.scenario, clientRef });
     else result = await runLive(c.subject);
-    c.checks.push({ mode: EXPERIAN_MODE, scenario: result.scenario || "", enquiryId: result.enquiryId, clientRef, requestXml, summary: result.summary, runBy: req.user._id, runByName: req.user.name || "", at: new Date() });
+    // Only the latest result is kept (the history keeps a log line that a check was run, not its content).
+    c.checks = [{ mode: EXPERIAN_MODE, scenario: result.scenario || "", enquiryId: result.enquiryId, clientRef, requestXml, summary: result.summary, runBy: req.user._id, runByName: req.user.name || "", at: new Date() }];
     addHistory(c, req.user, EXPERIAN_MODE === "example" ? "Credit check run (EXAMPLE, not a real search)" : "Credit check run", result.enquiryId);
     await c.save();
     res.status(200).json(toApi(c, req.user));

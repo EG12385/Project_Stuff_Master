@@ -74,7 +74,7 @@ export function CheckPanel({ c }: { c: VettingCase }) {
         {blocker ?? "Signed credit check consent is on file."}
       </div>
 
-      {open && (
+      {open && c.isOfficer && (
         <div className="flex flex-wrap items-end gap-3">
           {example && c.scenarios && (
             <div className="space-y-1">

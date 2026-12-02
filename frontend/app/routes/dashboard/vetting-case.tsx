@@ -148,13 +148,13 @@ export default function VettingCasePage() {
 
       {c.isOwner && (c.status === "draft" || c.status === "more_info") && <SubmitBar c={c} />}
 
-      {c.isOfficer && (
+      {c.canViewChecks && (
         <>
-          {c.status === "in_vetting" && <Panel title="Decision"><DecisionPanel c={c} /></Panel>}
+          {c.isOfficer && c.status === "in_vetting" && <Panel title="Decision"><DecisionPanel c={c} /></Panel>}
           <Panel title="Credit check" hint="Experian Normal Search V2, run on the customer's ID details.">
             <CheckPanel c={c} />
           </Panel>
-          {open && c.status === "more_info" && <p className="text-sm text-muted-foreground">Waiting for the sales rep to send the missing items.</p>}
+          {c.isOfficer && open && c.status === "more_info" && <p className="text-sm text-muted-foreground">Waiting for the sales rep to send the missing items.</p>}
           <details className="rounded-lg border bg-card">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">History ({c.history?.length ?? 0})</summary>
             <ul className="divide-y border-t">

@@ -27,7 +27,7 @@ export type VettingStage = "not_submitted" | "pending" | "in_progress" | "awaiti
 
 export interface VettingCase {
   id: string; customerType: "individual"; status: VettingStatus; stage: VettingStage; division: string; name: string; subject: VettingSubject; branch: string; salesRepName: string;
-  submittedAt?: string; createdAt: string; updatedAt: string; isOwner: boolean; isOfficer: boolean;
+  submittedAt?: string; createdAt: string; updatedAt: string; isOwner: boolean; isOfficer: boolean; /** vetting officer, director or Super Admin: may see the credit check results */ canViewChecks?: boolean;
   docs: { required: number; uploaded: number; approved: number };
   requirements: VettingRequirement[];
   decision: { outcome: "approved" | "declined" | "more_info"; reason: string; byName: string; at: string } | null;

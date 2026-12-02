@@ -56,7 +56,7 @@ export function DecisionPanel({ c }: { c: VettingCase }) {
         </label>
       )}
       <div className="space-y-1.5">
-        <label htmlFor="decision-reason" className="text-sm font-medium">Reason or note <span className="font-normal text-muted-foreground">(required to decline or ask for more information)</span></label>
+        <label htmlFor="decision-reason" className="text-sm font-medium">Reason or note <span className="font-normal text-muted-foreground">(required to decline or ask for more information). The sales rep sees this note, so do not put credit check details in it.</span></label>
         <Textarea id="decision-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please upload a readable proof of address" />
       </div>
       {flagged.length > 0 && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{flagged.length === 1 ? "A document is flagged." : `${flagged.length} documents are flagged.`} Send the request back so the sales rep can upload a corrected copy. They are told by email and in their bell, and can replace only the flagged or missing documents.</p>}
