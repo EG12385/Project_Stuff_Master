@@ -12,7 +12,7 @@ const getOnboardings = async (req, res) => {
       .sort({ createdAt: -1 });
     res.status(200).json({
       onboardings,
-      permissions: { canManage: isAdminTier(req.user) },
+      permissions: { canManage: isAdminTier(req.user), canAdd: req.user?.specialPermissions?.["vetting:manage"] === true },
     });
   } catch (error) {
     console.log(error);
@@ -36,8 +36,8 @@ const getOnboardingActivity = async (req, res) => {
 
 const createOnboarding = async (req, res) => {
   try {
-    if (!isAdminTier(req.user)) {
-      return res.status(403).json({ message: "Only admins can add onboardings" });
+    if (req.user?.specialPermissions?.["vetting:manage"] !== true) {
+      return res.status(403).json({ message: "Only the vetting officer can add customers to Onboarding" });
     }
     const onboarding = await Onboarding.create({
       ...req.body,

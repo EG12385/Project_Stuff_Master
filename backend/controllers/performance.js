@@ -92,7 +92,7 @@ const buildSales = async (division, user, asRep) => {
       stage, outcome: c.status === "approved" || c.status === "declined" ? c.status : "", status: c.status,
       canCancel: actions.get(String(c._id))?.canCancel ?? false, canTransfer: actions.get(String(c._id))?.canTransfer ?? false,
     });
-    if (["pending", "in_progress", "awaiting_info"].includes(stage)) r.counts.inVetting++;
+    if (["pending", "in_progress", "director", "awaiting_info"].includes(stage)) r.counts.inVetting++;
     else if (stage === "not_submitted") r.counts.notSubmitted++;
     else if (c.status === "approved") r.counts.ready++;
   }

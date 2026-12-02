@@ -11,7 +11,7 @@ export const isNew = (c: ClientRow) => c.kind === "onboarding" && c.status === "
 export const SERVICES = ["Connectivity", "Voice", "Cloud", "Software", "Hardware", "Support"];
 
 export function vettingLabel(c: Extract<ClientRow, { kind: "vetting" }>, isOfficer: boolean) {
-  return isOfficer && (c.stage === "pending" || c.stage === "in_progress") ? "Review" : c.stage === "not_submitted" ? "Add documents" : c.stage === "awaiting_info" ? "Upload missing" : "View";
+  return isOfficer && (c.stage === "pending" || c.stage === "in_progress" || c.stage === "director") ? "Review" : c.stage === "not_submitted" ? "Add documents" : c.stage === "awaiting_info" ? "Upload missing" : "View";
 }
 
 export function ClientAction({ c, isOfficer }: { c: Extract<ClientRow, { kind: "vetting" }>; isOfficer: boolean }) {

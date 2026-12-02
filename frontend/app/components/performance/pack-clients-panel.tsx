@@ -12,7 +12,7 @@ import { SERVICES, isActive, isNew, isStopped, isVetting, vettingLabel } from ".
 // customer's details (coming soon). New client sits in the header and starts a draft in Vetting, not in Onboarding.
 const PAGE = 150;
 // The rep sees one status once a client is submitted: vetting in progress, until the vetting team decides.
-const STAGE_TEXT: Record<string, string> = { not_submitted: "Draft", pending: "Vetting in progress", in_progress: "Vetting in progress", awaiting_info: "Needs information", complete: "Complete" };
+const STAGE_TEXT: Record<string, string> = { not_submitted: "Draft", pending: "Vetting in progress", in_progress: "Vetting in progress", director: "Awaiting director approval", awaiting_info: "Needs information", complete: "Complete" };
 
 const TABS = [
   { key: "active", label: "Active", test: isActive },

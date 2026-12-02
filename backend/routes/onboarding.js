@@ -43,7 +43,7 @@ router.get("/activity", authMiddleware, managersOnly, getOnboardingActivity);
 
 router.post(
   "/",
-  authMiddleware, managersOnly,
+  authMiddleware,
   validateRequest({ body: onboardingBody }),
   createOnboarding
 );

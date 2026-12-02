@@ -13,12 +13,14 @@ interface StageCard { key: string; label: string; dot: string; match: string[] }
 const OFFICER_STAGES: StageCard[] = [
   { key: "pending", label: "Pending", dot: "bg-amber-500", match: ["pending"] },
   { key: "in_progress", label: "In Progress", dot: "bg-blue-500", match: ["in_progress"] },
+  { key: "director", label: "Awaiting director", dot: "bg-violet-500", match: ["director"] },
   { key: "complete", label: "Complete", dot: "bg-emerald-600", match: ["complete"] },
 ];
 // A sales rep's own clients: drafts they are still filling in, then "Vetting in progress" until the vetting team decides.
 const REP_STAGES: StageCard[] = [
   { key: "draft", label: "Drafts", dot: "bg-slate-400", match: ["not_submitted"] },
   { key: "vetting", label: "Vetting in progress", dot: "bg-blue-500", match: ["pending", "in_progress"] },
+  { key: "director", label: "Awaiting director approval", dot: "bg-violet-500", match: ["director"] },
   { key: "info", label: "Needs information", dot: "bg-orange-500", match: ["awaiting_info"] },
   { key: "complete", label: "Complete", dot: "bg-emerald-600", match: ["complete"] },
 ];

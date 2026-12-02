@@ -7,6 +7,9 @@ import { isAdminTier } from "../libs/authz.js";
 import { canManageRep, findRepUser } from "../libs/performance-access.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
 import { notify } from "../libs/notify.js";
+import { meetsCriteria } from "../libs/vetting-criteria.js";
+import Onboarding from "../models/onboarding.js";
+import { recordActivity } from "../libs/index.js";
 import { REQUIREMENTS, TEMPLATES } from "../libs/vetting-requirements.js";
 import { CUSTOMER_TYPE, DIVISION, fullName, stageOf } from "../libs/vetting-stage.js";
 import { EXPERIAN_MODE, SCENARIOS, buildEnquiryXml, runExample, runLive, validateSubject } from "../libs/experian.js";
@@ -38,6 +41,10 @@ const oops = (res, error) => { console.log(error); res.status(500).json({ messag
 const findOfficers = () =>
   User.find({ [`specialPermissions.${OFFICER_KEY}`]: true, role: { $ne: "client" }, status: "active" }, "_id").lean();
 
+// Directors are told when a case is waiting for them to decide in Experian.
+const findDirectors = () =>
+  User.find({ "specialPermissions.vetting:director": true, role: { $ne: "client" }, status: "active" }, "_id").lean();
+
 const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
 
 const docsSummary = (c) => {
@@ -58,12 +65,18 @@ const toApi = (c, user) => {
       return d ? { id: d._id, fileName: d.fileName, size: d.size, mime: d.mime, uploadedByName: d.uploadedByName, uploadedAt: d.uploadedAt, review: d.review } : null;
     })() })),
     decision: c.decision?.outcome ? c.decision : null,
+    // The rep and everyone else only learn that it is waiting for a director: never why.
+    // Approved and then added to Onboarding by the vetting officer: the customer is Active.
+    onboarded: !!c.onboarding?.at,
+    directorPending: c.status === "in_vetting" && !!c.directorApproval?.required,
   };
   if (!canSeeChecks(user)) return base; // everyone else sees only the final decision, never the credit check or the internal history
   return {
     ...base,
     experianMode: EXPERIAN_MODE,
     scenarios: SCENARIOS,
+    // Against the vetting officer's criteria (null = no check run). The detail stays in the check result itself.
+    assessment: c.checks.length ? { meets: meetsCriteria(c.checks[c.checks.length - 1].summary), limited: c.checks[c.checks.length - 1].summary?.score < 0 } : null,
     checks: [...c.checks].reverse().map((k) => ({ id: k._id, mode: k.mode, scenario: k.scenario, enquiryId: k.enquiryId, clientRef: k.clientRef, requestXml: k.requestXml, summary: k.summary, runByName: k.runByName, at: k.at })),
     history: [...c.history].reverse(),
   };
@@ -298,15 +311,35 @@ const decide = async (req, res) => {
     const { outcome } = req.body; const reason = (req.body.reason || "").trim();
     const waived = req.body.creditCheckNotRequired === true;
     if (["declined", "more_info"].includes(outcome) && !reason) return fail(res, 400, outcome === "declined" ? "Give the reason for declining" : "Say what information is needed");
+    const flagged = !!c.directorApproval?.required;
+    const directorName = (req.body.directorName || "").trim();
+    if (outcome === "director") {
+      if (flagged) return fail(res, 409, "This case has already been sent for director approval");
+      if (c.checks.length === 0) return fail(res, 409, "Run the credit check first. Director approval is for a result that does not meet the criteria");
+      c.directorApproval = { required: true, at: new Date(), byName: req.user.name || "" };
+      addHistory(c, req.user, "Sent for director approval", reason);
+      await c.save();
+      const who = fullName(c);
+      await notify(await ownersOf(c), { kind: "vetting", title: `Awaiting director approval: ${who}`, body: "The vetting officer has sent this request for director approval. You will be told the outcome.", link: `/vetting/${c._id}`, fromName: req.user.name || "" }, { email: false });
+      await notify(await findDirectors(), { kind: "vetting", title: `Director approval needed: ${who}`, body: "Please review this customer in Experian and tell the vetting officer your decision.", link: `/vetting/${c._id}`, fromName: req.user.name || "" }, { email: true });
+      return res.status(200).json(toApi(c, req.user));
+    }
+    if (flagged && ["approved", "declined"].includes(outcome) && !directorName) return fail(res, 400, "Say which director made the decision");
     if (outcome === "approved") {
       const reqs = requirementsFor(c).filter((r) => r.required);
       const notOk = reqs.filter((r) => c.documents.find((d) => d.kind === r.kind)?.review?.state !== "ok");
       if (notOk.length) return fail(res, 409, `Accept these documents first: ${notOk.map((r) => r.label).join("; ")}`);
       if (c.checks.length === 0 && !waived) return fail(res, 409, "Run the credit check before approving, or tick that a credit check is not required");
       if (c.checks.length === 0 && waived && !reason) return fail(res, 400, "Say why a credit check is not required");
+      if (c.checks.length > 0 && !flagged && !meetsCriteria(c.checks[c.checks.length - 1].summary)) return fail(res, 409, "This result does not meet the criteria. Send it for director approval first");
     }
     c.decision = { outcome, reason, byName: req.user.name || "", at: new Date() };
     c.status = outcome;
+    if (outcome === "more_info") c.directorApproval = { required: false };
+    if (flagged && ["approved", "declined"].includes(outcome)) {
+      c.directorApproval.approvedBy = directorName;
+      addHistory(c, req.user, `Director decision recorded: ${directorName}`, outcome === "approved" ? "Approved by the director" : "Declined by the director");
+    }
     if (outcome === "approved" && c.checks.length === 0 && waived) addHistory(c, req.user, "Credit check not required", reason);
     addHistory(c, req.user, outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information requested", reason);
     await c.save();
@@ -383,4 +416,26 @@ const transferCase = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument, submitCase, reviewDocument, runCheck, decide, getTemplate, cancelCase, transferCase };
+// The vetting officer adds an approved customer to Onboarding. The customer is then Active.
+const addToOnboarding = async (req, res) => {
+  try {
+    if (!needOfficer(req, res)) return;
+    const c = await load(req, res); if (!c) return;
+    if (c.status !== "approved") return fail(res, 409, "Only an approved customer can be added to Onboarding");
+    if (c.onboarding?.at) return fail(res, 409, "This customer has already been added to Onboarding");
+    const existing = await Onboarding.findOne({ name: new RegExp(`^${escapeRe(fullName(c))}$`, "i"), branch: c.branch }, "_id").lean();
+    if (existing) return fail(res, 409, "A customer with this name is already in Onboarding");
+    const o = await Onboarding.create({
+      name: fullName(c), salesRep: c.salesRepName, branch: c.branch || "ICT North", type: "Direct", status: "Active", activeDate: new Date(),
+      notes: "Added from an approved vetting request.", createdBy: req.user._id,
+    });
+    c.onboarding = { at: new Date(), byName: req.user.name || "", onboardingId: o._id };
+    addHistory(c, req.user, "Added to Onboarding (Active)");
+    await c.save();
+    await recordActivity(req.user._id, "created_onboarding", "Onboarding", o._id, { action: "Added", subject: o.name, branch: o.branch, description: `added ${o.name} on ${o.branch || "—"} from vetting` });
+    await notify(await ownersOf(c), { kind: "vetting", title: `Active: ${fullName(c)}`, body: "The customer has been added to Onboarding and is now Active.", link: `/vetting/${c._id}`, fromName: req.user.name || "" }, { email: true });
+    res.status(200).json(toApi(c, req.user));
+  } catch (error) { oops(res, error); }
+};
+
+export { addToOnboarding, listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument, submitCase, reviewDocument, runCheck, decide, getTemplate, cancelCase, transferCase };

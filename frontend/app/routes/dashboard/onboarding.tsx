@@ -111,6 +111,7 @@ const OnboardingPage = () => {
 
   const all = data?.onboardings ?? [];
   const canManage = data?.permissions?.canManage ?? false;
+  const canAdd = data?.permissions?.canAdd ?? false; // only the vetting officer adds customers
   const activities = actData?.activities ?? [];
   const monthLabel = filters.month === ALL ? "All months" : filters.month;
 
@@ -219,7 +220,7 @@ const OnboardingPage = () => {
 
       {/* Action buttons — below the filters */}
       <div className="flex flex-wrap items-center gap-3">
-        {canManage && (
+        {canAdd && (
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4 mr-2" /> New Onboarding
           </Button>

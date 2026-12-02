@@ -60,6 +60,10 @@ const vettingCaseSchema = new Schema(
       at: { type: Date },
     },
     submittedAt: { type: Date },
+    // Set when the officer sends the case for Director approval (the director decides in Experian; the officer then records it).
+    // Set when the vetting officer adds the approved customer to Onboarding.
+    onboarding: { at: Date, byName: String, onboardingId: Schema.Types.ObjectId },
+    directorApproval: { required: { type: Boolean, default: false }, at: Date, byName: String, approvedBy: String },
     history: [{ at: { type: Date, default: Date.now }, byName: String, action: String, note: String }],
   },
   { timestamps: true, collection: "vetting_cases" }

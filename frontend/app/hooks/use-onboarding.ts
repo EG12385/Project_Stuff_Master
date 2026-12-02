@@ -73,7 +73,7 @@ export interface OnboardingActivity {
 }
 
 export const useOnboardingsQuery = () =>
-  useQuery<{ onboardings: Onboarding[]; permissions: { canManage: boolean } }>({
+  useQuery<{ onboardings: Onboarding[]; permissions: { canManage: boolean; canAdd?: boolean } }>({
     queryKey: ["onboardings"],
     queryFn: () => fetchData("/onboardings"),
   });

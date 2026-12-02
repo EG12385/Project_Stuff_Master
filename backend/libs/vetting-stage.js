@@ -13,6 +13,7 @@ export const stageOf = (c) => {
   if (c.status === "draft") return "not_submitted";
   if (c.status === "more_info") return "awaiting_info";
   if (c.status === "approved" || c.status === "declined") return "complete";
+  if (c.directorApproval?.required) return "director";
   const started = c.checks.length > 0 || c.documents.some((d) => d.review?.state && d.review.state !== "pending");
   return started ? "in_progress" : "pending";
 };
@@ -34,6 +35,7 @@ export const outstandingOf = (c, onboarded = false) => {
     if (c.decision?.reason) out.push(`Vetting asked: ${c.decision.reason}`);
     return out.length ? out : ["Waiting for the sales rep"];
   }
+  if (c.status === "in_vetting" && c.directorApproval?.required) return ["Awaiting director approval"];
   if (c.status === "in_vetting") {
     const unreviewed = required.filter((r) => has(r.kind) && (!has(r.kind).review?.state || has(r.kind).review.state === "pending"));
     const out = [];

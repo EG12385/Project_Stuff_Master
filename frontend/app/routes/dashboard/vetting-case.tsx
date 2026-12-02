@@ -12,7 +12,7 @@ import { DocumentsPanel } from "@/components/vetting/documents-panel";
 import { BRANCHES, IndividualForm } from "@/components/vetting/individual-form";
 import { StatusChip } from "@/components/vetting/status-chip";
 import { useAuth } from "@/provider/auth-context";
-import { errorMessage, fieldErrors, useSubmitCase, useUpdateCase, useVettingCase, type VettingCase, type VettingSubjectInput } from "@/hooks/use-vetting";
+import { errorMessage, fieldErrors, useAddToOnboarding, useSubmitCase, useUpdateCase, useVettingCase, type VettingCase, type VettingSubjectInput } from "@/hooks/use-vetting";
 
 const dt = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -94,6 +94,7 @@ export default function VettingCasePage() {
   const { caseId = "" } = useParams();
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
+  const addOnb = useAddToOnboarding();
   const { data: c, isLoading, isError } = useVettingCase(caseId);
 
   if (isLoading) return <Loader />;
@@ -121,19 +122,20 @@ export default function VettingCasePage() {
 
       {c.decision && (
         <div role="status" className={`rounded-lg border-2 p-4 text-sm ${c.decision.outcome === "approved" ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : c.decision.outcome === "declined" ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/30 dark:text-red-200" : "border-orange-400 bg-orange-50 text-orange-900 dark:bg-orange-950/30 dark:text-orange-200"}`}>
-          <p className="font-semibold">{c.decision.outcome === "approved" ? "Approved" : c.decision.outcome === "declined" ? "Declined" : "More information needed"} by {c.decision.byName}, {dt(c.decision.at)}</p>
+          <p className="font-semibold">{c.decision.outcome === "approved" ? (c.onboarded ? "Active" : "Approved") : c.decision.outcome === "declined" ? "Declined" : "More information needed"} by {c.decision.byName}, {dt(c.decision.at)}</p>
           {c.decision.reason && <p className="mt-1">{c.decision.reason}</p>}
           {c.decision.outcome === "approved" && (
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <p>Vetting is complete. The client can now be added in Onboarding{isAdmin ? ", where the usual process follows." : " by an admin."}</p>
-              {isAdmin && <Button asChild size="sm" className="bg-emerald-300 font-bold text-emerald-950 hover:bg-emerald-200"><Link to="/onboarding">Add to Onboarding</Link></Button>}
+              <p>{c.onboarded ? "Added to Onboarding. This customer is now Active." : c.isOfficer ? "Vetting is complete. Add the client to Onboarding to make them Active." : "Vetting is complete. The vetting officer will add the client to Onboarding."}</p>
+              {c.isOfficer && !c.onboarded && <Button size="sm" disabled={addOnb.isPending} className="bg-emerald-300 font-bold text-emerald-950 hover:bg-emerald-200" onClick={() => { if (window.confirm(`Add ${c.name} to Onboarding? The customer will be Active and the sales rep will be told.`)) addOnb.mutate(c.id, { onSuccess: () => toast.success("Added to Onboarding. The customer is now Active."), onError: (e) => toast.error(errorMessage(e)) }); }}>Add to Onboarding</Button>}
             </div>
           )}
           {c.decision.outcome === "more_info" && c.isOwner && <p className="mt-1">Fix the items below, then resubmit.</p>}
         </div>
       )}
       {c.status === "cancelled" && <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">This request was cancelled. It is no longer in vetting or on the division's onboarding list.</p>}
-      {c.isOwner && c.status === "in_vetting" && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Vetting in progress, with the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
+      {c.isOwner && c.status === "in_vetting" && c.directorPending && <p className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">Awaiting director approval. You will get a notification and an email when there is a decision.</p>}
+      {c.isOwner && c.status === "in_vetting" && !c.directorPending && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Vetting in progress, with the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
 
       <Details c={c} />
 
