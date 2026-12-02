@@ -158,6 +158,7 @@ const uploadDocument = async (req, res) => {
     if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "Documents can only be added before submitting, or when more information was requested");
     const kind = req.query.kind;
     if (!requirementsFor(c).some((r) => r.kind === kind)) return fail(res, 400, "Unknown document type");
+    if (c.documents.some((d) => d.kind === kind && d.review?.state === "ok")) return fail(res, 409, "This document was already accepted by vetting and cannot be replaced");
     const buf = req.body;
     if (!Buffer.isBuffer(buf) || buf.length === 0) return fail(res, 400, "No file received");
     const mime = sniff(buf);
@@ -184,6 +185,7 @@ const deleteDocument = async (req, res) => {
     if (!["draft", "more_info"].includes(c.status)) return fail(res, 409, "Documents can only be removed before submitting, or when more information was requested");
     const d = c.documents.id(req.params.docId);
     if (!d) return fail(res, 404, "Document not found");
+    if (d.review?.state === "ok") return fail(res, 409, "This document was already accepted by vetting and cannot be removed");
     try { await bucket().delete(d.fileId); } catch { /* already gone */ }
     addHistory(c, req.user, "Document removed", `${d.kind}: ${d.fileName}`);
     c.documents.pull(d._id);

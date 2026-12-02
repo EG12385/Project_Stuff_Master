@@ -67,7 +67,7 @@ function Row({ c, r, canEdit, canReview }: { c: VettingCase; r: VettingRequireme
 
         <div className="flex flex-wrap items-center gap-2">
           {d && <Button size="sm" variant="outline" className="gap-1.5" onClick={open}><ExternalLink className="size-3.5" />Open</Button>}
-          {canEdit && (
+          {canEdit && state !== "ok" && (
             <>
               <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="sr-only" aria-label={`Choose a file for ${r.label}`} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
               <Button size="sm" variant={d ? "outline" : "default"} className="gap-1.5" disabled={upload.isPending} onClick={() => fileRef.current?.click()}>
