@@ -40,7 +40,7 @@ const checkSchema = new Schema(
 const vettingCaseSchema = new Schema(
   {
     customerType: { type: String, enum: ["individual"], default: "individual" },
-    status: { type: String, enum: ["draft", "in_vetting", "more_info", "approved", "declined"], default: "draft", index: true },
+    status: { type: String, enum: ["draft", "in_vetting", "more_info", "approved", "declined", "cancelled"], default: "draft", index: true },
     subject: {
       forename: String, forename2: String, surname: String,
       idType: { type: String, enum: ["id", "passport"], default: "id" },

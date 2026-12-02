@@ -6,7 +6,7 @@ import { requireRole } from "../middleware/role-middleware.js";
 import { DOC_KINDS } from "../libs/vetting-requirements.js";
 import {
   listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument,
-  submitCase, reviewDocument, runCheck, decide, getTemplate,
+  submitCase, reviewDocument, runCheck, decide, getTemplate, cancelCase, transferCase,
 } from "../controllers/vetting.js";
 
 const router = express.Router();
@@ -49,6 +49,14 @@ router.patch(
   ...staff,
   validateRequest({ params: z.object({ id, docId: id }), body: z.object({ state: z.enum(["ok", "issue", "pending"]), note: txt(500).optional() }).strict() }),
   reviewDocument
+);
+// Cancel a request that is still open (the rep, its creator or an admin), or move it to another rep / division (manager or admin).
+router.post("/cases/:id/cancel", ...staff, validateRequest({ params: z.object({ id }), body: z.object({ reason: txt(500).optional() }).strict() }), cancelCase);
+router.post(
+  "/cases/:id/transfer",
+  ...staff,
+  validateRequest({ params: z.object({ id }), body: z.object({ salesRepName: txt(80).min(2), branch: z.enum(["ICT North", "ICT South", "Enterprise"]), note: txt(300).optional() }).strict() }),
+  transferCase
 );
 router.post("/cases/:id/submit", ...staff, validateRequest({ params: z.object({ id }) }), submitCase);
 router.post("/cases/:id/check", ...staff, validateRequest({ params: z.object({ id }), body: z.object({ scenario: z.enum(["clean", "adverse", "thin"]).optional() }).strict() }), runCheck);

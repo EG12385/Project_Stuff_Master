@@ -7,6 +7,7 @@ import type { PackReport } from "@/lib/performance-import";
 import type { DivisionMeta, RepSummary } from "@/hooks/use-performance";
 import { Bar3D, Donut3D } from "./charts3d";
 import { RepPicture } from "./avatars";
+import { DivisionOnboarding } from "./division-onboarding";
 import { ThemeToggle, chartTheme, usePkTheme } from "./theme";
 import "./pack.css";
 
@@ -355,6 +356,9 @@ export function PackDashboard(p: PackDashboardProps) {
           </Frame>
         );
       })()}
+
+      {/* Onboarding: every new client of the division and where it is (read-only; clients are worked on from the rep's page) */}
+      <DivisionOnboarding division={division.key} />
 
       {/* Client portfolio */}
       <section className="pk-light">

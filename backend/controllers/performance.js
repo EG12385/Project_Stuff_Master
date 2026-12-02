@@ -9,6 +9,7 @@ import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
 import { canManageRep, canViewRepPage, findRepUser, isRepSelf } from "../libs/performance-access.js";
 import User from "../models/user.js";
+import { canCancel, canTransfer } from "./vetting.js";
 import { CUSTOMER_TYPE, DIVISION, fullName, outstandingOf, stageOf } from "../libs/vetting-stage.js";
 
 // Performance: one page per division. For the sales divisions each sales rep's client list is built from real data:
@@ -24,7 +25,7 @@ const UNASSIGNED = "Unassigned";
 const canEditPack = (user, d) => !!d.pack && hasSpecial(user, `performance:${d.key}`);
 const canViewPack = (user, d) => !!d.pack && (canEditPack(user, d) || isAdminTier(user) || user?.modules?.performance === true);
 
-const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description, pack: !!d.pack, ...(d.pack ? { packReps: d.reps } : {}) });
+const meta = (d) => ({ key: d.key, name: d.name, kind: d.kind, branch: d.branch || "", description: d.description, pack: !!d.pack, ...(d.kind === "sales" ? { repNames: d.reps || [] } : {}), ...(d.pack ? { packReps: d.reps } : {}) });
 
 const SERVICE_LABELS = ["Connectivity", "Voice", "Cloud", "Software", "Hardware", "Support"];
 
@@ -36,7 +37,7 @@ const buildSales = async (division, user, asRep) => {
   const viewPack = canViewPack(user, division);
   const [onboardings, allCases, latest] = await Promise.all([
     Onboarding.find({ branch: division.branch }, "name type status salesRep accountId activeDate").lean(),
-    VettingCase.find({ branch: division.branch }, "status subject salesRepName createdBy documents checks submittedAt updatedAt").lean(),
+    VettingCase.find({ branch: division.branch, status: { $ne: "cancelled" } }, "status subject salesRepName createdBy documents checks submittedAt updatedAt").lean(),
     division.pack ? DivisionReport.findOne({ division: division.key }, "report.clients report.period").sort({ updatedAt: -1 }).lean() : null,
   ]);
   const cases = seeAllVetting ? allCases : allCases.filter((c) => String(c.createdBy) === String(user._id) || forRep(c.salesRepName));
@@ -72,6 +73,14 @@ const buildSales = async (division, user, asRep) => {
     else if (o.status === "New") r.counts.new++;
     else r.counts.inactive++;
   }
+  // On a rep's own page each of their vetting rows says whether the viewer may cancel it (the rep, its creator or an admin)
+  // or transfer it to another rep or division (the rep's manager or an admin).
+  const actions = new Map();
+  if (asRep) {
+    for (const c of cases) {
+      if (forRep(c.salesRepName)) actions.set(String(c._id), { canCancel: canCancel(user, c), canTransfer: await canTransfer(user, c) });
+    }
+  }
   for (const c of cases) {
     const stage = stageOf(c);
     // An approved customer that has since been onboarded is shown once, as the Onboarding record.
@@ -80,6 +89,7 @@ const buildSales = async (division, user, asRep) => {
     r.clients.push({
       kind: "vetting", id: String(c._id), name: fullName(c), type: CUSTOMER_TYPE[c.customerType || "individual"] || "Individual",
       stage, outcome: c.status === "approved" || c.status === "declined" ? c.status : "", status: c.status,
+      canCancel: actions.get(String(c._id))?.canCancel ?? false, canTransfer: actions.get(String(c._id))?.canTransfer ?? false,
     });
     if (["pending", "in_progress", "awaiting_info"].includes(stage)) r.counts.inVetting++;
     else if (stage === "not_submitted") r.counts.notSubmitted++;
@@ -150,32 +160,54 @@ const getDivision = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-// The Onboarding pipeline on the Performance landing page: new clients on their way in (a draft being filled in, in
-// vetting, sent back to the rep, or approved and waiting to be added to Onboarding), with who owns them, where they are,
-// when they last changed and what is still outstanding. Same visibility as the Vetting list: vetting officers and admins
-// see everything submitted plus their own drafts; everyone else sees only the clients they put forward.
-const getPipeline = async (req, res) => {
+// The Onboarding section on a division page. Everyone who can open Performance sees every new client of the division
+// and where it is (Draft, Vetting in progress, Needs information, Approved, in Onboarding, recently Active), so two
+// people never approach the same client, and so it is transparent. It is read-only: a client is worked on from the sales
+// rep's own page. Only the stage, the sales rep, when it last changed and what is outstanding are shown: no ID numbers,
+// documents or credit check results. Active = went Active in the last 90 days; older clients stay in the rep's customer list.
+const RECENT_DAYS = 90;
+const canSeeOnboarding = (user, d) =>
+  isAdminTier(user) || user?.modules?.performance === true || hasSpecial(user, `performance:${d.key}`) || hasSpecial(user, "vetting:manage")
+  || (d.reps || []).some((n) => isRepSelf(user, n));
+
+const getDivisionOnboarding = async (req, res) => {
   try {
-    const seeAll = hasSpecial(req.user, "vetting:manage") || isAdminTier(req.user);
-    const filter = seeAll
-      ? { status: { $ne: "declined" }, $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }] }
-      : { status: { $ne: "declined" }, createdBy: req.user._id };
-    const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(200);
-    const onboarded = new Set((await Onboarding.find({}, "name").lean()).map((o) => norm(o.name)));
+    const d = DIVISIONS.find((x) => x.key === req.params.key);
+    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
+    if (!canSeeOnboarding(req.user, d)) return fail(res, 403, "The onboarding list is shared with people who have access to Performance");
+    const since = new Date(Date.now() - RECENT_DAYS * 86400000);
+    const [cases, records] = await Promise.all([
+      VettingCase.find({ branch: d.branch, status: { $nin: ["declined", "cancelled"] } }).sort({ updatedAt: -1 }).limit(300),
+      Onboarding.find({ branch: d.branch, status: { $in: ["New", "Active"] } }, "name type status salesRep activeDate mra nrc nda updatedAt createdAt").sort({ updatedAt: -1 }).lean(),
+    ]);
+    const onboardedNames = new Set((await Onboarding.find({ branch: d.branch }, "name").lean()).map((o) => norm(o.name)));
+    const seeRep = new Map(); // may the viewer open this rep's page?
+    const repLink = async (name) => {
+      if (!name) return null;
+      if (!seeRep.has(norm(name))) seeRep.set(norm(name), await canViewRepPage(req.user, name));
+      return seeRep.get(norm(name)) ? `/performance/${d.key}/rep/${encodeURIComponent(name)}` : null;
+    };
+    const STAGE = { draft: "draft", in_vetting: "vetting", more_info: "info", approved: "approved" };
     const items = [];
     for (const c of cases) {
-      const done = c.status === "approved" && onboarded.has(norm(fullName(c)));
-      if (done) continue; // already in Onboarding: no longer in the pipeline
+      if (c.status === "approved" && onboardedNames.has(norm(fullName(c)))) continue; // shown as the Onboarding record instead
       items.push({
-        id: c._id, name: fullName(c), status: c.status, stage: stageOf(c), salesRepName: c.salesRepName || "", branch: c.branch || "",
-        division: DIVISION[c.branch] || c.branch || "", updatedAt: c.updatedAt, outstanding: outstandingOf(c),
+        key: `v${c._id}`, kind: "vetting", name: fullName(c), stage: STAGE[c.status], salesRepName: c.salesRepName || "",
+        updatedAt: c.updatedAt, outstanding: outstandingOf(c), repLink: await repLink(c.salesRepName),
       });
     }
-    const count = (f) => items.filter(f).length;
-    res.status(200).json({
-      scope: seeAll ? "all" : "own", canAddToOnboarding: isAdminTier(req.user), items,
-      totals: { draft: count((i) => i.status === "draft"), inVetting: count((i) => i.status === "in_vetting"), moreInfo: count((i) => i.status === "more_info"), approved: count((i) => i.status === "approved") },
-    });
+    for (const o of records) {
+      const recent = o.status === "New" || new Date(o.activeDate || o.updatedAt || o.createdAt) >= since;
+      if (!recent) continue;
+      const pending = [["MRA", o.mra], ["NRC", o.nrc], ["NDA", o.nda]].filter(([, v]) => v === "Pending").map(([k]) => k);
+      items.push({
+        key: `o${o._id}`, kind: "onboarding", name: o.name, stage: o.status === "Active" ? "active" : "onboarding", salesRepName: o.salesRep || "",
+        updatedAt: o.updatedAt, outstanding: o.status === "New" ? (pending.length ? [`Signed documents to confirm: ${pending.join(", ")}`] : ["Onboarding in progress"]) : [], repLink: await repLink(o.salesRep),
+      });
+    }
+    items.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    const totals = Object.fromEntries(["draft", "vetting", "info", "approved", "onboarding", "active"].map((s) => [s, items.filter((i) => i.stage === s).length]));
+    res.status(200).json({ items, totals, activeDays: RECENT_DAYS });
   } catch (error) { oops(res, error); }
 };
 
@@ -327,4 +359,4 @@ const saveMyAvatar = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getPipeline };
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getDivisionOnboarding };

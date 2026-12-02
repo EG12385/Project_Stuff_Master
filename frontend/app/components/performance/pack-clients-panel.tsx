@@ -1,9 +1,10 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { ClientRow, RepSummary } from "@/hooks/use-performance";
 import { PackDrawer } from "./pack-drawer";
+import { RowPanel, type RowMode } from "./vetting-row-actions";
 import { SERVICES, isActive, isNew, isStopped, isVetting, vettingLabel } from "./client-rows";
 
 // One sales rep's customer list. The top shows the rep's name and the active / inactive count; the tabs below are
@@ -26,10 +27,11 @@ function statusPill(c: ClientRow): { text: string; cls: string } {
   return c.status === "Active" ? { text: "Active", cls: "st-good" } : c.status === "New" ? { text: "New", cls: "st-warn" } : { text: c.status, cls: "st-bad" };
 }
 
-export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }: {
-  rep: RepSummary; accent: CSSProperties; isOfficer: boolean; onboardUrl?: string; onClose: () => void;
+export function PackClientsPanel({ rep, divisionKey, accent, isOfficer, onboardUrl, onClose }: {
+  rep: RepSummary; divisionKey: string; accent: CSSProperties; isOfficer: boolean; onboardUrl?: string; onClose: () => void;
 }) {
   const [tab, setTab] = useState("active");
+  const [act, setAct] = useState<{ id: string; mode: RowMode } | null>(null); // the Cancel / Transfer panel open under a vetting row
   const [limit, setLimit] = useState(PAGE);
   const [q, setQ] = useState("");
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, rep.clients.filter(t.test).length])), [rep]);
@@ -75,7 +77,8 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
             {rows.map((c) => {
               const st = statusPill(c);
               return (
-                <div key={`${c.kind}${c.id}`} className={`pk-grid-row item${vetTab ? " vt" : ""}`}>
+                <Fragment key={`${c.kind}${c.id}`}>
+                <div className={`pk-grid-row item${vetTab ? " vt" : ""}`}>
                   {vetTab && <span className={`pk-pill ${st.cls}`} style={{ justifySelf: "start" }}>{st.text}</span>}
                   <span className={`pk-pill t-${c.type.toLowerCase()}`}>{c.type}</span>
                   {!vetTab && <span className="pk-partner pk-ellip" style={{ fontSize: ".8125rem" }} title={c.kind === "billing" ? c.partner : ""}>{c.kind === "billing" && c.partner ? c.partner : "—"}</span>}
@@ -90,14 +93,22 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
                   })}
                   <span style={{ textAlign: "right" }}>
                     {c.kind === "vetting"
-                      ? (c.outcome === "approved"
-                        ? (isOfficer
-                          ? <Link to="/onboarding" className="rp-btn grn" style={{ padding: "3px 10px" }}>Add to Onboarding</Link>
-                          : <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem" }}>Approved</span>)
-                        : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, isOfficer)}</Link>)
+                      ? (
+                        <span className="pk-vt-actions">
+                          {c.outcome === "approved"
+                            ? (isOfficer
+                              ? <Link to="/onboarding" className="rp-btn grn" style={{ padding: "3px 10px" }}>Add to Onboarding</Link>
+                              : <span style={{ color: "rgba(var(--w),.65)", fontSize: ".8125rem", alignSelf: "center" }}>Approved</span>)
+                            : <Link to={`/vetting/${c.id}`} className="rp-btn" style={{ padding: "3px 10px" }}>{vettingLabel(c, isOfficer)}</Link>}
+                          {c.canTransfer && <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} aria-expanded={act?.id === c.id && act.mode === "transfer"} onClick={() => setAct(act?.id === c.id && act.mode === "transfer" ? null : { id: c.id, mode: "transfer" })}>Transfer</button>}
+                          {c.canCancel && <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} aria-expanded={act?.id === c.id && act.mode === "cancel"} onClick={() => setAct(act?.id === c.id && act.mode === "cancel" ? null : { id: c.id, mode: "cancel" })}>Cancel</button>}
+                        </span>
+                      )
                       : <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} onClick={() => toast.info("Customer details: coming soon")}>View</button>}
                   </span>
                 </div>
+                {c.kind === "vetting" && act?.id === c.id && <RowPanel id={c.id} name={c.name} mode={act.mode} divisionKey={divisionKey} repName={rep.name} onClose={() => setAct(null)} />}
+                </Fragment>
               );
             })}
             {filtered.length > rows.length && <button type="button" className="pk-more" onClick={() => setLimit((n) => n + PAGE)}>Show more ({filtered.length - rows.length} left)</button>}

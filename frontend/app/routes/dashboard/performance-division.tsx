@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PackImportDialog } from "@/components/performance/pack-import-dialog";
 import { PackDashboard } from "@/components/performance/pack-view";
+import { DivisionOnboarding } from "@/components/performance/division-onboarding";
+import { usePkTheme } from "@/components/performance/theme";
 import { useDivision, usePack, usePackList } from "@/hooks/use-performance";
 import { useAuth } from "@/provider/auth-context";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,7 @@ export default function PerformanceDivision() {
   const { user } = useAuth();
   const myName = norm((user as any)?.name);
   const [importing, setImporting] = useState(false);
+  const { theme } = usePkTheme();
 
   const hasPack = !!data?.division.pack;
   const canView = !!data?.pack?.canView;
@@ -134,6 +137,8 @@ export default function PerformanceDivision() {
           ))}
         </div>
       </section>
+
+      <div className="pk" data-pk-theme={theme}><DivisionOnboarding division={division} /></div>
 
       {importDialog}
     </div>

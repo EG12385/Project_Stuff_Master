@@ -4,13 +4,13 @@ import type { PackAccount, PackHighlight, PackMonth, PackReport, PackSof } from 
 import type { VettingStage } from "@/hooks/use-vetting";
 
 export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number }
-export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[] }
+export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[]; /** the sales reps named for a sales division (the choices when transferring a client) */ repNames?: string[] }
 
 // One row in a sales rep's client list: either an onboarded client or a customer on its way through vetting.
 export type ClientRow =
   | { kind: "onboarding"; id: string; name: string; type: string; status: "New" | "Active" | "Suspended" | "Inactive"; accountId: string }
   | { kind: "billing"; id: string; name: string; type: string; status: "Active" | "Stopped"; partner: string; lastOrder: string; stoppedDate: string; services: string[] }
-  | { kind: "vetting"; id: string; name: string; type: string; stage: VettingStage; outcome: "approved" | "declined" | ""; status: string };
+  | { kind: "vetting"; id: string; name: string; type: string; stage: VettingStage; outcome: "approved" | "declined" | ""; status: string; /** set on a rep's own page only */ canCancel?: boolean; canTransfer?: boolean };
 
 export interface RepSummary {
   name: string;
@@ -34,16 +34,17 @@ export interface DivisionDetail {
   photos?: Record<string, string>;
 }
 
-// New clients on their way in (the Onboarding pipeline on the landing page).
-export interface PipelineItem {
-  id: string; name: string; status: "draft" | "in_vetting" | "more_info" | "approved"; stage: VettingStage;
-  salesRepName: string; division: string; updatedAt: string; outstanding: string[];
+// The Onboarding section on a division page: every new client of the division and where it is. Read-only.
+export type OnboardingStage = "draft" | "vetting" | "info" | "approved" | "onboarding" | "active";
+export interface OnboardingItem {
+  key: string; kind: "vetting" | "onboarding"; name: string; stage: OnboardingStage; salesRepName: string; updatedAt: string;
+  outstanding: string[];
+  /** the sales rep's page, when the viewer may open it (the rep, their manager, admins): that is where a client is worked on */
+  repLink: string | null;
 }
-export interface Pipeline {
-  scope: "all" | "own"; canAddToOnboarding: boolean; items: PipelineItem[];
-  totals: { draft: number; inVetting: number; moreInfo: number; approved: number };
-}
-export const usePipeline = () => useQuery<Pipeline>({ queryKey: ["performance", "pipeline"], queryFn: () => fetchData("/performance/pipeline") });
+export interface DivisionOnboarding { items: OnboardingItem[]; totals: Record<OnboardingStage, number>; activeDays: number }
+export const useDivisionOnboarding = (division: string) =>
+  useQuery<DivisionOnboarding>({ queryKey: ["performance", "onboarding", division], queryFn: () => fetchData(`/performance/divisions/${division}/onboarding`), enabled: !!division, retry: false });
 
 export const useDivisions =() => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
 export const useDivision = (key: string) => useQuery<DivisionDetail>({ queryKey: ["performance", "division", key], queryFn: () => fetchData(`/performance/divisions/${key}`), enabled: !!key, retry: false });

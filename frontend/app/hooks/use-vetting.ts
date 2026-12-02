@@ -1,7 +1,7 @@
 import { api, fetchData, postData, updateData, patchData, deleteData } from "@/lib/fetch-util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export type VettingStatus = "draft" | "in_vetting" | "more_info" | "approved" | "declined";
+export type VettingStatus = "draft" | "in_vetting" | "more_info" | "approved" | "declined" | "cancelled";
 export type ReviewState = "pending" | "ok" | "issue";
 
 export interface VettingSubject {
@@ -71,6 +71,21 @@ const useCaseMutation = <V,>(fn: (v: V) => Promise<VettingCase>, id?: (v: V) => 
     },
   });
 };
+
+// Cancel a request that is still open, or move it to another rep / division. Both refresh the Performance pages too.
+const usePerformanceMutation = <V,>(fn: (v: V) => Promise<unknown>) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: LIST });
+      qc.invalidateQueries({ queryKey: COUNT });
+      qc.invalidateQueries({ queryKey: ["performance"] });
+    },
+  });
+};
+export const useCancelCase = () => usePerformanceMutation(({ id, reason }: { id: string; reason?: string }) => postData(`/vetting/cases/${id}/cancel`, reason ? { reason } : {}));
+export const useTransferCase = () => usePerformanceMutation(({ id, salesRepName, branch, note }: { id: string; salesRepName: string; branch: string; note?: string }) => postData(`/vetting/cases/${id}/transfer`, { salesRepName, branch, ...(note ? { note } : {}) }));
 
 export const useCreateCase = () => useCaseMutation((body: VettingSubjectInput) => postData<VettingCase>("/vetting/cases", body));
 export const useUpdateCase = () => useCaseMutation(({ id, body }: { id: string; body: VettingSubjectInput }) => updateData<VettingCase>(`/vetting/cases/${id}`, body), (v) => v.id);

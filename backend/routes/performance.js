@@ -3,7 +3,7 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
-import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getPipeline } from "../controllers/performance.js";
+import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getDivisionOnboarding } from "../controllers/performance.js";
 
 const router = express.Router();
 const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
@@ -48,7 +48,7 @@ const reportBody = z.object({
 }).strict();
 
 router.get("/divisions", ...staff, listDivisions);
-router.get("/pipeline", ...staff, getPipeline);
+router.get("/divisions/:key/onboarding", ...staff, validateRequest({ params: z.object({ key }) }), getDivisionOnboarding);
 router.get("/divisions/:key", ...staff, validateRequest({ params: z.object({ key }) }), getDivision);
 
 router.get("/divisions/:key/reports", ...staff, validateRequest({ params: z.object({ key }) }), listReports);

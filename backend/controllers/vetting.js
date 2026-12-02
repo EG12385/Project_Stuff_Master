@@ -5,6 +5,8 @@ import VettingCase from "../models/vetting-case.js";
 import User from "../models/user.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
+import { canManageRep, findRepUser } from "../libs/performance-access.js";
+import { DIVISIONS } from "../libs/performance-divisions.js";
 import { notify } from "../libs/notify.js";
 import { REQUIREMENTS, TEMPLATES } from "../libs/vetting-requirements.js";
 import { CUSTOMER_TYPE, DIVISION, fullName, stageOf } from "../libs/vetting-stage.js";
@@ -84,7 +86,8 @@ const load = async (req, res) => {
 const listCases = async (req, res) => {
   try {
     // Officers see everything submitted (plus their own drafts). Everyone else sees only the cases they created.
-    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }] } : { createdBy: req.user._id };
+    // Cancelled requests are kept in the case history but no longer listed.
+    const filter = isOfficer(req.user) ? { $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }], status: { $ne: "cancelled" } } : { createdBy: req.user._id, status: { $ne: "cancelled" } };
     const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(300);
     res.status(200).json({ isOfficer: isOfficer(req.user), cases: cases.map(toListItem) });
   } catch (error) { oops(res, error); }
@@ -317,4 +320,55 @@ const getTemplate = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument, submitCase, reviewDocument, runCheck, decide, getTemplate };
+/* ---------- cancel or transfer a request (vetting only; everything else comes from the company systems) ---------- */
+const OPEN_STATUSES = ["draft", "in_vetting", "more_info"];
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+// Who may cancel: the rep the client belongs to, whoever created the request, or an admin.
+export const canCancel = (user, c) => OPEN_STATUSES.includes(c.status) && (isAdminTier(user) || isOwner(user, c) || sameName(user.name, c.salesRepName));
+// Who may transfer: the rep's manager (set in Members) or an admin.
+export const canTransfer = async (user, c) => [...OPEN_STATUSES, "approved"].includes(c.status) && (isAdminTier(user) || (await canManageRep(user, c.salesRepName)));
+
+const cancelCase = async (req, res) => {
+  try {
+    const c = /^[a-f0-9]{24}$/.test(req.params.id) ? await VettingCase.findById(req.params.id) : null;
+    if (!c || !(canSee(req.user, c) || sameName(req.user.name, c.salesRepName))) return fail(res, 404, "Case not found");
+    if (!canCancel(req.user, c)) return fail(res, 409, OPEN_STATUSES.includes(c.status) ? "Only the sales rep, the person who created it or an admin can cancel this request" : "Only a request that is still open can be cancelled");
+    const wasInVetting = c.status === "in_vetting";
+    c.status = "cancelled";
+    addHistory(c, req.user, "Cancelled", String(req.body.reason || "").trim());
+    await c.save();
+    if (wasInVetting) {
+      await notify(await findOfficers(), { kind: "vetting", title: `Vetting request cancelled: ${fullName(c)}`, body: `Cancelled by ${req.user.name || "the sales rep"}. No further work is needed.`, link: "/vetting", fromName: req.user.name || "" }, { email: false });
+    }
+    res.status(200).json({ id: c._id, status: c.status });
+  } catch (error) { oops(res, error); }
+};
+
+const transferCase = async (req, res) => {
+  try {
+    const c = /^[a-f0-9]{24}$/.test(req.params.id) ? await VettingCase.findById(req.params.id) : null;
+    if (!c) return fail(res, 404, "Case not found");
+    if (!(await canTransfer(req.user, c))) return fail(res, 403, "Only the sales rep's manager or an admin can transfer a client");
+    const toName = String(req.body.salesRepName).trim();
+    const known = DIVISIONS.filter((d) => d.branch === req.body.branch).flatMap((d) => d.reps || []).find((n) => sameName(n, toName));
+    const account = await findRepUser(toName);
+    if (!known && !account) return fail(res, 400, "Choose a sales rep from the list");
+    const target = known || account.name;
+    if (sameName(target, c.salesRepName) && c.branch === req.body.branch) return fail(res, 400, "That client already belongs to this sales rep");
+    const from = `${c.salesRepName || "no sales rep"} (${DIVISION[c.branch] || c.branch || "no division"})`;
+    const previousOwner = c.createdBy;
+    c.salesRepName = target;
+    c.branch = req.body.branch;
+    if (account) c.createdBy = account._id; // the new rep now owns the request and sees it on their own page
+    addHistory(c, req.user, "Transferred", `From ${from} to ${target} (${DIVISION[c.branch] || c.branch}).${req.body.note ? ` ${String(req.body.note).trim()}` : ""}`);
+    await c.save();
+    const people = [account?._id, previousOwner].filter(Boolean).filter((id, i, all) => String(id) !== String(req.user._id) && all.findIndex((x) => String(x) === String(id)) === i);
+    if (people.length) {
+      await notify(people, { kind: "vetting", title: `Client transferred: ${fullName(c)}`, body: `Moved from ${from} to ${target} by ${req.user.name || "a manager"}.`, link: "/performance", fromName: req.user.name || "" }, { email: false });
+    }
+    res.status(200).json({ id: c._id, salesRepName: c.salesRepName, branch: c.branch });
+  } catch (error) { oops(res, error); }
+};
+
+export { listCases, getCount, getCase, createCase, updateCase, uploadDocument, deleteDocument, downloadDocument, submitCase, reviewDocument, runCheck, decide, getTemplate, cancelCase, transferCase };

@@ -132,6 +132,7 @@ export default function VettingCasePage() {
           {c.decision.outcome === "more_info" && c.isOwner && <p className="mt-1">Fix the items below, then resubmit.</p>}
         </div>
       )}
+      {c.status === "cancelled" && <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">This request was cancelled. It is no longer in vetting or on the division's onboarding list.</p>}
       {c.isOwner && c.status === "in_vetting" && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Vetting in progress, with the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
 
       <Details c={c} />

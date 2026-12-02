@@ -82,7 +82,7 @@ export default function PerformanceRep() {
         </div>
       </div>
 
-      {clientsOpen && <PackClientsPanel rep={data.rep} accent={accent} isOfficer={isAdmin} onboardUrl={onboardUrl} onClose={() => setClientsOpen(false)} />}
+      {clientsOpen && <PackClientsPanel rep={data.rep} divisionKey={data.division.key} accent={accent} isOfficer={isAdmin} onboardUrl={onboardUrl} onClose={() => setClientsOpen(false)} />}
       {sofsOpen && (
         <PackSofPanel
           sofs={data.sofs} title={`${data.rep.name.split(/\s+/)[0]} — SOF List`} total={data.sofTotal} asOf={data.pack?.importedAt ?? new Date().toISOString()}

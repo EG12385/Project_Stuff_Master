@@ -7,6 +7,7 @@ export const STATUS_LABEL: Record<VettingStatus, string> = {
   more_info: "More information needed",
   approved: "Approved",
   declined: "Declined",
+  cancelled: "Cancelled",
 };
 
 const STYLE: Record<VettingStatus, string> = {
@@ -15,6 +16,7 @@ const STYLE: Record<VettingStatus, string> = {
   more_info: "bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
   approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
   declined: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
+  cancelled: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
 };
 
 export function StatusChip({ status, className }: { status: VettingStatus; className?: string }) {

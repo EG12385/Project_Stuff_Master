@@ -167,7 +167,13 @@
 /* Customer list: type, partner, customer, then the six services with their full names. The grid keeps a minimum width
    so the words are never cut; on a narrow screen the list scrolls sideways instead of hiding columns. */
 .pk-grid-row { display: grid; grid-template-columns: 92px 180px minmax(200px, 1fr) repeat(6, 100px) 90px; gap: 0 8px; align-items: center; min-width: 1240px; }
-.pk-grid-row.vt { grid-template-columns: 190px 92px minmax(240px, 1fr) 170px; column-gap: 28px; min-width: 780px; }
+.pk-grid-row.vt { grid-template-columns: 190px 92px minmax(240px, 1fr) 330px; column-gap: 28px; min-width: 940px; }
+.pk-vt-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.pk-act-panel { margin: 2px 0 8px; padding: 12px 14px; border-radius: 8px; background: rgba(var(--w),.06); border: 1px solid rgba(var(--w),.14); display: grid; gap: 10px; font-size: var(--fs-sm); color: rgba(var(--w),.9); min-width: 940px; }
+.pk-act-panel p { margin: 0; }
+.pk-act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pk-act-row label { display: grid; gap: 4px; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: rgba(var(--w),.65); }
+.pk-act-btns { display: flex; gap: 8px; }
 .pk-grid-head .pk-svc { text-align: center; letter-spacing: .02em; white-space: nowrap; }
 .pk-grid-row .pk-svc { text-align: center; }
 .pk-grid-head { position: sticky; top: 0; z-index: 2; background: var(--pk-bg2); padding: 8px 0; border-bottom: 1px solid rgba(var(--w),.18); margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--pk-ink); text-transform: uppercase; letter-spacing: .05em; }
