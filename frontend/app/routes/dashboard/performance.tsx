@@ -47,7 +47,7 @@ function DivisionCard({ d }: { d: DivisionMeta }) {
           <div className="grid grid-cols-3 gap-2 border-t pt-3">
             <Stat label="Clients" value={d.totals.clients} />
             <Stat label="Active" value={d.totals.active} />
-            <Stat label="In vetting" value={d.totals.inVetting} highlight />
+            <Stat label="New clients" value={d.totals.newClients.total} highlight />
           </div>
         ) : (
           <p className="border-t pt-3 text-xs text-muted-foreground">Monthly performance pack coming.</p>

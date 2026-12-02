@@ -3,7 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PackAccount, PackHighlight, PackMonth, PackReport, PackSof } from "@/lib/performance-import";
 import type { VettingStage } from "@/hooks/use-vetting";
 
-export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number }
+// New clients on their way in, division-wide: the same people the Onboarding section lists as Draft, Vetting in progress,
+// Needs information and Approved (not yet in Onboarding). Everyone sees the same number, whatever they may open.
+export interface NewClients { total: number; draft: number; vetting: number; info: number; approved: number }
+export const newClientsSplit = (n: NewClients) =>
+  [[n.draft, "draft", "drafts"], [n.vetting, "in vetting", "in vetting"], [n.info, "need info", "need info"], [n.approved, "approved", "approved"]]
+    .filter(([c]) => (c as number) > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`).join(" · ");
+
+export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number; newClients: NewClients }
 export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[]; /** the sales reps named for a sales division (the choices when transferring a client) */ repNames?: string[] }
 
 // One row in a sales rep's client list: either an onboarded client or a customer on its way through vetting.
@@ -15,7 +22,7 @@ export type ClientRow =
 export interface RepSummary {
   name: string;
   total: number;
-  counts: { active: number; new: number; inactive: number; inVetting: number; ready: number; notSubmitted: number };
+  counts: { active: number; new: number; inactive: number; inVetting: number; ready: number; notSubmitted: number; /** division-wide, not limited by what the viewer may open */ newClients: number };
   clients: ClientRow[];
 }
 

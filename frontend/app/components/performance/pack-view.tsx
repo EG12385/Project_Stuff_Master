@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { FileSpreadsheet, Users } from "lucide-react";
 import { C } from "@/lib/palette";
 import type { PackReport } from "@/lib/performance-import";
-import type { DivisionMeta, RepSummary } from "@/hooks/use-performance";
+import { newClientsSplit, type DivisionMeta, type NewClients, type RepSummary } from "@/hooks/use-performance";
 import { Bar3D, Donut3D } from "./charts3d";
 import { RepPicture } from "./avatars";
 import { DivisionOnboarding } from "./division-onboarding";
@@ -64,7 +64,8 @@ export interface PackDashboardProps {
   importedInfo: string;
   /** reps with their merged client lists (billing, onboarding, vetting) */
   reps: RepSummary[];
-  inVetting: number;
+  /** new clients on their way in, division-wide (drafts, in vetting, needs information, approved): the same count as the Onboarding section */
+  newClients: NewClients;
   /** the cartoon picture each rep has chosen */
   avatars?: Record<string, string>;
   photos?: Record<string, string>;
@@ -127,7 +128,11 @@ export function PackDashboard(p: PackDashboardProps) {
         <div className="pk-kpi"><div className="pk-kpi-val">{fmtR(gp)}</div><div className="pk-kpi-lbl">Gross profit (NRC)</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{margin > 0 ? `${margin}%` : "No data"}</div><div className="pk-kpi-lbl">Avg margin</div></div>
         <div className="pk-kpi"><div className="pk-kpi-val">{activeClients === undefined ? "No data" : fmtN(activeClients)}</div><div className="pk-kpi-lbl">Active clients</div></div>
-        <div className="pk-kpi"><div className={`pk-kpi-val${p.inVetting > 0 ? " pk-warn" : ""}`}>{p.inVetting}</div><div className="pk-kpi-lbl">In vetting</div></div>
+        <div className="pk-kpi" title="New clients on their way in: drafts, in vetting, needing information, and approved but not yet in Onboarding">
+          <div className={`pk-kpi-val${p.newClients.total > 0 ? " pk-warn" : ""}`}>{p.newClients.total}</div>
+          <div className="pk-kpi-lbl">New clients</div>
+          {p.newClients.total > 0 && <div className="pk-kpi-sub">{newClientsSplit(p.newClients)}</div>}
+        </div>
       </div>
 
       {/* Division performance over the last 12 months */}
@@ -154,7 +159,7 @@ export function PackDashboard(p: PackDashboardProps) {
           {([[ranked[1], "silver", "🥈", "2ND", "s"], [ranked[0], "gold", "🏆", "1ST", "g"], [ranked[2], "bronze", "🥉", "3RD", "b"]] as const).map(([r, cls, ico, lbl, vc]) => r && (
             <div key={cls} className={`pk-slot ${cls}`}>
               <div className="pk-medal" aria-hidden="true">{ico}</div>
-              <div className="pk-av" style={{ borderColor: color(r.name) }}><RepPicture name={r.name} photo={p.photos?.[r.name]} chosen={p.avatars?.[r.name]} round /></div>
+              <div className="pk-av" style={{ borderColor: color(r.name), color: color(r.name) }} aria-hidden="true">{initials(r.name).toUpperCase()}</div>
               <div className="pk-pod-name" style={{ color: color(r.name) }}>{first(r.name)}</div>
               <div className={`pk-pod-val ${vc}`}>{fmtR(r.total)}</div>
               <div className="pk-block">{lbl}</div>
@@ -377,7 +382,7 @@ export function PackDashboard(p: PackDashboardProps) {
                     <div className="pk-rpc-stats">
                       <span className="pk-rpc-stat act">{count(r, "active")} active</span>
                       <span className="pk-rpc-stat stp">{count(r, "inactive")} inactive</span>
-                      {r.counts.inVetting > 0 && <span className="pk-rpc-stat vet">{r.counts.inVetting} in vetting</span>}
+                      {r.counts.newClients > 0 && <span className="pk-rpc-stat vet">{r.counts.newClients} new</span>}
                     </div>
                   </div>
                 </div>

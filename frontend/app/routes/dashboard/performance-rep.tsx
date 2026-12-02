@@ -63,7 +63,7 @@ export default function PerformanceRep() {
           <div className="rp-id-main">
             <div className="rp-name">{data.rep.name}</div>
             <div className="rp-sub">Sales rep, {data.division.name}</div>
-            <span className="rp-chip g">{counts.active} active</span><span className="rp-chip r">{inactive} inactive</span>{counts.inVetting > 0 && <span className="rp-chip a">{counts.inVetting} in vetting</span>}
+            <span className="rp-chip g">{counts.active} active</span><span className="rp-chip r">{inactive} inactive</span>{counts.newClients > 0 && <span className="rp-chip a">{counts.newClients} new</span>}
           </div>
           <div className="rp-id-actions">
             <button type="button" className="rp-iconbtn" onClick={() => setCalOpen(true)}><CalendarDays size={18} aria-hidden="true" />Calendar</button>

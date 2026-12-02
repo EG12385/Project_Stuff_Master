@@ -46,7 +46,7 @@ const buildSales = async (division, user, asRep) => {
   const reps = new Map();
   const rep = (name) => {
     const display = String(name || "").trim() || UNASSIGNED;
-    if (!reps.has(norm(display))) reps.set(norm(display), { name: display, clients: [], counts: { active: 0, new: 0, inactive: 0, inVetting: 0, ready: 0, notSubmitted: 0 } });
+    if (!reps.has(norm(display))) reps.set(norm(display), { name: display, clients: [], counts: { active: 0, new: 0, inactive: 0, inVetting: 0, ready: 0, notSubmitted: 0, newClients: 0 } });
     return reps.get(norm(display));
   };
   (division.reps || []).forEach(rep);
@@ -96,6 +96,17 @@ const buildSales = async (division, user, asRep) => {
     else if (c.status === "approved") r.counts.ready++;
   }
 
+  // New clients on their way in, counted division-wide whatever this viewer may open (the Onboarding section shows the same
+  // people to everyone): drafts, in vetting, needs information, and approved but not yet in Onboarding.
+  const newClients = { total: 0, draft: 0, vetting: 0, info: 0, approved: 0 };
+  const NEW_KEY = { draft: "draft", in_vetting: "vetting", more_info: "info", approved: "approved" };
+  for (const c of allCases) {
+    const key = NEW_KEY[c.status];
+    if (!key || (c.status === "approved" && onboardedNames.has(norm(fullName(c))))) continue;
+    newClients.total++; newClients[key]++;
+    rep(c.salesRepName).counts.newClients++;
+  }
+
   const list = [...reps.values()]
     .map((r) => ({ ...r, total: r.counts.active + r.counts.new + r.counts.inactive }))
     .sort((a, b) => (a.name === UNASSIGNED) - (b.name === UNASSIGNED) || a.name.localeCompare(b.name));
@@ -103,6 +114,7 @@ const buildSales = async (division, user, asRep) => {
     t.clients += r.total; t.active += r.counts.active; t.new += r.counts.new; t.inVetting += r.counts.inVetting; t.ready += r.counts.ready;
     return t;
   }, { clients: 0, active: 0, new: 0, inVetting: 0, ready: 0 });
+  totals.newClients = newClients;
   return { totals, reps: list, vettingScope: seeAllVetting ? "all" : "own" };
 };
 

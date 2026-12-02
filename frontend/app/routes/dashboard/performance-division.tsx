@@ -91,7 +91,7 @@ export default function PerformanceDivision() {
           division={d} report={current.report} targets={data.targets}
           canEdit={canEdit} onImport={() => setImporting(true)}
           importedInfo={`Monthly pack for ${current.period}, imported ${new Date(current.importedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} by ${current.importedByName || "someone"}${current.sourceFile ? ` from ${current.sourceFile}` : ""}.`}
-          reps={reps} inVetting={totals.inVetting} avatars={data.avatars} photos={data.photos}
+          reps={reps} newClients={totals.newClients} avatars={data.avatars} photos={data.photos}
         />
         {importDialog}
       </div>
@@ -106,7 +106,7 @@ export default function PerformanceDivision() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile label="Clients" value={totals.clients} />
         <Tile label="Active" value={totals.active} />
-        <Tile label="In vetting" value={totals.inVetting} tone="warn" />
+        <Tile label="New clients" value={totals.newClients.total} tone="warn" />
         <Tile label="Approved, ready to onboard" value={totals.ready} />
       </div>
 
@@ -131,7 +131,7 @@ export default function PerformanceDivision() {
             <div key={r.name} className="flex flex-col rounded-xl border bg-card p-4 shadow-sm">
               <p className="font-semibold">{r.name}{norm(r.name) === myName && <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">You</span>}</p>
               <p className="mt-1 text-sm text-muted-foreground">{r.total} client{r.total === 1 ? "" : "s"} · {r.counts.active} active</p>
-              {r.counts.inVetting > 0 && <p className="text-sm font-medium text-amber-600">{r.counts.inVetting} in vetting</p>}
+              {r.counts.newClients > 0 && <p className="text-sm font-medium text-amber-600">{r.counts.newClients} new</p>}
               <Button asChild variant="outline" size="sm" className="mt-3 gap-2 self-start"><Link to={`/performance/${division}/rep/${encodeURIComponent(r.name)}`}><Users className="size-4" />View clients</Link></Button>
             </div>
           ))}
