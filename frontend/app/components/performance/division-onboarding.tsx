@@ -37,7 +37,7 @@ export function DivisionOnboarding({ division }: { division: string }) {
     <section className="pk-dark" aria-label="Onboarding">
       <h3 className="pk-hd" style={{ marginBottom: 6 }}>Onboarding</h3>
       <p style={{ textAlign: "center", fontSize: ".8125rem", color: "rgba(var(--w),.65)", margin: "0 0 16px" }}>
-        New clients of this division and where each one is, so nobody contacts the same client twice. Work on a client from the sales rep's page.
+        New clients of this division in vetting and where each one is with, so nobody contacts the same client twice. You can work on a client from your personal page.
       </p>
       <div className="pk-spots" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
         {STAGES.map((s) => (
