@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PackClientsPanel } from "@/components/performance/pack-clients-panel";
 import { PackSofPanel } from "@/components/performance/pack-sof-panel";
 import { ACCENTS } from "@/components/performance/pack-view";
-import { CartoonAvatar, avatarFor } from "@/components/performance/avatars";
+import { RepPicture, avatarFor } from "@/components/performance/avatars";
 import { AiCard, AvatarPicker, CustomerCard, KpiCard, SofCard, ToolsCard, TrendCard } from "@/components/performance/rep-cards";
 import { RepCalendar } from "@/components/performance/rep-calendar";
 import { ThemeToggle, usePkTheme } from "@/components/performance/theme";
@@ -61,7 +61,7 @@ export default function PerformanceRep() {
       <div className="pk rp" style={{ ...accent, padding: 16 }} data-pk-theme={theme}>
         <div className="rp-card rp-id">
           <div className="rp-photo">
-            <CartoonAvatar id={avatar} size="100%" />
+            <RepPicture name={data.rep.name} photo={data.photo} chosen={data.avatar} />
             <button type="button" onClick={() => setPickOpen(true)} aria-label="Change the picture" title="Change the picture"><Pencil size={14} aria-hidden="true" /></button>
           </div>
           <div className="rp-id-main">

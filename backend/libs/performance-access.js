@@ -8,7 +8,7 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // The user account that matches a rep's name (reps are matched to accounts by name).
 export const findRepUser = (repName) =>
-  User.findOne({ name: new RegExp(`^${escapeRe(String(repName).trim())}$`, "i"), status: { $ne: "disabled" } }, "_id name reportsTo").lean();
+  User.findOne({ name: new RegExp(`^${escapeRe(String(repName).trim())}$`, "i"), status: { $ne: "disabled" } }, "_id name reportsTo profilePicture").lean();
 
 export const isRepSelf = (user, repName) => norm(user?.name) === norm(repName);
 

@@ -153,7 +153,7 @@
 .pk-bd { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.55); }
 .pk-drawer { position: fixed; top: 0; right: 0; height: 100vh; z-index: 3001; background: var(--pk-bg2); border-left: 1px solid rgba(var(--w),.12); box-shadow: -4px 0 24px var(--pk-shade); display: flex; flex-direction: column; overflow: hidden; color: rgba(var(--w),.9); animation: pk-in .3s cubic-bezier(.16,1,.3,1); font-variant-numeric: tabular-nums; font-size: var(--fs-body); }
 @keyframes pk-in { from { transform: translateX(40px); opacity: 0 } to { transform: none; opacity: 1 } }
-.pk-drawer.clients { width: 1500px; max-width: 90vw; }
+.pk-drawer.clients { width: 1500px; max-width: 96vw; }
 .pk-drawer.sofs { width: 960px; max-width: 94vw; }
 .pk-dr-hdr { padding: 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(var(--w),.1); flex-shrink: 0; }
 .pk-dr-title { color: var(--pk-ink); font-size: 1.2rem; font-weight: 700; }
@@ -163,8 +163,13 @@
 .pk-tabs { display: flex; padding: 0 20px; border-bottom: 1px solid rgba(var(--w),.1); flex-shrink: 0; }
 .pk-tab { flex: 1; padding: 12px 8px; text-align: center; font-size: var(--fs-body); font-weight: 700; color: rgba(var(--w),.6); cursor: pointer; border: none; border-bottom: 2px solid transparent; background: none; transition: all .15s; }
 .pk-tab.on { color: var(--div); border-bottom-color: var(--div); }
-.pk-list { flex: 1; overflow-y: auto; padding: 12px 20px; }
-.pk-grid-row { display: grid; grid-template-columns: 104px 92px 190px 1fr repeat(6, 56px) 86px; gap: 0 8px; align-items: center; }
+.pk-list { flex: 1; overflow: auto; padding: 12px 20px; }
+/* Customer list: type, partner, customer, then the six services with their full names. The grid keeps a minimum width
+   so the words are never cut; on a narrow screen the list scrolls sideways instead of hiding columns. */
+.pk-grid-row { display: grid; grid-template-columns: 92px 180px minmax(200px, 1fr) repeat(6, 100px) 90px; gap: 0 8px; align-items: center; min-width: 1240px; }
+.pk-grid-row.vt { grid-template-columns: 190px 92px minmax(240px, 1fr) 170px; min-width: 760px; }
+.pk-grid-head .pk-svc { text-align: center; letter-spacing: .02em; white-space: nowrap; }
+.pk-grid-row .pk-svc { text-align: center; }
 .pk-grid-head { position: sticky; top: 0; z-index: 2; background: var(--pk-bg2); padding: 8px 0; border-bottom: 1px solid rgba(var(--w),.18); margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--pk-ink); text-transform: uppercase; letter-spacing: .05em; }
 .pk-grid-row.item { padding: 9px 0; border-bottom: 1px solid rgba(var(--w),.06); }
 .pk-pill { display: inline-flex; padding: 3px 9px; border-radius: 10px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; justify-content: center; }
@@ -192,8 +197,6 @@
 @media (max-width: 760px) {
   .pk-charts-2, .pk-charts-4 { grid-template-columns: 1fr; }
   .pk-drawer.clients { width: 100%; max-width: 100vw; }
-  .pk-grid-row { grid-template-columns: 96px 88px 1fr 80px; }
-  .pk-grid-row .pk-svc, .pk-grid-row .pk-partner { display: none; }
   .pk-sof-grid { grid-template-columns: 80px minmax(0, 1fr) 90px; }
   .pk-sof-grid > :nth-child(n+4) { display: none; }
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
-import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar } from "../controllers/performance.js";
+import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar, savePhoto, getPipeline } from "../controllers/performance.js";
 
 const router = express.Router();
 const staff = [authMiddleware, requireRole("superadmin", "admin", "user")];
@@ -48,6 +48,7 @@ const reportBody = z.object({
 }).strict();
 
 router.get("/divisions", ...staff, listDivisions);
+router.get("/pipeline", ...staff, getPipeline);
 router.get("/divisions/:key", ...staff, validateRequest({ params: z.object({ key }) }), getDivision);
 
 router.get("/divisions/:key/reports", ...staff, validateRequest({ params: z.object({ key }) }), listReports);
@@ -69,6 +70,17 @@ router.put(
   ...staff,
   validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ avatar: z.string().regex(/^a(0[1-9]|[1-3][0-9]|4[0-8])$/) }).strict() }),
   saveAvatar
+);
+
+// A real picture: a small JPEG/PNG/WebP data URL (the browser shrinks it to 256px first), or null to remove it.
+router.put(
+  "/divisions/:key/reps/:rep/photo",
+  ...staff,
+  validateRequest({
+    params: z.object({ key, rep: repName }),
+    body: z.object({ photo: z.string().regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).max(400000).nullable() }).strict(),
+  }),
+  savePhoto
 );
 
 export default router;

@@ -48,6 +48,12 @@ function Hair({ look }: { look: Look }) {
   }
 }
 
+// A rep's picture: their real profile picture if they have one, otherwise the cartoon (chosen or automatic).
+export function RepPicture({ name, photo, chosen, round = false }: { name: string; photo?: string | null; chosen?: string | null; round?: boolean }) {
+  if (photo) return <img src={photo} alt={`${name}`} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: round ? "50%" : undefined }} />;
+  return <CartoonAvatar id={avatarFor(name, chosen)} size="100%" round={round} />;
+}
+
 export function CartoonAvatar({ id, size = 96, round = false }: { id: string; size?: number | string; round?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const index = Math.max(0, AVATAR_IDS.indexOf(id));

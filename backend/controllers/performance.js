@@ -7,8 +7,9 @@ import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
-import { canManageRep, canViewRepPage, isRepSelf } from "../libs/performance-access.js";
-import { CUSTOMER_TYPE, fullName, stageOf } from "../libs/vetting-stage.js";
+import { canManageRep, canViewRepPage, findRepUser, isRepSelf } from "../libs/performance-access.js";
+import User from "../models/user.js";
+import { CUSTOMER_TYPE, DIVISION, fullName, outstandingOf, stageOf } from "../libs/vetting-stage.js";
 
 // Performance: one page per division. For the sales divisions each sales rep's client list is built from real data:
 //   - the monthly performance pack (the imported Excel workbook): clients from billing, Active or Stopped,
@@ -95,6 +96,23 @@ const buildSales = async (division, user, asRep) => {
   return { totals, reps: list, vettingScope: seeAllVetting ? "all" : "own" };
 };
 
+// name -> profile picture, for the reps who have an account with a picture. One query for the whole division.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const repPhotos = async (names) => {
+  const real = names.filter((n) => n && n !== UNASSIGNED);
+  if (!real.length) return {};
+  const users = await User.find(
+    { $or: real.map((n) => ({ name: new RegExp(`^${escapeRe(n.trim())}$`, "i") })), profilePicture: { $nin: ["", null] }, status: { $ne: "disabled" } },
+    "name profilePicture"
+  ).lean();
+  const out = {};
+  for (const n of real) {
+    const u = users.find((x) => norm(x.name) === norm(n));
+    if (u?.profilePicture) out[n] = u.profilePicture;
+  }
+  return out;
+};
+
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
 const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
 
@@ -120,6 +138,8 @@ const getDivision = async (req, res) => {
       Object.assign(body, await buildSales(d, req.user), { pack: d.pack ? { canView: canViewPack(req.user, d), canEdit: canEditPack(req.user, d) } : null });
       const profiles = await PerformanceRepProfile.find({}, "rep avatar").lean();
       body.avatars = Object.fromEntries(profiles.filter((x) => x.avatar).map((x) => [x.rep, x.avatar]));
+      // A rep's real profile picture (from their SLiM account, matched by name) is shown in place of the cartoon.
+      body.photos = await repPhotos(body.reps.map((r) => r.name));
       // Monthly targets set in SLiM (they replace the target in the Excel workbook). Shown with the pack's figures.
       if (d.pack && canViewPack(req.user, d)) {
         const t = await PerformanceTarget.find({ division: d.key }).lean();
@@ -127,6 +147,35 @@ const getDivision = async (req, res) => {
       }
     }
     res.status(200).json(body);
+  } catch (error) { oops(res, error); }
+};
+
+// The Onboarding pipeline on the Performance landing page: new clients on their way in (a draft being filled in, in
+// vetting, sent back to the rep, or approved and waiting to be added to Onboarding), with who owns them, where they are,
+// when they last changed and what is still outstanding. Same visibility as the Vetting list: vetting officers and admins
+// see everything submitted plus their own drafts; everyone else sees only the clients they put forward.
+const getPipeline = async (req, res) => {
+  try {
+    const seeAll = hasSpecial(req.user, "vetting:manage") || isAdminTier(req.user);
+    const filter = seeAll
+      ? { status: { $ne: "declined" }, $or: [{ status: { $ne: "draft" } }, { createdBy: req.user._id }] }
+      : { status: { $ne: "declined" }, createdBy: req.user._id };
+    const cases = await VettingCase.find(filter).sort({ updatedAt: -1 }).limit(200);
+    const onboarded = new Set((await Onboarding.find({}, "name").lean()).map((o) => norm(o.name)));
+    const items = [];
+    for (const c of cases) {
+      const done = c.status === "approved" && onboarded.has(norm(fullName(c)));
+      if (done) continue; // already in Onboarding: no longer in the pipeline
+      items.push({
+        id: c._id, name: fullName(c), status: c.status, stage: stageOf(c), salesRepName: c.salesRepName || "", branch: c.branch || "",
+        division: DIVISION[c.branch] || c.branch || "", updatedAt: c.updatedAt, outstanding: outstandingOf(c),
+      });
+    }
+    const count = (f) => items.filter(f).length;
+    res.status(200).json({
+      scope: seeAll ? "all" : "own", canAddToOnboarding: isAdminTier(req.user), items,
+      totals: { draft: count((i) => i.status === "draft"), inVetting: count((i) => i.status === "in_vetting"), moreInfo: count((i) => i.status === "more_info"), approved: count((i) => i.status === "approved") },
+    });
   } catch (error) { oops(res, error); }
 };
 
@@ -213,8 +262,11 @@ const getRep = async (req, res) => {
     const sofs = (report?.sofs ?? []).filter((s) => names.has(norm(s.company)) || names.has(strip(s.company)));
     const setting = await PerformanceTarget.findOne({ division: d.key, rep: rep.name }).lean();
     const profile = await PerformanceRepProfile.findOne({ rep: rep.name }).lean();
+    const repUser = await findRepUser(rep.name);
     res.status(200).json({
       avatar: profile?.avatar || null,
+      photo: repUser?.profilePicture || null, // the rep's real profile picture, shown instead of the cartoon when set
+      canChangePhoto: !!repUser, // a photo belongs to the rep's SLiM account, so it needs one
       division: meta(d),
       rep: { name: rep.name, total: rep.total, counts: rep.counts, clients: rep.clients },
       isSelf: isRepSelf(req.user, rep.name),
@@ -266,4 +318,23 @@ const saveAvatar = async (req, res) => {
   } catch (error) { oops(res, error); }
 };
 
-export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar };
+// The real profile picture: the rep, their manager or an admin may upload or remove it. It is the rep's SLiM profile
+// picture, so it shows everywhere in SLiM. Removing it brings the cartoon back.
+const savePhoto = async (req, res) => {
+  try {
+    const d = DIVISIONS.find((x) => x.key === req.params.key);
+    if (!d || d.kind !== "sales") return fail(res, 404, "Division not found");
+    const repName = req.params.rep;
+    if (!(await canViewRepPage(req.user, repName))) return fail(res, 403, "Only the sales rep, their manager or an admin can change this picture");
+    const repUser = await findRepUser(repName);
+    if (!repUser) return fail(res, 404, "This sales rep does not have a SLiM account yet, so there is no profile picture to change");
+    const photo = req.body.photo;
+    await User.updateOne({ _id: repUser._id }, { $set: { profilePicture: photo || "" } });
+    await recordActivity(req.user._id, "updated_performance", "Performance", repUser._id, {
+      action: photo ? "Updated" : "Removed", subject: `${repName} picture`, description: `${photo ? "changed" : "removed"} the profile picture of ${repName}`,
+    });
+    res.status(200).json({ photo: photo || null });
+  } catch (error) { oops(res, error); }
+};
+
+export { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, saveAvatar, savePhoto, getPipeline };

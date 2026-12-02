@@ -31,9 +31,21 @@ export interface DivisionDetail {
   targets?: Record<string, { newMrc: number; nrcGp: number }>;
   /** the cartoon picture each rep has chosen (others get one automatically) */
   avatars?: Record<string, string>;
+  photos?: Record<string, string>;
 }
 
-export const useDivisions = () => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
+// New clients on their way in (the Onboarding pipeline on the landing page).
+export interface PipelineItem {
+  id: string; name: string; status: "draft" | "in_vetting" | "more_info" | "approved"; stage: VettingStage;
+  salesRepName: string; division: string; updatedAt: string; outstanding: string[];
+}
+export interface Pipeline {
+  scope: "all" | "own"; canAddToOnboarding: boolean; items: PipelineItem[];
+  totals: { draft: number; inVetting: number; moreInfo: number; approved: number };
+}
+export const usePipeline = () => useQuery<Pipeline>({ queryKey: ["performance", "pipeline"], queryFn: () => fetchData("/performance/pipeline") });
+
+export const useDivisions =() => useQuery<{ divisions: DivisionMeta[] }>({ queryKey: ["performance", "divisions"], queryFn: () => fetchData("/performance/divisions") });
 export const useDivision = (key: string) => useQuery<DivisionDetail>({ queryKey: ["performance", "division", key], queryFn: () => fetchData(`/performance/divisions/${key}`), enabled: !!key, retry: false });
 
 /* ---- the monthly performance pack (imported Excel workbook) ---- */
@@ -81,6 +93,8 @@ export interface RepPage {
   isSelf: boolean;
   canEditTarget: boolean;
   avatar: string | null;
+  photo: string | null;
+  canChangePhoto: boolean;
   pack: { period: string; importedAt: string } | null;
   months: PackMonth[];
   target: RepTarget;
@@ -100,6 +114,19 @@ export const useSaveTarget = (division: string, rep: string) => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
       qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+    },
+  });
+};
+
+// Upload (a small data URL) or remove (null) the rep's real profile picture.
+export const useSavePhoto = (division: string, rep: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (photo: string | null) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/photo`, { photo }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
+      qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+      qc.invalidateQueries({ queryKey: ["users"] });
     },
   });
 };

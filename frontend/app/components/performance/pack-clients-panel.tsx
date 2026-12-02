@@ -10,7 +10,6 @@ import { SERVICES, isActive, isNew, isStopped, isVetting, vettingLabel } from ".
 // Active, New, Vetting and Inactive. Each customer shows the services they have (from billing), and View will open the
 // customer's details (coming soon). New client sits in the header and starts a draft in Vetting, not in Onboarding.
 const PAGE = 150;
-const SHORT = ["Conn.", "Voice", "Cloud", "Soft.", "HW", "SLA"]; // column headings, as in v1
 // The rep sees one status once a client is submitted: vetting in progress, until the vetting team decides.
 const STAGE_TEXT: Record<string, string> = { not_submitted: "Draft", pending: "Vetting in progress", in_progress: "Vetting in progress", awaiting_info: "Needs information", complete: "Complete" };
 
@@ -35,6 +34,7 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
   const [q, setQ] = useState("");
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, rep.clients.filter(t.test).length])), [rep]);
   const def = TABS.find((t) => t.key === tab) ?? TABS[0];
+  const vetTab = tab === "vetting";
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rep.clients.filter(def.test).filter((c) => !needle || c.name.toLowerCase().includes(needle) || (c.kind === "billing" && c.partner.toLowerCase().includes(needle)));
@@ -62,20 +62,25 @@ export function PackClientsPanel({ rep, accent, isOfficer, onboardUrl, onClose }
       <div className="pk-list">
         {filtered.length === 0 ? <div className="pk-empty">No {def.label.toLowerCase()} customers{q ? " match your search" : ""}.</div> : (
           <>
-            <div className="pk-grid-row pk-grid-head">
-              <span>Status</span><span>Type</span><span className="pk-partner">Partner</span><span>Customer</span>
-              {SERVICES.map((s, i) => <span key={s} className="pk-svc" title={s}>{SHORT[i]}</span>)}
+            {/* Active, New and Inactive are already tabs, so there is no Status column. The Vetting tab shows where each
+                customer is in vetting instead, and has no service columns (they have no services yet). */}
+            <div className={`pk-grid-row pk-grid-head${vetTab ? " vt" : ""}`}>
+              {vetTab && <span>Status</span>}
+              <span>Type</span>
+              {!vetTab && <span className="pk-partner">Partner</span>}
+              <span>Customer</span>
+              {!vetTab && SERVICES.map((s) => <span key={s} className="pk-svc">{s}</span>)}
               <span />
             </div>
             {rows.map((c) => {
               const st = statusPill(c);
               return (
-                <div key={`${c.kind}${c.id}`} className="pk-grid-row item">
-                  <span className={`pk-pill ${st.cls}`}>{st.text}</span>
+                <div key={`${c.kind}${c.id}`} className={`pk-grid-row item${vetTab ? " vt" : ""}`}>
+                  {vetTab && <span className={`pk-pill ${st.cls}`} style={{ justifySelf: "start" }}>{st.text}</span>}
                   <span className={`pk-pill t-${c.type.toLowerCase()}`}>{c.type}</span>
-                  <span className="pk-partner pk-ellip" style={{ fontSize: ".8125rem" }} title={c.kind === "billing" ? c.partner : ""}>{c.kind === "billing" && c.partner ? c.partner : "—"}</span>
+                  {!vetTab && <span className="pk-partner pk-ellip" style={{ fontSize: ".8125rem" }} title={c.kind === "billing" ? c.partner : ""}>{c.kind === "billing" && c.partner ? c.partner : "—"}</span>}
                   <span style={{ fontSize: ".9375rem" }}>{c.name}</span>
-                  {SERVICES.map((s) => {
+                  {!vetTab && SERVICES.map((s) => {
                     const on = c.kind === "billing" ? c.services.includes(s) : null;
                     return (
                       <span key={s} className="pk-svc">

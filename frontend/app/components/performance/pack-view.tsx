@@ -6,7 +6,7 @@ import { C } from "@/lib/palette";
 import type { PackReport } from "@/lib/performance-import";
 import type { DivisionMeta, RepSummary } from "@/hooks/use-performance";
 import { Bar3D, Donut3D } from "./charts3d";
-import { CartoonAvatar, avatarFor } from "./avatars";
+import { RepPicture } from "./avatars";
 import { ThemeToggle, chartTheme, usePkTheme } from "./theme";
 import "./pack.css";
 
@@ -66,6 +66,7 @@ export interface PackDashboardProps {
   inVetting: number;
   /** the cartoon picture each rep has chosen */
   avatars?: Record<string, string>;
+  photos?: Record<string, string>;
 }
 
 export function PackDashboard(p: PackDashboardProps) {
@@ -152,7 +153,7 @@ export function PackDashboard(p: PackDashboardProps) {
           {([[ranked[1], "silver", "🥈", "2ND", "s"], [ranked[0], "gold", "🏆", "1ST", "g"], [ranked[2], "bronze", "🥉", "3RD", "b"]] as const).map(([r, cls, ico, lbl, vc]) => r && (
             <div key={cls} className={`pk-slot ${cls}`}>
               <div className="pk-medal" aria-hidden="true">{ico}</div>
-              <div className="pk-av" style={{ borderColor: color(r.name) }}><CartoonAvatar id={avatarFor(r.name, p.avatars?.[r.name])} size="100%" round /></div>
+              <div className="pk-av" style={{ borderColor: color(r.name) }}><RepPicture name={r.name} photo={p.photos?.[r.name]} chosen={p.avatars?.[r.name]} round /></div>
               <div className="pk-pod-name" style={{ color: color(r.name) }}>{first(r.name)}</div>
               <div className={`pk-pod-val ${vc}`}>{fmtR(r.total)}</div>
               <div className="pk-block">{lbl}</div>
@@ -366,7 +367,7 @@ export function PackDashboard(p: PackDashboardProps) {
             return (
               <div key={r.name} className="pk-rpc">
                 <div className="pk-rpc-hdr">
-                  <span style={{ width: 46, height: 46, borderRadius: "50%", overflow: "hidden", flexShrink: 0, boxShadow: `0 0 0 2px ${c}` }}><CartoonAvatar id={avatarFor(r.name, p.avatars?.[r.name])} size="100%" round /></span>
+                  <span style={{ width: 46, height: 46, borderRadius: "50%", overflow: "hidden", flexShrink: 0, boxShadow: `0 0 0 2px ${c}` }}><RepPicture name={r.name} photo={p.photos?.[r.name]} chosen={p.avatars?.[r.name]} round /></span>
                   <div>
                     <div className="pk-rpc-name">{r.name}</div>
                     <div className="pk-rpc-stats">
