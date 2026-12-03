@@ -32,6 +32,7 @@ export interface VettingCase {
   requirements: VettingRequirement[];
   /** Sent for director approval and not yet decided. Everyone sees only that it is waiting, never why. */ directorPending?: boolean;
   /** Against the vetting officer's criteria (credit check viewers only; null = no check run). */ assessment?: { meets: boolean; limited: boolean } | null;
+  /** Admins and division managers: only the Internal History and the outcome, none of the customer's details. */ viewerOnly?: boolean;
   /** Process log for everyone who can open the request: no credit result, no internal notes. */ timeline?: { at: string; byName: string; action: string; note: string }[];
   decision: { outcome: "approved" | "declined" | "more_info"; reason: string; byName: string; at: string } | null;
   // Officers only:

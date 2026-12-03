@@ -139,8 +139,9 @@ export default function VettingCasePage() {
       {c.isOwner && c.status === "in_vetting" && c.directorPending && <p className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">Awaiting director approval. You will get a notification and an email when there is a decision.</p>}
       {c.isOwner && c.status === "in_vetting" && !c.directorPending && <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Vetting in progress, with the vetting team. You will get a notification and an email when there is a decision or if they need something more.</p>}
 
-      <Details c={c} />
+      {!c.viewerOnly && <Details c={c} />}
 
+      {!c.viewerOnly && (<>
       {c.status === "in_vetting" && c.requirements.some((r) => r.document?.review.state === "issue") && (
         c.isOfficer
           ? <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">A document is flagged. To let the sales rep upload a corrected copy, choose <b>Request more information</b> in the Decision section below. They are then notified and can replace only the flagged or missing documents.</p>
@@ -152,10 +153,6 @@ export default function VettingCasePage() {
 
       {c.isOwner && (c.status === "draft" || c.status === "more_info") && <SubmitBar c={c} />}
 
-      <Panel title="Process log" hint="When each step happened and how long it took after the one before, so delays can be spotted.">
-        <TimelinePanel c={c} />
-      </Panel>
-
       {c.canViewChecks && (
         <>
           {c.isOfficer && c.status === "in_vetting" && <Panel title="Decision"><DecisionPanel c={c} /></Panel>}
@@ -163,16 +160,14 @@ export default function VettingCasePage() {
             <CheckPanel c={c} />
           </Panel>
           {c.isOfficer && open && c.status === "more_info" && <p className="text-sm text-muted-foreground">Waiting for the sales rep to send the missing items.</p>}
-          <details className="rounded-lg border bg-card">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Internal history, with notes ({c.history?.length ?? 0})</summary>
-            <ul className="divide-y border-t">
-              {(c.history ?? []).map((h, i) => (
-                <li key={i} className="px-4 py-2 text-sm"><span className="font-medium">{h.action}</span>{h.note ? `: ${h.note}` : ""}<span className="block text-xs text-muted-foreground">{h.byName} · {dt(h.at)}</span></li>
-              ))}
-            </ul>
-          </details>
         </>
       )}
+      </>)}
+
+      <details className="rounded-lg border bg-card">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Internal History ({c.timeline?.length ?? 0})</summary>
+        <div className="border-t p-4"><TimelinePanel c={c} /></div>
+      </details>
     </div>
   );
 }

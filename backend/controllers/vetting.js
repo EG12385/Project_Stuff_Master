@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import VettingCase from "../models/vetting-case.js";
 import User from "../models/user.js";
 import { isAdminTier } from "../libs/authz.js";
-import { canManageRep, findRepUser } from "../libs/performance-access.js";
+import { canManageRep, findRepUser, isDivisionManager } from "../libs/performance-access.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
 import { notify } from "../libs/notify.js";
 import { meetsCriteria } from "../libs/vetting-criteria.js";
@@ -57,7 +57,9 @@ const docsSummary = (c) => {
 // The process log shown for every request, to everyone who can open it: when each step happened and who did it, so delays
 // can be seen. It carries no credit check result, no director feedback and no internal notes.
 const TIMELINE_NOTE_OK = new Set(["Approved", "Declined", "More information requested", "Cancelled", "Transferred", "Credit check not required"]);
-const timelineOf = (c) => {
+// `full` (officer, director, Super Admin): every entry with its notes, as recorded. Everyone else gets the sanitised version.
+const timelineOf = (c, full = false) => {
+  if (full) return c.history.map((h) => ({ at: h.at, byName: h.byName || "", action: h.action, note: h.note || "" }));
   const label = (kind) => requirementsFor(c).find((r) => r.kind === kind)?.label?.replace(/, signed$/, "") || kind;
   return c.history
     .filter((h) => h.action !== "Document opened")
@@ -93,9 +95,19 @@ const toApi = (c, user) => {
     // Against the vetting officer's criteria (null = no check run). The detail stays in the check result itself.
     assessment: c.checks.length ? { meets: meetsCriteria(c.checks[c.checks.length - 1].summary), limited: c.checks[c.checks.length - 1].summary?.score < 0 } : null,
     checks: [...c.checks].reverse().map((k) => ({ id: k._id, mode: k.mode, scenario: k.scenario, enquiryId: k.enquiryId, clientRef: k.clientRef, requestXml: k.requestXml, summary: k.summary, runByName: k.runByName, at: k.at })),
-    history: [...c.history].reverse(),
+    timeline: timelineOf(c, true),
   };
 };
+
+// Admins and division managers may open any request to read its Internal History (the process log) and the final outcome,
+// but never the customer's details, documents or credit check.
+const canViewProcess = (u) => isAdminTier(u) || isDivisionManager(u);
+const toProcessApi = (c) => ({
+  id: c._id, viewerOnly: true, customerType: c.customerType, status: c.status, stage: stageOf(c), division: DIVISION[c.branch] || c.branch, name: fullName(c),
+  salesRepName: c.salesRepName, submittedAt: c.submittedAt, createdAt: c.createdAt, updatedAt: c.updatedAt,
+  isOwner: false, isOfficer: false, canViewChecks: false, docs: docsSummary(c), requirements: [], decision: c.decision?.outcome ? c.decision : null,
+  onboarded: !!c.onboarding?.at, directorPending: c.status === "in_vetting" && !!c.directorApproval?.required, timeline: timelineOf(c),
+});
 
 const toListItem = (c) => ({
   id: c._id, name: fullName(c), customerType: c.customerType, customerTypeLabel: CUSTOMER_TYPE[c.customerType] || c.customerType, status: c.status, stage: stageOf(c),
@@ -141,6 +153,10 @@ const getCount = async (req, res) => {
 
 const getCase = async (req, res) => {
   try {
+    if (/^[a-f0-9]{24}$/.test(req.params.id)) {
+      const raw = await VettingCase.findById(req.params.id);
+      if (raw && !canSee(req.user, raw) && canViewProcess(req.user) && raw.status !== "draft") return res.status(200).json(toProcessApi(raw));
+    }
     const c = await load(req, res); if (!c) return;
     res.status(200).json(toApi(c, req.user));
   } catch (error) { oops(res, error); }
