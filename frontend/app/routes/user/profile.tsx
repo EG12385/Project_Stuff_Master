@@ -1,6 +1,7 @@
 import { BackButton } from "@/components/back-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PictureSettings } from "@/components/performance/picture-settings";
+import { TwoFactorCard } from "@/components/security/two-factor-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -216,6 +217,8 @@ const Profile = () => {
           </Form>
         </CardContent>
       </Card>
+
+      <TwoFactorCard />
 
       <Card>
         <CardHeader>

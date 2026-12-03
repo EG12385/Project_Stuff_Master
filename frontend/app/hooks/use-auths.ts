@@ -19,7 +19,7 @@ export const useVerifyEmailMutation = () => {
 export const useLoginMutation = () => {
   return useMutation({
     mutationFn: (data: { email: string; password: string; rememberMe?: boolean }) =>
-      postData<{ token: string; user: User }>("/auth/login", data),
+      postData<{ token?: string; user?: User; twoFactorRequired?: boolean; challengeToken?: string }>("/auth/login", data),
   });
 };
 

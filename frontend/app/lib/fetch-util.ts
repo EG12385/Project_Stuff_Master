@@ -25,6 +25,10 @@ api.interceptors.response.use(
       // Dispatch a custom event to trigger logout in AuthProvider
       window.dispatchEvent(new Event("force-logout"));
     }
+    // Two-factor authentication is required for this role but not set up yet: send them to the set-up card.
+    if (error.response?.status === 403 && error.response?.data?.code === "2FA_SETUP_REQUIRED" && !window.location.pathname.startsWith("/user/profile")) {
+      window.location.assign("/user/profile#two-factor");
+    }
     return Promise.reject(error);
   }
 );

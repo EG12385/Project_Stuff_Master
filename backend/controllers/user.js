@@ -7,7 +7,7 @@ import { sendEmail } from "../libs/send-email.js";
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.find({})
-      .select("name email role status regions departments title modules specialPermissions profilePicture reportsTo")
+      .select("name email role status regions departments title modules specialPermissions profilePicture reportsTo is2FAEnabled")
       .sort({ name: 1 });
 
     res.status(200).json(users);

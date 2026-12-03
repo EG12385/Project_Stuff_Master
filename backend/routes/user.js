@@ -13,6 +13,7 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 
 import { SPECIAL_KEY } from "../libs/special-permissions.js";
+import { adminReset } from "../controllers/two-factor.js";
 
 const router = express.Router();
 
@@ -93,6 +94,15 @@ router.patch(
     }),
   }),
   adminUpdateUser
+);
+
+// Super Admin: switch off someone's two-factor authentication (lost phone and recovery codes). They set it up again on their next sign-in.
+router.post(
+  "/:id/2fa-reset",
+  authenticateUser,
+  requireRole("superadmin"),
+  validateRequest({ params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/) }) }),
+  adminReset
 );
 
 export default router;

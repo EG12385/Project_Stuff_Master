@@ -24,6 +24,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/provider/auth-context";
 import type { User } from "@/types";
 import { SPECIAL_PERMISSION_GROUPS } from "@/lib/special-permissions";
+import { useTwoFactorReset } from "@/hooks/use-two-factor";
 
 /* ---- Taxonomy (kept here for now; will move to a shared constant later) ---- */
 const ROLES = [
@@ -268,7 +269,9 @@ const InviteDialog = ({ onClose }: { onClose: () => void }) => {
 };
 
 const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
-  const { user: me } = useAuth();
+  const { user: me, isSuperAdmin } = useAuth();
+  const qc = useQueryClient();
+  const reset2fa = useTwoFactorReset();
   const [form, setForm] = useState<Form>({
     name: user.name, email: user.email, role: user.role,
     regions: user.regions ?? [], departments: user.departments ?? [],
@@ -292,6 +295,15 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
     );
   };
 
+  // For someone who lost their phone and their recovery codes: they set it up again at next sign-in.
+  const resetTwoFactor = () => {
+    if (!window.confirm(`Switch off two-factor authentication for ${user.name}? They will need to set it up again.`)) return;
+    reset2fa.mutate(user._id, {
+      onSuccess: () => { toast.success("Two-factor authentication reset"); qc.invalidateQueries({ queryKey: ["users"] }); onClose(); },
+      onError: (e: any) => toast.error(errText(e, "Failed to reset")),
+    });
+  };
+
   const toggleBlock = () => {
     update.mutate(
       { id: user._id, data: { status: isBlocked ? "active" : "disabled" } },
@@ -310,6 +322,12 @@ const EditDialog = ({ user, onClose }: { user: User; onClose: () => void }) => {
           {user.email}{isBlocked && <span className="ml-2 text-red-600 font-semibold">· Blocked</span>}
         </p>
         <AttributeFields form={form} set={set} people={people} selfId={user._id} />
+        {isSuperAdmin && !isSelf && user.is2FAEnabled && (
+          <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+            <span>Two-factor authentication is on for this member.</span>
+            <Button variant="outline" size="sm" onClick={resetTwoFactor} disabled={reset2fa.isPending}>Reset 2FA</Button>
+          </div>
+        )}
         <DialogFooter className="sm:justify-between gap-2">
           {isSelf ? <span className="text-xs text-muted-foreground self-center">You can't block your own account.</span> : (
             <Button variant={isBlocked ? "outline" : "destructive"} onClick={toggleBlock} disabled={update.isPending}>
@@ -411,7 +429,7 @@ const Members = () => {
   // Region / department / title chips + an "invited" flag.
   const Attributes = ({ u }: { u: User }) => {
     const bits = [...(u.regions ?? []), ...(u.departments ?? [])];
-    if (!bits.length && !u.title && u.status !== "invited" && u.status !== "disabled") return null;
+    if (!bits.length && !u.title && u.status !== "invited" && u.status !== "disabled" && !u.is2FAEnabled) return null;
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {u.status === "invited" && (
@@ -419,6 +437,9 @@ const Members = () => {
         )}
         {u.status === "disabled" && (
           <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300">Blocked</span>
+        )}
+        {u.is2FAEnabled && (
+          <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">2FA on</span>
         )}
         {u.title && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-foreground/70">{u.title}</span>}
         {bits.map((b) => (

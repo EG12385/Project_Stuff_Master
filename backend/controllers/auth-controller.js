@@ -143,6 +143,15 @@ const loginUser = async (req, res) => {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
+    // Two-factor authentication: the password alone does not sign in. The browser gets a short-lived challenge and must
+    // send the code from the authenticator app to /auth/2fa/verify to receive the real token.
+    if (user.is2FAEnabled) {
+      return res.status(200).json({
+        twoFactorRequired: true,
+        challengeToken: jwt.sign({ userId: user._id, purpose: "2fa-challenge", remember: !!req.body.rememberMe }, process.env.JWT_SECRET, { expiresIn: "5m" }),
+      });
+    }
+
     // "Keep me signed in" extends the session to 30 days; otherwise 7.
     const token = jwt.sign(
       { userId: user._id, purpose: "login" },

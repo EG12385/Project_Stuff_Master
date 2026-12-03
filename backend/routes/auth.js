@@ -17,6 +17,8 @@ import {
   verifyEmail,
   verifyResetPasswordTokenAndResetPassword,
 } from "../controllers/auth-controller.js";
+import authMiddleware from "../middleware/auth-middleware.js";
+import { disable, enable, newRecovery, setup, status, stepUp, verifyLogin } from "../controllers/two-factor.js";
 
 const router = express.Router();
 
@@ -35,6 +37,16 @@ router.post(
   loginUser,
 
 );
+
+// Two-factor authentication (authenticator app).
+const code = z.object({ code: z.string().min(6).max(12) });
+router.post("/2fa/verify", validateRequest({ body: z.object({ challengeToken: z.string().min(1), code: z.string().min(6).max(12) }) }), verifyLogin);
+router.get("/2fa/status", authMiddleware, status);
+router.post("/2fa/setup", authMiddleware, setup);
+router.post("/2fa/enable", authMiddleware, validateRequest({ body: code }), enable);
+router.post("/2fa/disable", authMiddleware, validateRequest({ body: z.object({ code: z.string().min(6).max(12), password: z.string().min(1) }) }), disable);
+router.post("/2fa/recovery-codes", authMiddleware, validateRequest({ body: code }), newRecovery);
+router.post("/2fa/step-up", authMiddleware, validateRequest({ body: code }), stepUp);
 
 router.post(
   "/accept-invite",

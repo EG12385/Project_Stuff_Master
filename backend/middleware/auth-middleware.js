@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/user.js";
+import { isRequiredFor } from "../controllers/two-factor.js";
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -25,6 +26,12 @@ const authMiddleware = async (req, res, next) => {
     // A blocked account can't use an existing session either.
     if (user.status === "disabled") {
       return res.status(403).json({ message: "This account has been blocked." });
+    }
+
+    // When two-factor authentication is required for this person's role but is not set up yet, the only things they may do
+    // are set it up and read their own profile. The app then sends them to the set-up screen.
+    if (isRequiredFor(user) && !user.is2FAEnabled && !/^\/api-v1\/(auth\/2fa\/|users\/profile)/.test(req.originalUrl.split("?")[0])) {
+      return res.status(403).json({ message: "Set up two-factor authentication to continue.", code: "2FA_SETUP_REQUIRED" });
     }
 
     req.user = user;

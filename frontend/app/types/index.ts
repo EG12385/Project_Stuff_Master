@@ -17,6 +17,8 @@ export interface User {
   specialPermissions?: Record<string, boolean>;
   /** the person this member reports to (their manager) */
   reportsTo?: string | null;
+  /** two-factor authentication (authenticator app) is switched on */
+  is2FAEnabled?: boolean;
 }
 
 export interface Workspace {

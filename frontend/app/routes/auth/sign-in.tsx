@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useLoginMutation } from "@/hooks/use-auths";
+import { useTwoFactorVerify } from "@/hooks/use-two-factor";
+import { useState } from "react";
 //import { useLoginMutation } from "@/hooks/use-auth";
 import { signInSchema } from "@/lib/schema";
 import { useAuth } from "@/provider/auth-context";
@@ -42,22 +44,49 @@ const SignIn = () => {
     },
   });
   const { mutate, isPending } = useLoginMutation();
+  const verify = useTwoFactorVerify();
+  // Set when the password was right and the account uses two-factor authentication.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  const finish = (data: any) => {
+    login(data);
+    toast.success("Login successful");
+
+    // Route by role. Users stored before roles existed default to "user".
+    const role = data?.user?.role ?? "user";
+    if (role === "client") {
+      // Clients only see the project registry (their own projects).
+      navigate("/workspaces");
+    } else {
+      navigate("/dashboard");
+    }
+  };
+
+  const handleCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challenge) return;
+    verify.mutate({ challengeToken: challenge, code: code.trim() }, {
+      onSuccess: (data) => {
+        if (data.usedRecoveryCode) toast.message(`Recovery code used. ${data.recoveryLeft ?? 0} left. Set up new codes in your profile.`);
+        finish(data);
+      },
+      onError: (error: any) => {
+        toast.error(error.response?.data?.message || "An error occurred");
+        // The sign-in timed out: start again from the password.
+        if (error.response?.status === 401) { setChallenge(null); setCode(""); }
+      },
+    });
+  };
 
   const handleOnSubmit = (values: SigninFormData) => {
     mutate(values, {
       onSuccess: (data) => {
-        login(data);
-        console.log(data);
-        toast.success("Login successful");
-
-        // Route by role. Users stored before roles existed default to "user".
-        const role = data?.user?.role ?? "user";
-        if (role === "client") {
-          // Clients only see the project registry (their own projects).
-          navigate("/workspaces");
-        } else {
-          navigate("/dashboard");
+        if (data.twoFactorRequired && data.challengeToken) {
+          setChallenge(data.challengeToken);
+          return;
         }
+        finish(data);
       },
       onError: (error: any) => {
         const errorMessage =
@@ -85,6 +114,29 @@ className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml
     {/*<CardDescription className="text-sm text-muted-foreground">Sign into your account to continue</CardDescription>*/}
     </CardHeader>
     <CardContent>
+      {challenge ? (
+        <form onSubmit={handleCode} className="space-y-6">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Enter the 6-digit code from your authenticator app</p>
+            <Input
+              autoFocus
+              inputMode="text"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              maxLength={11}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9a-fA-F-]/g, ""))}
+            />
+            <p className="text-xs text-muted-foreground">Lost your phone? Type one of your recovery codes instead.</p>
+          </div>
+          <Button type="submit" className="w-full" disabled={verify.isPending || code.length < 6}>
+            {verify.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin"/> : "Verify and sign in"}
+          </Button>
+          <button type="button" className="w-full text-sm text-blue-600" onClick={() => { setChallenge(null); setCode(""); }}>
+            Back to sign in
+          </button>
+        </form>
+      ) : (
       <Form {...form}>
         <form 
         onSubmit={form.handleSubmit(handleOnSubmit)}
@@ -157,6 +209,7 @@ className="min-h-screen flex flex-col items-center justify-center bg-muted/40 ml
         </form>
 
       </Form>
+      )}
       <CardFooter className="flex items-center justify-center mt-6">
       <div className="flex items-center justify-center">
               <p className="text-sm text-muted-foreground">

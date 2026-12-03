@@ -45,7 +45,17 @@ password: {
  lastLogin: { type: Date },
  is2FAEnabled: { type: Boolean, default:false },
  twoFAOtp: { type:String, select:false },
- twoFAOtpExpires: { type:Date, select:false }
+ twoFAOtpExpires: { type:Date, select:false },
+ // Two-factor authentication with an authenticator app (TOTP). is2FAEnabled above says whether it is on. The secret is
+ // stored encrypted and never leaves the server; recovery codes are stored only as hashes.
+ twoFASecret: { type: String, select: false },
+ twoFAPending: { type: String, select: false },          // secret shown during set-up, not active until a code is confirmed
+ twoFALastStep: { type: Number, default: 0, select: false }, // last accepted time step: a code can only be used once
+ twoFARecovery: { type: [String], default: [], select: false },
+ twoFAEnabledAt: { type: Date },
+ twoFAFails: { type: Number, default: 0, select: false },
+ twoFALockedUntil: { type: Date, select: false },
+ twoFALog: { type: [{ at: Date, action: String, by: String }], default: [], select: false },
 
 },
 {timestamps: true}
