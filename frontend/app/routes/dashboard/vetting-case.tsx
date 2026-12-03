@@ -117,7 +117,7 @@ export default function VettingCasePage() {
         <Link to="/vetting" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Vetting</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{c.name}</h1>
-          {c.directorPending ? <Chip className={STAGE_STYLE.director}>Awaiting director approval</Chip> : <StatusChip status={c.status} />}
+          {c.directorPending ? <Chip className={STAGE_STYLE.director}>Awaiting director approval</Chip> : c.onboarded ? <Chip className="bg-emerald-600 text-white">Active</Chip> : <StatusChip status={c.status} />}
         </div>
         <p className="text-sm text-muted-foreground">Individual · {c.salesRepName ? `Sales rep ${c.salesRepName}` : ""}{c.submittedAt ? ` · submitted ${dt(c.submittedAt)}` : " · draft, not submitted yet"}</p>
       </div>
