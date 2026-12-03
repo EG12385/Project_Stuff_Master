@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Loader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -683,7 +684,7 @@ const OnboardingEditor = ({
               <Input type="number" step="0.01" placeholder="e.g. 5" disabled={readOnly || !!form.rebate?.none} value={form.rebate?.percent ?? ""} onChange={(e) => setRebate("percent", e.target.value === "" ? null : Number(e.target.value))} />
             </div>
             <label className="flex items-center gap-2 text-sm sm:mt-6">
-              <input type="checkbox" className="size-4 accent-primary" disabled={readOnly} checked={!!form.rebate?.none} onChange={(e) => setForm((f) => ({ ...f, rebate: { ...(f.rebate ?? {}), none: e.target.checked, percent: e.target.checked ? null : f.rebate?.percent } }))} />
+              <Checkbox disabled={readOnly} checked={!!form.rebate?.none} onCheckedChange={(v) => setForm((f) => ({ ...f, rebate: { ...(f.rebate ?? {}), none: v === true, percent: v === true ? null : f.rebate?.percent } }))} />
               No rebate for this customer
             </label>
             <div className="space-y-1 sm:col-span-2">
@@ -698,7 +699,7 @@ const OnboardingEditor = ({
         <div id="ob-billing" className="mt-2 space-y-3 scroll-mt-16">
           <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Billing arrangements</p>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" disabled={readOnly} checked={!!form.billing?.standard} onChange={(e) => setBilling("standard", e.target.checked)} />
+            <Checkbox disabled={readOnly} checked={!!form.billing?.standard} onCheckedChange={(v) => setBilling("standard", v === true)} />
             Standard billing, no special arrangements
           </label>
           <div className="space-y-1">
