@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 // The bell in the top menu: anything addressed to the signed-in person (updates, tasks, reminders, notes).
 export interface AppNotification {
   id: string;
-  kind: "update" | "task" | "reminder" | "note" | "vetting";
+  kind: "update" | "task" | "reminder" | "note" | "vetting" | "access";
   title: string;
   body: string;
   link: string;

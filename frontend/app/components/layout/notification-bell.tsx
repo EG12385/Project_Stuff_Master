@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, ClipboardCheck, ListTodo, StickyNote, BellRing, Info } from "lucide-react";
+import { Bell, CheckCheck, ClipboardCheck, KeyRound, ListTodo, StickyNote, BellRing, Info } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../ui/button";
@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dr
 import { cn } from "@/lib/utils";
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications, type AppNotification } from "@/hooks/use-notifications";
 
-const ICONS: Record<AppNotification["kind"], typeof Bell> = { vetting: ClipboardCheck, task: ListTodo, reminder: BellRing, note: StickyNote, update: Info };
+const ICONS: Record<AppNotification["kind"], typeof Bell> = { vetting: ClipboardCheck, access: KeyRound, task: ListTodo, reminder: BellRing, note: StickyNote, update: Info };
 
 const ago = (iso: string) => {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));

@@ -72,7 +72,7 @@ export const SidebarComponent = ({
   const isClient = isClientUser(user as any);
   const visibleTopNav = topNavItems.filter((it) => {
     if (isClient) return it.href === "/workspaces"; // a client sees the project registry and nothing else
-    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any) || isVettingOfficer(user as any); // division managers and the vetting officer
+    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any) || isVettingOfficer(user as any) || !!mods.onboarding; // division managers and the vetting officer
     if (it.adminOnly) return isAdmin;
     if (it.staffOnly) return (user as any)?.role !== "client";
     if (it.module) return isAdmin || !!mods[it.module];

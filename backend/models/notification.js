@@ -5,7 +5,7 @@ import mongoose, { Schema } from "mongoose";
 const notificationSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    kind: { type: String, enum: ["update", "task", "reminder", "note", "vetting"], default: "update" },
+    kind: { type: String, enum: ["update", "task", "reminder", "note", "vetting", "access"], default: "update" },
     title: { type: String, required: true, trim: true },
     body: { type: String, default: "" },
     link: { type: String, default: "" }, // app path the notification opens, e.g. /vetting/<id>

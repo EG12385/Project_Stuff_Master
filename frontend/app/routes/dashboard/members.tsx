@@ -25,6 +25,7 @@ import { useAuth } from "@/provider/auth-context";
 import type { User } from "@/types";
 import { SPECIAL_PERMISSION_GROUPS } from "@/lib/special-permissions";
 import { useTwoFactorReset } from "@/hooks/use-two-factor";
+import { AccessRequestsPanel } from "@/components/access/access-requests-panel";
 
 /* ---- Taxonomy (kept here for now; will move to a shared constant later) ---- */
 const ROLES = [
@@ -41,7 +42,7 @@ const TITLES = [
   "Sales Representative", "Account Manager", "CRM", "Field Services", "Support",
 ];
 const MODULES = [
-  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" }, { k: "reporting", l: "Reporting" },
+  { k: "exco", l: "EXCO" }, { k: "global", l: "Global" }, { k: "reporting", l: "Reporting" }, { k: "onboarding", l: "Onboarding" },
 ];
 
 const ROLE_BADGE: Record<string, string> = {
@@ -464,6 +465,8 @@ const Members = () => {
           </Button>
         )}
       </div>
+
+      {isSuperAdmin && <AccessRequestsPanel />}
 
       <Input
         placeholder="Search by name, email or role…"

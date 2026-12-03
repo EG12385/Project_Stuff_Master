@@ -2,6 +2,7 @@ import { BackButton } from "@/components/back-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PictureSettings } from "@/components/performance/picture-settings";
 import { TwoFactorCard } from "@/components/security/two-factor-card";
+import { MyAccessCard } from "@/components/access/my-access-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -64,7 +65,7 @@ const Profile = () => {
     data: User;
     isPending: boolean;
   };
-  const { logout } = useAuth();
+  const { logout, user: me } = useAuth();
   const navigate = useNavigate();
 
   const form = useForm<ChangePasswordFormData>({
@@ -315,6 +316,8 @@ const Profile = () => {
           </Form>
         </CardContent>
       </Card>
+
+      {me?.role !== "client" && <MyAccessCard />}
     </div>
   );
 };

@@ -17,7 +17,7 @@ const router = express.Router();
 
 // The Onboarding section is for division managers, admins and the vetting officer (not for other staff, and never for clients).
 const managersOnly = (req, res, next) =>
-  isAdminTier(req.user) || isDivisionManager(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
+  isAdminTier(req.user) || isDivisionManager(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true || req.user?.modules?.onboarding === true ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
 
 const onboardingBody = z.object({
   name: z.string().min(1),

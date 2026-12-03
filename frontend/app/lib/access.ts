@@ -11,7 +11,7 @@ export const isVettingOfficer = (u: any) => u?.specialPermissions?.["vetting:man
 // A path prefix and who may open it. Everything not listed is open to signed-in staff.
 const RULES: { prefix: string; label: string; allow: (u: Who) => boolean }[] = [
   { prefix: "/members", label: "Members", allow: (u) => isAdminTier(u) },
-  { prefix: "/onboarding", label: "Onboarding", allow: (u) => isAdminTier(u) || isDivisionManager(u) || isVettingOfficer(u) },
+  { prefix: "/onboarding", label: "Onboarding", allow: (u) => isAdminTier(u) || isDivisionManager(u) || isVettingOfficer(u) || !!u?.modules?.onboarding },
   { prefix: "/exco", label: "EXCO", allow: (u) => isAdminTier(u) || !!u?.modules?.exco },
   { prefix: "/kpi", label: "KPIs", allow: (u) => isAdminTier(u) || !!u?.modules?.reporting || !!u?.modules?.global },
   { prefix: "/global", label: "Global", allow: (u) => isAdminTier(u) || !!u?.modules?.global },
