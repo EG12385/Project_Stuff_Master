@@ -11,6 +11,8 @@ import { DecisionPanel } from "@/components/vetting/decision-panel";
 import { DocumentsPanel } from "@/components/vetting/documents-panel";
 import { BRANCHES, IndividualForm } from "@/components/vetting/individual-form";
 import { StatusChip } from "@/components/vetting/status-chip";
+import { Chip, STAGE_STYLE } from "@/components/vetting/stage-chip";
+import { TimelinePanel } from "@/components/vetting/timeline-panel";
 import { useAuth } from "@/provider/auth-context";
 import { errorMessage, fieldErrors, useAddToOnboarding, useSubmitCase, useUpdateCase, useVettingCase, type VettingCase, type VettingSubjectInput } from "@/hooks/use-vetting";
 
@@ -115,7 +117,7 @@ export default function VettingCasePage() {
         <Link to="/vetting" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Vetting</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{c.name}</h1>
-          <StatusChip status={c.status} />
+          {c.directorPending ? <Chip className={STAGE_STYLE.director}>Awaiting director approval</Chip> : <StatusChip status={c.status} />}
         </div>
         <p className="text-sm text-muted-foreground">Individual · {c.salesRepName ? `Sales rep ${c.salesRepName}` : ""}{c.submittedAt ? ` · submitted ${dt(c.submittedAt)}` : " · draft, not submitted yet"}</p>
       </div>
@@ -150,6 +152,10 @@ export default function VettingCasePage() {
 
       {c.isOwner && (c.status === "draft" || c.status === "more_info") && <SubmitBar c={c} />}
 
+      <Panel title="Process log" hint="When each step happened and how long it took after the one before, so delays can be spotted.">
+        <TimelinePanel c={c} />
+      </Panel>
+
       {c.canViewChecks && (
         <>
           {c.isOfficer && c.status === "in_vetting" && <Panel title="Decision"><DecisionPanel c={c} /></Panel>}
@@ -158,7 +164,7 @@ export default function VettingCasePage() {
           </Panel>
           {c.isOfficer && open && c.status === "more_info" && <p className="text-sm text-muted-foreground">Waiting for the sales rep to send the missing items.</p>}
           <details className="rounded-lg border bg-card">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">History ({c.history?.length ?? 0})</summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Internal history, with notes ({c.history?.length ?? 0})</summary>
             <ul className="divide-y border-t">
               {(c.history ?? []).map((h, i) => (
                 <li key={i} className="px-4 py-2 text-sm"><span className="font-medium">{h.action}</span>{h.note ? `: ${h.note}` : ""}<span className="block text-xs text-muted-foreground">{h.byName} · {dt(h.at)}</span></li>

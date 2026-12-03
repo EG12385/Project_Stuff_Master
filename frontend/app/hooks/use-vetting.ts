@@ -32,6 +32,7 @@ export interface VettingCase {
   requirements: VettingRequirement[];
   /** Sent for director approval and not yet decided. Everyone sees only that it is waiting, never why. */ directorPending?: boolean;
   /** Against the vetting officer's criteria (credit check viewers only; null = no check run). */ assessment?: { meets: boolean; limited: boolean } | null;
+  /** Process log for everyone who can open the request: no credit result, no internal notes. */ timeline?: { at: string; byName: string; action: string; note: string }[];
   decision: { outcome: "approved" | "declined" | "more_info"; reason: string; byName: string; at: string } | null;
   // Officers only:
   experianMode?: "example" | "uat" | "live"; scenarios?: Record<string, string>;
@@ -94,7 +95,7 @@ export const useUpdateCase = () => useCaseMutation(({ id, body }: { id: string; 
 export const useAddToOnboarding = () => useCaseMutation((id: string) => postData<VettingCase>(`/vetting/cases/${id}/onboard`, {}), (id) => id);
 export const useSubmitCase = () => useCaseMutation((id: string) => postData<VettingCase>(`/vetting/cases/${id}/submit`, {}), (id) => id);
 export const useRunCheck = () => useCaseMutation(({ id, scenario }: { id: string; scenario?: string }) => postData<VettingCase>(`/vetting/cases/${id}/check`, scenario ? { scenario } : {}), (v) => v.id);
-export const useDecide = () => useCaseMutation(({ id, outcome, reason, creditCheckNotRequired, directorName }: { id: string; outcome: "approved" | "declined" | "more_info" | "director"; reason?: string; creditCheckNotRequired?: boolean; directorName?: string }) => postData<VettingCase>(`/vetting/cases/${id}/decision`, { outcome, reason, creditCheckNotRequired, directorName }), (v) => v.id);
+export const useDecide = () => useCaseMutation(({ id, outcome, reason, creditCheckNotRequired, directorName, directorFeedback }: { id: string; outcome: "approved" | "declined" | "more_info" | "director"; reason?: string; creditCheckNotRequired?: boolean; directorName?: string; directorFeedback?: string }) => postData<VettingCase>(`/vetting/cases/${id}/decision`, { outcome, reason, creditCheckNotRequired, directorName, directorFeedback }), (v) => v.id);
 export const useReviewDocument = () =>
   useCaseMutation(({ id, docId, state, note }: { id: string; docId: string; state: ReviewState; note?: string }) => patchData<VettingCase>(`/vetting/cases/${id}/documents/${docId}/review`, { state, note }), (v) => v.id);
 export const useDeleteDocument = () => useCaseMutation(({ id, docId }: { id: string; docId: string }) => deleteData<VettingCase>(`/vetting/cases/${id}/documents/${docId}`), (v) => v.id);

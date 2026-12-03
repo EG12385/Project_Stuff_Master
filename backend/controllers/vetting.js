@@ -54,6 +54,20 @@ const docsSummary = (c) => {
   return { required: reqs.length, uploaded: have.length, approved: ok.length };
 };
 
+// The process log shown for every request, to everyone who can open it: when each step happened and who did it, so delays
+// can be seen. It carries no credit check result, no director feedback and no internal notes.
+const TIMELINE_NOTE_OK = new Set(["Approved", "Declined", "More information requested", "Cancelled", "Transferred", "Credit check not required"]);
+const timelineOf = (c) => {
+  const label = (kind) => requirementsFor(c).find((r) => r.kind === kind)?.label?.replace(/, signed$/, "") || kind;
+  return c.history
+    .filter((h) => h.action !== "Document opened")
+    .map((h) => ({
+      at: h.at, byName: h.byName || "",
+      action: h.action.startsWith("Credit check run") ? "Credit check run" : h.action.startsWith("Director decision recorded") ? "Director decision recorded" : h.action,
+      note: /^Document/.test(h.action) ? label(String(h.note || "").split(":")[0]) : TIMELINE_NOTE_OK.has(h.action) ? h.note || "" : "",
+    }));
+};
+
 const toApi = (c, user) => {
   const officer = isOfficer(user);
   const base = {
@@ -69,6 +83,7 @@ const toApi = (c, user) => {
     // Approved and then added to Onboarding by the vetting officer: the customer is Active.
     onboarded: !!c.onboarding?.at,
     directorPending: c.status === "in_vetting" && !!c.directorApproval?.required,
+    timeline: timelineOf(c),
   };
   if (!canSeeChecks(user)) return base; // everyone else sees only the final decision, never the credit check or the internal history
   return {
@@ -310,9 +325,12 @@ const decide = async (req, res) => {
     if (c.status !== "in_vetting") return fail(res, 409, "Only a case that is in vetting can be decided");
     const { outcome } = req.body; const reason = (req.body.reason || "").trim();
     const waived = req.body.creditCheckNotRequired === true;
-    if (["declined", "more_info"].includes(outcome) && !reason) return fail(res, 400, outcome === "declined" ? "Give the reason for declining" : "Say what information is needed");
     const flagged = !!c.directorApproval?.required;
     const directorName = (req.body.directorName || "").trim();
+    const directorFeedback = (req.body.directorFeedback || "").trim();
+    // After a director decision the rep message is only mandatory when more information is needed.
+    if (outcome === "more_info" && !reason) return fail(res, 400, "Say what information is needed");
+    if (outcome === "declined" && !reason && !flagged) return fail(res, 400, "Give the reason for declining");
     if (outcome === "director") {
       if (flagged) return fail(res, 409, "This case has already been sent for director approval");
       if (c.checks.length === 0) return fail(res, 409, "Run the credit check first. Director approval is for a result that does not meet the criteria");
@@ -324,7 +342,10 @@ const decide = async (req, res) => {
       await notify(await findDirectors(), { kind: "vetting", title: `Director approval needed: ${who}`, body: "Please review this customer in Experian and tell the vetting officer your decision.", link: `/vetting/${c._id}`, fromName: req.user.name || "" }, { email: true });
       return res.status(200).json(toApi(c, req.user));
     }
-    if (flagged && ["approved", "declined"].includes(outcome) && !directorName) return fail(res, 400, "Say which director made the decision");
+    if (flagged && ["approved", "declined", "more_info"].includes(outcome)) {
+      if (!directorFeedback) return fail(res, 400, "Record the director's feedback or decision");
+      if (!directorName) return fail(res, 400, "Say which director made the decision");
+    }
     if (outcome === "approved") {
       const reqs = requirementsFor(c).filter((r) => r.required);
       const notOk = reqs.filter((r) => c.documents.find((d) => d.kind === r.kind)?.review?.state !== "ok");
@@ -335,10 +356,14 @@ const decide = async (req, res) => {
     }
     c.decision = { outcome, reason, byName: req.user.name || "", at: new Date() };
     c.status = outcome;
-    if (outcome === "more_info") c.directorApproval = { required: false };
-    if (flagged && ["approved", "declined"].includes(outcome)) {
+    if (flagged) {
+      const said = outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information required";
+      addHistory(c, req.user, `Director decision recorded: ${directorName}`, `${said}. ${directorFeedback}`);
       c.directorApproval.approvedBy = directorName;
-      addHistory(c, req.user, `Director decision recorded: ${directorName}`, outcome === "approved" ? "Approved by the director" : "Declined by the director");
+      c.directorApproval.feedback = directorFeedback;
+      c.directorApproval.decidedAt = new Date();
+      // More information needed: the case goes back to the rep and is no longer waiting for the director.
+      if (outcome === "more_info") c.directorApproval.required = false;
     }
     if (outcome === "approved" && c.checks.length === 0 && waived) addHistory(c, req.user, "Credit check not required", reason);
     addHistory(c, req.user, outcome === "approved" ? "Approved" : outcome === "declined" ? "Declined" : "More information requested", reason);
