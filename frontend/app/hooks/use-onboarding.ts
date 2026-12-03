@@ -19,6 +19,11 @@ export interface Commission {
   fixedMonthly?: string;
 }
 
+export interface Rebate { percent?: number | null; none?: boolean; notes?: string }
+export interface Billing { standard?: boolean; arrangements?: string }
+export type SetupSection = "commission" | "rebate" | "billing";
+export type SetupStamp = { byName?: string; at?: string };
+
 export interface Onboarding {
   _id: string;
   name: string;
@@ -37,8 +42,17 @@ export interface Onboarding {
   numClients?: number;
   notes?: string;
   commission?: Commission;
+  contact?: { cell?: string; email?: string };
+  rebate?: Rebate;
+  billing?: Billing;
+  /** who confirmed each section, and when */
+  setup?: Partial<Record<SetupSection, SetupStamp>>;
+  vettingCaseId?: string;
   createdAt: string;
 }
+
+export const SETUP_SECTIONS: SetupSection[] = ["commission", "rebate", "billing"];
+export const setupDone = (o?: Pick<Onboarding, "setup"> | null) => SETUP_SECTIONS.filter((s) => o?.setup?.[s]?.at).length;
 
 export interface OnboardingInput {
   name?: string;
@@ -57,6 +71,9 @@ export interface OnboardingInput {
   numClients?: number;
   notes?: string;
   commission?: Commission;
+  contact?: { cell?: string; email?: string };
+  rebate?: Rebate;
+  billing?: Billing;
 }
 
 export interface OnboardingActivity {
@@ -98,6 +115,18 @@ export const useUpdateOnboarding = () => {
     mutationFn: ({ id, data }: { id: string; data: OnboardingInput }) =>
       updateData(`/onboardings/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["onboardings"] }),
+  });
+};
+
+// Confirms (or reopens) the commission, rebate or billing section. The current form is saved first so what is confirmed is what is on screen.
+export const useConfirmSection = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, section, confirmed = true, data }: { id: string; section: SetupSection; confirmed?: boolean; data?: OnboardingInput }) => {
+      if (data) await updateData(`/onboardings/${id}`, data);
+      return postData(`/onboardings/${id}/confirm`, { section, confirmed });
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["onboardings"] }); qc.invalidateQueries({ queryKey: ["vetting"] }); },
   });
 };
 

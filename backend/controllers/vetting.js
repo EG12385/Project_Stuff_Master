@@ -84,6 +84,7 @@ const toApi = (c, user) => {
     // The rep and everyone else only learn that it is waiting for a director: never why.
     // Approved and then added to Onboarding by the vetting officer: the customer is Active.
     onboarded: !!c.onboarding?.at,
+    onboardingId: c.onboarding?.onboardingId ? String(c.onboarding.onboardingId) : undefined,
     directorPending: c.status === "in_vetting" && !!c.directorApproval?.required,
     timeline: timelineOf(c),
   };
@@ -158,7 +159,13 @@ const getCase = async (req, res) => {
       if (raw && !canSee(req.user, raw) && canViewProcess(req.user) && raw.status !== "draft") return res.status(200).json(toProcessApi(raw));
     }
     const c = await load(req, res); if (!c) return;
-    res.status(200).json(toApi(c, req.user));
+    const out = toApi(c, req.user);
+    // For the officer and admins: how far the Onboarding set-up has got (commission, rebate, billing confirmed).
+    if (c.onboarding?.onboardingId && (isAdminTier(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true)) {
+      const o = await Onboarding.findById(c.onboarding.onboardingId, "setup").lean();
+      if (o) out.onboardingSetup = { id: String(o._id), confirmed: ["commission", "rebate", "billing"].filter((s) => o.setup?.[s]?.at).length, total: 3 };
+    }
+    res.status(200).json(out);
   } catch (error) { oops(res, error); }
 };
 
@@ -468,10 +475,11 @@ const addToOnboarding = async (req, res) => {
     if (existing) return fail(res, 409, "A customer with this name is already in Onboarding");
     const o = await Onboarding.create({
       name: fullName(c), salesRep: c.salesRepName, branch: c.branch || "ICT North", type: "Direct", status: "Active", activeDate: new Date(),
-      notes: "Added from an approved vetting request.", createdBy: req.user._id,
+      notes: "Moved from an approved vetting request.", createdBy: req.user._id,
+      vettingCaseId: c._id, contact: { cell: c.subject?.cell || "", email: c.subject?.email || "" },
     });
     c.onboarding = { at: new Date(), byName: req.user.name || "", onboardingId: o._id };
-    addHistory(c, req.user, "Added to Onboarding (Active)");
+    addHistory(c, req.user, "Moved to Onboarding (Active). Commission, rebate and billing still to be confirmed");
     await c.save();
     await recordActivity(req.user._id, "created_onboarding", "Onboarding", o._id, { action: "Added", subject: o.name, branch: o.branch, description: `added ${o.name} on ${o.branch || "—"} from vetting` });
     await notify(await ownersOf(c), { kind: "vetting", title: `Active: ${fullName(c)}`, body: "The customer has been added to Onboarding and is now Active.", link: `/vetting/${c._id}`, fromName: req.user.name || "" }, { email: true });

@@ -51,6 +51,18 @@ const onboardingSchema = new Schema(
       oocf: { type: String },
       fixedMonthly: { type: String },
     },
+    // Filled in when the customer is moved here from an approved vetting request.
+    vettingCaseId: { type: Schema.Types.ObjectId },
+    contact: { cell: String, email: String },
+    // Rebate and billing arrangements, agreed with the customer. "none" / "standard" mean it was considered and nothing special applies.
+    rebate: { percent: { type: Number }, none: { type: Boolean, default: false }, notes: { type: String, trim: true } },
+    billing: { standard: { type: Boolean, default: false }, arrangements: { type: String, trim: true } },
+    // The vetting officer confirms each section once it is complete. Changing a section after that clears its confirmation.
+    setup: {
+      commission: { byName: String, at: Date },
+      rebate: { byName: String, at: Date },
+      billing: { byName: String, at: Date },
+    },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

@@ -1,7 +1,8 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
-  ChevronDown, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
-  History, LayoutList, Pencil, Plus, RotateCcw, StickyNote, Wallet,
+  CheckCircle2, ChevronDown, Circle, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
+  History, LayoutList, Pencil, Plus, Receipt, RotateCcw, StickyNote, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,8 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import {
   useOnboardingsQuery, useOnboardingActivityQuery, useCreateOnboarding,
-  useUpdateOnboarding,
-  type Onboarding, type OnboardingInput, type Commission,
+  useUpdateOnboarding, useConfirmSection, setupDone, SETUP_SECTIONS,
+  type Onboarding, type OnboardingInput, type Commission, type SetupSection,
 } from "@/hooks/use-onboarding";
 
 const TYPES = ["Reseller", "Business Partner", "Enterprise", "Direct", "Other"];
@@ -93,8 +94,12 @@ const scrollToSection = (id: string) =>
 const SECTION_ITEMS = [
   { id: "ob-overview", label: "Overview", icon: <LayoutList className="size-3.5" /> },
   { id: "ob-commission", label: "Commission Schedule", icon: <Wallet className="size-3.5" /> },
+  { id: "ob-rebate", label: "Rebate", icon: <Receipt className="size-3.5" /> },
+  { id: "ob-billing", label: "Billing", icon: <Receipt className="size-3.5" /> },
   { id: "ob-notes", label: "Notes", icon: <StickyNote className="size-3.5" /> },
 ];
+
+const SECTION_LABEL: Record<SetupSection, string> = { commission: "Commission schedule", rebate: "Rebate", billing: "Billing arrangements" };
 
 const OnboardingPage = () => {
   const { data, isLoading, isError } = useOnboardingsQuery();
@@ -111,6 +116,16 @@ const OnboardingPage = () => {
 
   const all = data?.onboardings ?? [];
   const canManage = data?.permissions?.canManage ?? false;
+
+  // Arriving from "Move to Onboarding" (or the link on the vetting request): open that customer straight away to complete the set-up.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("open");
+  useEffect(() => {
+    if (!openId || !data) return;
+    const o = data.onboardings.find((x) => x._id === openId);
+    if (o) { if (data.permissions?.canManage) setEditing(o); else setViewing(o); }
+    setParams({}, { replace: true });
+  }, [openId, data]);
   const canAdd = data?.permissions?.canAdd ?? false; // only the vetting officer adds customers
   const activities = actData?.activities ?? [];
   const monthLabel = filters.month === ALL ? "All months" : filters.month;
@@ -355,6 +370,11 @@ const OnboardingPage = () => {
                           <td className="py-2.5 pr-6 text-foreground/80 tabular-nums">{fmtR(o.totalValue)}</td>
                           <td className="py-2.5 pr-6">
                             <span className={`text-xs font-semibold px-2 py-0.5 rounded ${STATUS_BADGE[o.status]}`}>{o.status}</span>
+                            {setupDone(o) < SETUP_SECTIONS.length && (
+                              <span className="ml-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300" title="Commission, rebate and billing still to be confirmed">
+                                Set-up {setupDone(o)}/{SETUP_SECTIONS.length}
+                              </span>
+                            )}
                           </td>
                           <td className="py-2.5 text-center whitespace-nowrap">
                             <button onClick={() => { setBreakdown(null); setViewing(o); }} title="View" className="text-muted-foreground hover:text-primary p-1 rounded outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -380,7 +400,7 @@ const OnboardingPage = () => {
       {(creating || editing) && (
         <OnboardingEditor
           mode={creating ? "create" : "edit"}
-          onboarding={editing}
+          onboarding={editing ? all.find((x) => x._id === editing._id) ?? editing : null}
           canManage={canManage}
           onClose={() => { setCreating(false); setEditing(null); }}
         />
@@ -388,7 +408,7 @@ const OnboardingPage = () => {
       {viewing && (
         <OnboardingEditor
           mode="view"
-          onboarding={viewing}
+          onboarding={all.find((x) => x._id === viewing._id) ?? viewing}
           canManage={canManage}
           onEdit={() => { const o = viewing; setViewing(null); setEditing(o); }}
           onClose={() => setViewing(null)}
@@ -435,7 +455,10 @@ const OnboardingEditor = ({
     numClients: onboarding?.numClients ?? 0,
     notes: onboarding?.notes ?? "",
     commission: onboarding?.commission ?? {},
+    rebate: onboarding?.rebate ?? {},
+    billing: onboarding?.billing ?? {},
   });
+  const confirm = useConfirmSection();
   const create = useCreateOnboarding();
   const update = useUpdateOnboarding();
   const isPending = create.isPending || update.isPending;
@@ -448,6 +471,35 @@ const OnboardingEditor = ({
     setForm((f) => ({ ...f, commission: { ...(f.commission ?? {}), gpAmount: amt, tier } }));
   };
   const comm = form.commission ?? {};
+  const setRebate = (k: string, v: any) => setForm((f) => ({ ...f, rebate: { ...(f.rebate ?? {}), [k]: v } }));
+  const setBilling = (k: string, v: any) => setForm((f) => ({ ...f, billing: { ...(f.billing ?? {}), [k]: v } }));
+
+  // Confirm / reopen one set-up section. The form is saved first, so what is confirmed is what is on screen.
+  const doConfirm = (section: SetupSection, confirmed: boolean) => {
+    if (!onboarding) return;
+    confirm.mutate({ id: onboarding._id, section, confirmed, data: confirmed ? form : undefined }, {
+      onSuccess: () => toast.success(confirmed ? `${SECTION_LABEL[section]} confirmed` : `${SECTION_LABEL[section]} reopened`),
+      onError: (e: any) => toast.error(e?.response?.data?.message || "Could not update"),
+    });
+  };
+  // The bar under each section: who confirmed it and when, or the button to confirm it (saved customers only).
+  const ConfirmBar = ({ section }: { section: SetupSection }) => {
+    if (!onboarding) return <p className="text-xs text-muted-foreground">Save the customer first, then confirm this section.</p>;
+    const st = onboarding.setup?.[section];
+    return (
+      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${st?.at ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"}`}>
+        <span className="flex items-center gap-1.5">
+          {st?.at ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
+          {st?.at ? `Confirmed by ${st.byName || "the vetting officer"} on ${new Date(st.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Not confirmed yet"}
+        </span>
+        {!readOnly && canManage && (
+          st?.at
+            ? <Button size="sm" variant="outline" disabled={confirm.isPending} onClick={() => doConfirm(section, false)}>Reopen</Button>
+            : <Button size="sm" disabled={confirm.isPending} onClick={() => doConfirm(section, true)}>Save and confirm</Button>
+        )}
+      </div>
+    );
+  };
 
   const save = () => {
     if (!form.name?.trim()) { toast.error("Client name is required"); return; }
@@ -502,12 +554,30 @@ const OnboardingEditor = ({
           ))}
         </div>
 
+        {/* Set-up checklist: commission, rebate and billing are confirmed by the vetting officer */}
+        {onboarding && (
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-semibold">Set-up checklist <span className="font-normal text-muted-foreground">({setupDone(onboarding)} of {SETUP_SECTIONS.length} confirmed)</span></p>
+            <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+              {SETUP_SECTIONS.map((s) => (
+                <button key={s} type="button" onClick={() => scrollToSection(s === "commission" ? "ob-commission" : s === "rebate" ? "ob-rebate" : "ob-billing")} className="flex items-center gap-1.5 text-sm hover:underline">
+                  {onboarding.setup?.[s]?.at ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Circle className="size-4 text-amber-600" />}
+                  {SECTION_LABEL[s]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Overview */}
         <div id="ob-overview" className="scroll-mt-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1 sm:col-span-2">
               <label className="text-sm font-medium">Client / Company Name *</label>
               <Input value={form.name ?? ""} disabled={readOnly} onChange={(e) => set("name", e.target.value)} placeholder="e.g. ABC Connect (Pty) Ltd" />
+              {(onboarding?.contact?.cell || onboarding?.contact?.email) && (
+                <p className="text-xs text-muted-foreground">Contact from vetting: {[onboarding.contact.cell, onboarding.contact.email].filter(Boolean).join(" · ")}</p>
+              )}
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium">Account ID</label>
@@ -601,6 +671,41 @@ const OnboardingEditor = ({
               <Input className="h-8 w-24" placeholder="R" disabled={readOnly} value={comm.fixedMonthly ?? ""} onChange={(e) => setComm("fixedMonthly", e.target.value)} />
             </div>
           </div>
+          <ConfirmBar section="commission" />
+        </div>
+
+        {/* Rebate */}
+        <div id="ob-rebate" className="mt-2 space-y-3 scroll-mt-16">
+          <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Rebate</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Rebate (%)</label>
+              <Input type="number" step="0.01" placeholder="e.g. 5" disabled={readOnly || !!form.rebate?.none} value={form.rebate?.percent ?? ""} onChange={(e) => setRebate("percent", e.target.value === "" ? null : Number(e.target.value))} />
+            </div>
+            <label className="flex items-center gap-2 text-sm sm:mt-6">
+              <input type="checkbox" className="size-4 accent-primary" disabled={readOnly} checked={!!form.rebate?.none} onChange={(e) => setForm((f) => ({ ...f, rebate: { ...(f.rebate ?? {}), none: e.target.checked, percent: e.target.checked ? null : f.rebate?.percent } }))} />
+              No rebate for this customer
+            </label>
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-sm font-medium">Rebate terms and conditions</label>
+              <Textarea rows={2} disabled={readOnly} value={form.rebate?.notes ?? ""} onChange={(e) => setRebate("notes", e.target.value)} placeholder="What the rebate is calculated on, when it is paid, any thresholds…" />
+            </div>
+          </div>
+          <ConfirmBar section="rebate" />
+        </div>
+
+        {/* Billing */}
+        <div id="ob-billing" className="mt-2 space-y-3 scroll-mt-16">
+          <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Billing arrangements</p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" disabled={readOnly} checked={!!form.billing?.standard} onChange={(e) => setBilling("standard", e.target.checked)} />
+            Standard billing, no special arrangements
+          </label>
+          <div className="space-y-1">
+            <label className="text-sm font-medium">Special billing arrangements</label>
+            <Textarea rows={3} disabled={readOnly} value={form.billing?.arrangements ?? ""} onChange={(e) => setBilling("arrangements", e.target.value)} placeholder="Billing date, consolidated invoices, purchase order numbers, payment terms, who receives the invoice…" />
+          </div>
+          <ConfirmBar section="billing" />
         </div>
 
         {/* Notes — at the bottom */}

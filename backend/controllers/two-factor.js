@@ -5,11 +5,11 @@ import User from "../models/user.js";
 import { hashCode, newRecoveryCodes, newSecret, otpauthUri, seal, unseal, verifyCode } from "../libs/totp.js";
 
 // Two-factor authentication (authenticator app). Policy in the server .env:
-//   TWOFA_REQUIRED = off (default) | admins (Admin and Super Admin) | all (everyone except clients)
+//   TWOFA_REQUIRED = off (default, until go-live) | admins (Admin and Super Admin) | all (everyone who signs in, clients included)
 // "Required" means the person must set it up before they can use the rest of SLiM (see auth-middleware).
 export const POLICY = () => String(process.env.TWOFA_REQUIRED || "off").toLowerCase();
 export const isRequiredFor = (u) => {
-  if (!u || u.role === "client") return false;
+  if (!u) return false;
   const p = POLICY();
   return p === "all" || (p === "admins" && (u.role === "admin" || u.role === "superadmin"));
 };

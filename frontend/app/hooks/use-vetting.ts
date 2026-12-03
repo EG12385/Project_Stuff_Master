@@ -27,7 +27,7 @@ export type VettingStage = "not_submitted" | "pending" | "in_progress" | "direct
 
 export interface VettingCase {
   id: string; customerType: "individual"; status: VettingStatus; stage: VettingStage; division: string; name: string; subject: VettingSubject; branch: string; salesRepName: string;
-  submittedAt?: string; createdAt: string; updatedAt: string; isOwner: boolean; isOfficer: boolean; /** Approved and added to Onboarding by the vetting officer: Active. */ onboarded?: boolean; /** vetting officer, director or Super Admin: may see the credit check results */ canViewChecks?: boolean;
+  submittedAt?: string; createdAt: string; updatedAt: string; isOwner: boolean; isOfficer: boolean; /** Approved and added to Onboarding by the vetting officer: Active. */ onboarded?: boolean; /** the Onboarding record this customer was moved to */ onboardingId?: string; /** officer and admins: how many of commission, rebate and billing are confirmed */ onboardingSetup?: { id: string; confirmed: number; total: number }; /** vetting officer, director or Super Admin: may see the credit check results */ canViewChecks?: boolean;
   docs: { required: number; uploaded: number; approved: number };
   requirements: VettingRequirement[];
   /** Sent for director approval and not yet decided. Everyone sees only that it is waiting, never why. */ directorPending?: boolean;

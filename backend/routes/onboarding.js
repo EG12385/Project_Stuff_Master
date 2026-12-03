@@ -9,14 +9,15 @@ import {
   getOnboardingActivity,
   createOnboarding,
   updateOnboarding,
+  confirmSection,
   deleteOnboarding,
 } from "../controllers/onboarding.js";
 
 const router = express.Router();
 
-// The Onboarding section is for division managers and admins only (not for other staff, and never for clients).
+// The Onboarding section is for division managers, admins and the vetting officer (not for other staff, and never for clients).
 const managersOnly = (req, res, next) =>
-  isAdminTier(req.user) || isDivisionManager(req.user) ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
+  isAdminTier(req.user) || isDivisionManager(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
 
 const onboardingBody = z.object({
   name: z.string().min(1),
@@ -35,6 +36,9 @@ const onboardingBody = z.object({
   numClients: z.number().optional(),
   notes: z.string().optional(),
   commission: z.record(z.any()).optional(),
+  contact: z.object({ cell: z.string().optional(), email: z.string().optional() }).optional(),
+  rebate: z.object({ percent: z.number().nullable().optional(), none: z.boolean().optional(), notes: z.string().optional() }).optional(),
+  billing: z.object({ standard: z.boolean().optional(), arrangements: z.string().optional() }).optional(),
 });
 
 router.get("/", authMiddleware, managersOnly, getOnboardings);
@@ -56,6 +60,16 @@ router.put(
     body: onboardingBody.partial(),
   }),
   updateOnboarding
+);
+
+router.post(
+  "/:id/confirm",
+  authMiddleware, managersOnly,
+  validateRequest({
+    params: z.object({ id: z.string() }),
+    body: z.object({ section: z.enum(["commission", "rebate", "billing"]), confirmed: z.boolean().optional() }),
+  }),
+  confirmSection
 );
 
 router.delete(

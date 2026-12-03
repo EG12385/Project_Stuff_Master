@@ -26,8 +26,8 @@ const DashboardLayout = () => {
     return <Navigate to="/sign-in" />;
   }
 
-  // A client only ever sees the project registry (their own projects): not the home page, not any other section.
-  if (isClientUser(user as any) && !pathname.startsWith("/workspaces")) return <Navigate to="/workspaces" replace />;
+  // A client only ever sees the project registry (their own projects): not the home page, not any other section. Their own profile is open so they can set up two-factor authentication.
+  if (isClientUser(user as any) && !pathname.startsWith("/workspaces") && !pathname.startsWith("/user/profile")) return <Navigate to="/workspaces" replace />;
   const blocked = blockedSection(user as any, pathname);
 
   return (
