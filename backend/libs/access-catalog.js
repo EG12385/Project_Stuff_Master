@@ -22,7 +22,7 @@ const manager = (u) => isAdminTier(u) || isDivisionManager(u);
 // kind "module" is a section (user.modules[key]); kind "special" is an editing right (user.specialPermissions[key]).
 export const REQUESTABLE = [
   { key: "onboarding", kind: "module", group: "Sections", label: "Onboarding", what: "The client onboarding pipeline, with commission, rebate and billing.",
-    has: (u) => manager(u) || u.specialPermissions?.["vetting:manage"] === true || u.modules?.onboarding === true },
+    has: (u) => manager(u) || u.specialPermissions?.["vetting:manage"] === true || u.specialPermissions?.["vetting:director"] === true || u.modules?.onboarding === true },
   { key: "exco", kind: "module", group: "Sections", label: "EXCO", what: "The executive committee section: dates, actions, agenda and message board.",
     has: (u) => isAdminTier(u) || u.modules?.exco === true },
   { key: "reporting", kind: "module", group: "Sections", label: "KPIs and all divisions", what: "The KPI scorecards and the Performance view of every division.",

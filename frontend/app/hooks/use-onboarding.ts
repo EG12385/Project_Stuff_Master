@@ -48,6 +48,8 @@ export interface Onboarding {
   /** who confirmed each section, and when */
   setup?: Partial<Record<SetupSection, SetupStamp>>;
   vettingCaseId?: string;
+  /** how many files are in the client's Documents folder (the files themselves are never in the list) */
+  documentCount?: number;
   createdAt: string;
 }
 
@@ -90,7 +92,7 @@ export interface OnboardingActivity {
 }
 
 export const useOnboardingsQuery = () =>
-  useQuery<{ onboardings: Onboarding[]; permissions: { canManage: boolean; canAdd?: boolean } }>({
+  useQuery<{ onboardings: Onboarding[]; permissions: { canManage: boolean; canAdd?: boolean; canOpenDocuments?: boolean } }>({
     queryKey: ["onboardings"],
     queryFn: () => fetchData("/onboardings"),
   });

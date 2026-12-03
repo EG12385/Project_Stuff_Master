@@ -48,6 +48,7 @@ const findDirectors = () =>
 const addHistory = (c, user, action, note = "") => c.history.push({ at: new Date(), byName: user.name || "", action, note });
 
 const docsSummary = (c) => {
+  if (c.documentsMoved?.at) { const n = c.documentsMoved.count || 0; return { required: n, uploaded: n, approved: n }; }
   const reqs = requirementsFor(c).filter((r) => r.required);
   const have = reqs.filter((r) => c.documents.some((d) => d.kind === r.kind));
   const ok = reqs.filter((r) => c.documents.some((d) => d.kind === r.kind && d.review?.state === "ok"));
@@ -85,6 +86,8 @@ const toApi = (c, user) => {
     // Approved and then added to Onboarding by the vetting officer: the customer is Active.
     onboarded: !!c.onboarding?.at,
     onboardingId: c.onboarding?.onboardingId ? String(c.onboarding.onboardingId) : undefined,
+    // Documents closed: they were moved to the client's Documents folder in Onboarding. Nobody reads them here again.
+    documentsClosed: c.documentsMoved?.at ? { at: c.documentsMoved.at, count: c.documentsMoved.count || 0 } : undefined,
     directorPending: c.status === "in_vetting" && !!c.directorApproval?.required,
     timeline: timelineOf(c),
   };
@@ -473,12 +476,19 @@ const addToOnboarding = async (req, res) => {
     if (c.onboarding?.at) return fail(res, 409, "This customer has already been added to Onboarding");
     const existing = await Onboarding.findOne({ name: new RegExp(`^${escapeRe(fullName(c))}$`, "i"), branch: c.branch }, "_id").lean();
     if (existing) return fail(res, 409, "A customer with this name is already in Onboarding");
+    // The documents move to the client's Documents folder on the Onboarding record. They no longer show on this request.
+    const labelOf = (kind) => requirementsFor(c).find((r) => r.kind === kind)?.label?.replace(/, signed$/, "") || kind;
+    const moved = c.documents.map((d) => ({ kind: d.kind, label: labelOf(d.kind), fileId: d.fileId, fileName: d.fileName, mime: d.mime, size: d.size, uploadedByName: d.uploadedByName, uploadedAt: d.uploadedAt, reviewState: d.review?.state || "pending", reviewedByName: d.review?.byName || "" }));
     const o = await Onboarding.create({
+      documents: moved, documentsMovedAt: new Date(), documentLog: [{ at: new Date(), byName: req.user.name || "", action: "Documents moved here from the vetting request", fileName: `${moved.length} file${moved.length === 1 ? "" : "s"}` }],
       name: fullName(c), salesRep: c.salesRepName, branch: c.branch || "ICT North", type: "Direct", status: "Active", activeDate: new Date(),
       notes: "Moved from an approved vetting request.", createdBy: req.user._id,
       vettingCaseId: c._id, contact: { cell: c.subject?.cell || "", email: c.subject?.email || "" },
     });
+    c.documents = [];
+    c.documentsMoved = { at: new Date(), byName: req.user.name || "", count: moved.length };
     c.onboarding = { at: new Date(), byName: req.user.name || "", onboardingId: o._id };
+    addHistory(c, req.user, "Documents moved to the client's Documents folder", `${moved.length} file${moved.length === 1 ? "" : "s"}`);
     addHistory(c, req.user, "Moved to Onboarding (Active). Commission, rebate and billing still to be confirmed");
     await c.save();
     await recordActivity(req.user._id, "created_onboarding", "Onboarding", o._id, { action: "Added", subject: o.name, branch: o.branch, description: `added ${o.name} on ${o.branch || "—"} from vetting` });

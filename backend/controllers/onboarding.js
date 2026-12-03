@@ -2,12 +2,57 @@ import Onboarding from "../models/onboarding.js";
 import ActivityLog from "../models/activity.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
+import mongoose from "mongoose";
+
+// The Documents folder: Super Admin, vetting director and vetting officer only (not Admins, managers or the sales rep).
+const canOpenVault = (u) => u?.role === "superadmin" || u?.specialPermissions?.["vetting:director"] === true || u?.specialPermissions?.["vetting:manage"] === true;
+const vaultOnly = (req, res, next) => (canOpenVault(req.user) ? next() : res.status(403).json({ message: "Only the Super Admin, the vetting director and the vetting officer can open client documents" }));
+const bucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "vetting_files" });
+const logOpen = async (o, user, action, fileName = "") => {
+  o.documentLog.push({ at: new Date(), byName: user.name || "", action, fileName });
+  if (o.documentLog.length > 300) o.documentLog = o.documentLog.slice(-300);
+  await o.save();
+};
+
+const listDocuments = async (req, res) => {
+  try {
+    const o = await Onboarding.findById(req.params.id);
+    if (!o) return res.status(404).json({ message: "Onboarding not found" });
+    await logOpen(o, req.user, "Opened the Documents folder");
+    res.status(200).json({
+      name: o.name, movedAt: o.documentsMovedAt || null,
+      documents: o.documents.map((d) => ({ id: d._id, kind: d.kind, label: d.label, fileName: d.fileName, mime: d.mime, size: d.size, uploadedByName: d.uploadedByName, uploadedAt: d.uploadedAt, reviewState: d.reviewState, reviewedByName: d.reviewedByName })),
+      log: [...o.documentLog].reverse().slice(0, 40),
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const openDocument = async (req, res) => {
+  try {
+    const o = await Onboarding.findById(req.params.id);
+    const d = o?.documents.id(req.params.docId);
+    if (!d) return res.status(404).json({ message: "Document not found" });
+    await logOpen(o, req.user, "Opened a document", `${d.label || d.kind}: ${d.fileName}`);
+    res.setHeader("Content-Type", d.mime || "application/octet-stream");
+    res.setHeader("Content-Disposition", `inline; filename="${String(d.fileName || "document").replace(/"/g, "")}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    const stream = bucket().openDownloadStream(d.fileId);
+    stream.on("error", () => { if (!res.headersSent) res.status(404).json({ message: "File not found" }); else res.end(); });
+    stream.pipe(res);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
 
 const isOfficer = (u) => u?.specialPermissions?.["vetting:manage"] === true;
 const canEditOnb = (u) => isAdminTier(u) || isOfficer(u);
 const SECTIONS = ["commission", "rebate", "billing"];
 // Fields the app sets itself. They can never come from the request body.
-const LOCKED = ["setup", "createdBy", "vettingCaseId", "_id"];
+const LOCKED = ["setup", "createdBy", "vettingCaseId", "_id", "documents", "documentLog", "documentsMovedAt"];
 const clean = (b) => { const o = { ...b }; LOCKED.forEach((k) => delete o[k]); return o; };
 // True when a submitted section differs from what is stored. Empty, missing and null all count as the same.
 const norm = (v) => (v === undefined || v === null || v === "" || v === false ? "" : String(v).trim());
@@ -23,12 +68,16 @@ const hasContent = (o, s) => {
 // (superadmin / admin) may create, edit or delete (mirrors v1's admin-only edit).
 const getOnboardings = async (req, res) => {
   try {
-    const onboardings = await Onboarding.find()
+    const found = await Onboarding.find()
+      .select("-documents -documentLog")
       .populate("createdBy", "name")
       .sort({ createdAt: -1 });
+    // The Documents folder is never sent with the list: only how many files it holds.
+    const counts = Object.fromEntries((await Onboarding.aggregate([{ $project: { n: { $size: { $ifNull: ["$documents", []] } } } }])).map((c) => [String(c._id), c.n]));
+    const onboardings = found.map((o) => ({ ...o.toObject(), documentCount: counts[String(o._id)] || 0 }));
     res.status(200).json({
       onboardings,
-      permissions: { canManage: canEditOnb(req.user), canAdd: req.user?.specialPermissions?.["vetting:manage"] === true },
+      permissions: { canOpenDocuments: canOpenVault(req.user), canManage: canEditOnb(req.user), canAdd: req.user?.specialPermissions?.["vetting:manage"] === true },
     });
   } catch (error) {
     console.log(error);
@@ -160,4 +209,7 @@ export {
   updateOnboarding,
   confirmSection,
   deleteOnboarding,
+  vaultOnly,
+  listDocuments,
+  openDocument,
 };

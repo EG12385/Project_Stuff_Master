@@ -13,7 +13,7 @@ const app = express();
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     methods:["GET", "POST", "DELETE", "PUT", "PATCH"],
-    allowedHeaders:["Content-Type", "Authorization"],
+    allowedHeaders:["Content-Type", "Authorization", "x-step-up"],
 })
 );
 app.use(morgan("dev"));

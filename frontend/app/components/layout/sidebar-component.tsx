@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { isClientUser, isDivisionManager, isVettingOfficer } from "@/lib/access";
+import { isClientUser, isDivisionManager, isVettingDirector, isVettingOfficer } from "@/lib/access";
 import { useAuth } from "@/provider/auth-context";
 import { UseProjectQuery } from "@/hooks/use-project";
 import type { Workspace } from "@/types";
@@ -72,7 +72,7 @@ export const SidebarComponent = ({
   const isClient = isClientUser(user as any);
   const visibleTopNav = topNavItems.filter((it) => {
     if (isClient) return it.href === "/workspaces"; // a client sees the project registry and nothing else
-    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any) || isVettingOfficer(user as any) || !!mods.onboarding; // division managers and the vetting officer
+    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any) || isVettingOfficer(user as any) || isVettingDirector(user as any) || !!mods.onboarding; // division managers and the vetting officer
     if (it.adminOnly) return isAdmin;
     if (it.staffOnly) return (user as any)?.role !== "client";
     if (it.module) return isAdmin || !!mods[it.module];

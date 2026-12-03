@@ -148,9 +148,18 @@ export default function VettingCasePage() {
           ? <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">A document is flagged. To let the sales rep upload a corrected copy, choose <b>Request more information</b> in the Decision section below. They are then notified and can replace only the flagged or missing documents.</p>
           : c.isOwner && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Vetting flagged a document. When vetting sends the request back to you, you will be notified and can upload a corrected copy. Accepted documents cannot be changed.</p>
       )}
+      {c.documentsClosed ? (
+        <Panel title="Documents">
+          <p className="text-sm text-muted-foreground">
+            Closed. The {c.documentsClosed.count} document{c.documentsClosed.count === 1 ? " was" : "s were"} moved to the client's Documents folder in Onboarding on {dt(c.documentsClosed.at)}, and cannot be read here.
+            {c.canViewChecks && c.onboardingId && <> <Link to={`/onboarding?open=${c.onboardingId}`} className="font-semibold text-primary underline">Open the Documents folder</Link> (needs your authenticator code).</>}
+          </p>
+        </Panel>
+      ) : (
       <Panel title="Documents" hint={c.isOwner && (c.status === "draft" || c.status === "more_info") ? "Download the blank forms, get them signed by the customer, then upload a PDF, JPG or PNG of each (up to 10 MB)." : undefined}>
         <DocumentsPanel c={c} />
       </Panel>
+      )}
 
       {c.isOwner && (c.status === "draft" || c.status === "more_info") && <SubmitBar c={c} />}
 

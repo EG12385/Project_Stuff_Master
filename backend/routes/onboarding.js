@@ -2,6 +2,7 @@ import express from "express";
 import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
+import { requireStepUp } from "../controllers/two-factor.js";
 import { isAdminTier } from "../libs/authz.js";
 import { isDivisionManager } from "../libs/performance-access.js";
 import {
@@ -11,13 +12,16 @@ import {
   updateOnboarding,
   confirmSection,
   deleteOnboarding,
+  vaultOnly,
+  listDocuments,
+  openDocument,
 } from "../controllers/onboarding.js";
 
 const router = express.Router();
 
 // The Onboarding section is for division managers, admins and the vetting officer (not for other staff, and never for clients).
 const managersOnly = (req, res, next) =>
-  isAdminTier(req.user) || isDivisionManager(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true || req.user?.modules?.onboarding === true ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
+  isAdminTier(req.user) || isDivisionManager(req.user) || req.user?.specialPermissions?.["vetting:manage"] === true || req.user?.specialPermissions?.["vetting:director"] === true || req.user?.modules?.onboarding === true ? next() : res.status(403).json({ message: "Onboarding is for division managers and admins." });
 
 const onboardingBody = z.object({
   name: z.string().min(1),
@@ -61,6 +65,11 @@ router.put(
   }),
   updateOnboarding
 );
+
+// The client's Documents folder: vault roles only, and a fresh authenticator code (the x-step-up header) for every session of use.
+const idParams = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/) });
+router.get("/:id/documents", authMiddleware, vaultOnly, requireStepUp, validateRequest({ params: idParams }), listDocuments);
+router.get("/:id/documents/:docId/file", authMiddleware, vaultOnly, requireStepUp, validateRequest({ params: idParams.extend({ docId: z.string().regex(/^[a-f0-9]{24}$/) }) }), openDocument);
 
 router.post(
   "/:id/confirm",

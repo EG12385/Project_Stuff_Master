@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
-  CheckCircle2, ChevronDown, Circle, Download, Eye, FileSpreadsheet, FileText, GraduationCap,
+  CheckCircle2, ChevronDown, Circle, Download, FolderLock, Eye, FileSpreadsheet, FileText, GraduationCap,
   History, LayoutList, Pencil, Plus, Receipt, RotateCcw, StickyNote, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Loader } from "@/components/loader";
+import { DocumentsFolder } from "@/components/onboarding/documents-folder";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -403,6 +404,7 @@ const OnboardingPage = () => {
           mode={creating ? "create" : "edit"}
           onboarding={editing ? all.find((x) => x._id === editing._id) ?? editing : null}
           canManage={canManage}
+          canOpenDocuments={data?.permissions?.canOpenDocuments ?? false}
           onClose={() => { setCreating(false); setEditing(null); }}
         />
       )}
@@ -411,6 +413,7 @@ const OnboardingPage = () => {
           mode="view"
           onboarding={all.find((x) => x._id === viewing._id) ?? viewing}
           canManage={canManage}
+          canOpenDocuments={data?.permissions?.canOpenDocuments ?? false}
           onEdit={() => { const o = viewing; setViewing(null); setEditing(o); }}
           onClose={() => setViewing(null)}
         />
@@ -430,11 +433,12 @@ const toDateInput = (iso?: string) => {
 type EditorMode = "view" | "edit" | "create";
 
 const OnboardingEditor = ({
-  onboarding, mode, canManage, onEdit, onClose,
+  onboarding, mode, canManage, canOpenDocuments, onEdit, onClose,
 }: {
   onboarding: Onboarding | null;
   mode: EditorMode;
   canManage: boolean;
+  canOpenDocuments: boolean;
   onEdit?: () => void;
   onClose: () => void;
 }) => {
@@ -532,6 +536,9 @@ const OnboardingEditor = ({
     </div>
   );
 
+  // The Documents folder shows only for the people allowed to open it, once there are files in it.
+  const showDocs = canOpenDocuments && !!onboarding && (onboarding.documentCount ?? 0) > 0;
+
   const title = readOnly ? "View Onboarding" : onboarding ? "Edit Onboarding" : "New Onboarding";
 
   return (
@@ -543,7 +550,7 @@ const OnboardingEditor = ({
 
         {/* Section shortcuts — jump to Overview / Commission Schedule / Notes */}
         <div className="sticky top-0 z-10 -mt-1 py-2 bg-card/95 backdrop-blur border-b flex flex-wrap gap-2">
-          {SECTION_ITEMS.map((it) => (
+          {[...SECTION_ITEMS, ...(showDocs ? [{ id: "ob-documents", label: "Documents", icon: <FolderLock className="size-3.5" /> }] : [])].map((it) => (
             <button
               key={it.id}
               type="button"
@@ -708,6 +715,12 @@ const OnboardingEditor = ({
           </div>
           <ConfirmBar section="billing" />
         </div>
+
+        {showDocs && onboarding && (
+          <div id="ob-documents" className="mt-2 scroll-mt-16">
+            <DocumentsFolder onboardingId={onboarding._id} count={onboarding.documentCount ?? 0} />
+          </div>
+        )}
 
         {/* Notes — at the bottom */}
         <div id="ob-notes" className="mt-2 space-y-1 scroll-mt-16">

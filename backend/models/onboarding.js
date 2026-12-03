@@ -63,6 +63,14 @@ const onboardingSchema = new Schema(
       rebate: { byName: String, at: Date },
       billing: { byName: String, at: Date },
     },
+    // The client's Documents folder: the files from the vetting request (GridFS bucket "vetting_files"). Only the Super Admin, the
+    // vetting director and the vetting officer can open it, with a fresh authenticator code, and every opening is logged.
+    documents: [{
+      kind: String, label: String, fileId: Schema.Types.ObjectId, fileName: String, mime: String, size: Number,
+      uploadedByName: String, uploadedAt: Date, reviewState: String, reviewedByName: String,
+    }],
+    documentsMovedAt: { type: Date },
+    documentLog: [{ at: Date, byName: String, action: String, fileName: String }],
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
