@@ -70,7 +70,7 @@ router.get("/me/avatar", ...staff, getMyAvatar);
 router.put(
   "/me/avatar",
   ...staff,
-  validateRequest({ body: z.object({ avatar: z.string().regex(/^(a(0[1-9]|[1-3][0-9]|4[0-8])|n(0[1-9]|1[0-2])|)$/) }).strict() }),
+  validateRequest({ body: z.object({ avatar: z.string().regex(/^(n(0[1-9]|1[0-2])|)$/) }).strict() }),
   saveMyAvatar
 );
 

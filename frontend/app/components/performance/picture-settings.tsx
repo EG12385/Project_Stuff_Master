@@ -9,11 +9,11 @@ import { useUpdateUserProfile } from "@/hooks/use-user";
 import { resizeImage } from "@/lib/resize-image";
 import { useAuth } from "@/provider/auth-context";
 import type { User } from "@/types";
-import { AVATAR_IDS, CartoonAvatar, PEOPLE_IDS, RepPicture } from "./avatars";
-import { MODERN, MODERN_IDS, isModernId, modernName } from "./avatars-modern";
+import { AVATAR_IDS, CartoonAvatar, RepPicture } from "./avatars";
+import { MODERN, MODERN_IDS, modernName } from "./avatars-modern";
 
 // "My picture", on the Profile page: upload or remove a real photo (the account's profile picture, shown across SLiM),
-// and choose an avatar (robot, bug, creature or person). The photo wins when there is one, then the avatar, then the initial.
+// and choose an avatar (robot, bug or creature). The photo wins when there is one, then the avatar, then the initial.
 export function PictureSettings({ user }: { user: User }) {
   const { updateUser } = useAuth();
   const qc = useQueryClient();
@@ -49,7 +49,6 @@ export function PictureSettings({ user }: { user: User }) {
   const initial = (user.name || "?").trim().charAt(0).toUpperCase();
   const groups: { title: string; ids: string[] }[] = [
     ...(["Robots", "Bugs", "Creatures and shapes"] as const).map((g) => ({ title: g, ids: MODERN_IDS.filter((_, i) => MODERN[i].group === g) })),
-    { title: "People", ids: PEOPLE_IDS },
   ];
 
   return (
@@ -74,7 +73,7 @@ export function PictureSettings({ user }: { user: User }) {
 
       <div>
         <p className="text-sm font-medium">Or choose an avatar</p>
-        <p className="mb-2 text-sm text-muted-foreground">{hasPhoto ? "A photo is showing. Remove your photo to pick an avatar." : "Pick a robot, a bug, a creature or a person."}</p>
+        <p className="mb-2 text-sm text-muted-foreground">{hasPhoto ? "A photo is showing. Remove your photo to pick an avatar." : "Pick a robot, a bug or a creature."}</p>
         <div className={`max-h-[52vh] space-y-3 overflow-y-auto p-1 ${hasPhoto ? "pointer-events-none opacity-40" : ""}`} aria-disabled={hasPhoto}>
           {groups.map((grp) => (
             <div key={grp.title}>
@@ -82,7 +81,7 @@ export function PictureSettings({ user }: { user: User }) {
               <div className="grid grid-cols-6 gap-3 sm:grid-cols-8 lg:grid-cols-12" role="radiogroup" aria-label={grp.title}>
                 {grp.ids.map((id) => (
                   <button
-                    key={id} type="button" role="radio" aria-checked={id === chosen} aria-label={isModernId(id) ? modernName(id) : `Character ${id.slice(1)}`} tabIndex={hasPhoto ? -1 : 0}
+                    key={id} type="button" role="radio" aria-checked={id === chosen} aria-label={modernName(id)} tabIndex={hasPhoto ? -1 : 0}
                     className={`overflow-hidden rounded-xl border-2 transition-transform hover:scale-105 ${id === chosen ? "border-primary ring-2 ring-primary/40" : "border-transparent"}`}
                     disabled={saveAvatar.isPending || hasPhoto}
                     onClick={() => choose(id, "Avatar saved")}
