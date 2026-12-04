@@ -47,6 +47,16 @@ export const verifyCode = (secret, code, lastStep = 0, ms = Date.now()) => {
   return null;
 };
 
+// For set-up help only: if a wrong code matches this key at another time, return how many 30-second steps away (up to 2 hours
+// either side). Null when it matches nowhere, which means it came from a different entry in the app or the key was mistyped.
+export const driftSteps = (secret, code, ms = Date.now()) => {
+  const c = String(code || "").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(c)) return null;
+  const now = Math.floor(ms / 1000 / STEP);
+  for (let d = -240; d <= 240; d++) if (hotp(secret, now + d) === c) return d;
+  return null;
+};
+
 export const otpauthUri = (email, secret) =>
   `otpauth://totp/${encodeURIComponent(`${ISSUER}:${email}`)}?secret=${secret}&issuer=${encodeURIComponent(ISSUER)}&algorithm=SHA1&digits=6&period=${STEP}`;
 

@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
 import User from "../models/user.js";
-import { hashCode, newRecoveryCodes, newSecret, otpauthUri, seal, unseal, verifyCode } from "../libs/totp.js";
+import { driftSteps, hashCode, newRecoveryCodes, newSecret, otpauthUri, seal, unseal, verifyCode } from "../libs/totp.js";
 
 // Two-factor authentication (authenticator app). Policy in the server .env:
 //   TWOFA_REQUIRED = off (default, until go-live) | admins (Admin and Super Admin) | all (everyone who signs in, clients included)
@@ -74,7 +74,12 @@ export const enable = async (req, res) => {
       u.twoFAFails = (u.twoFAFails || 0) + 1;
       if (u.twoFAFails >= MAX_FAILS) { u.twoFALockedUntil = new Date(Date.now() + LOCK_MIN * 60000); u.twoFAFails = 0; }
       await u.save();
-      return fail(res, 400, "That code is not right. Check the code in your authenticator app and try again.");
+      const d = driftSteps(unseal(u.twoFAPending), req.body.code);
+      const mins = d === null ? null : Math.round(Math.abs(d) / 2);
+      const why = d === null
+        ? " This code does not match the key on screen at any time. It is probably from a different entry in your app, or the key was typed wrongly. Delete older entries for this app and add the key again."
+        : mins < 1 ? "" : " Your phone's clock looks about " + mins + " minute" + (mins === 1 ? "" : "s") + (d > 0 ? " ahead of" : " behind") + " the server. Set the phone's date, time and time zone to automatic, then try again.";
+      return fail(res, 400, "That code is not right. Check the code in your authenticator app and try again." + why);
     }
     const codes = newRecoveryCodes();
     u.twoFASecret = u.twoFAPending; u.twoFAPending = undefined; u.twoFALastStep = step;
