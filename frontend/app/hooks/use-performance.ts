@@ -126,7 +126,7 @@ export const useSaveTarget = (division: string, rep: string) => {
 };
 
 // The signed-in person's own character picture (chosen on the Profile page).
-export const useMyAvatar = () => useQuery<{ avatar: string | null }>({ queryKey: ["performance", "my-avatar"], queryFn: () => fetchData("/performance/me/avatar") });
+export const useMyAvatar = (enabled = true) => useQuery<{ avatar: string | null }>({ queryKey: ["performance", "my-avatar"], queryFn: () => fetchData("/performance/me/avatar"), enabled });
 
 export const useSaveMyAvatar = () => {
   const qc = useQueryClient();

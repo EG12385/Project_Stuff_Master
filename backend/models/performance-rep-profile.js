@@ -5,7 +5,7 @@ import mongoose, { Schema } from "mongoose";
 const profileSchema = new Schema(
   {
     rep: { type: String, required: true, unique: true },
-    avatar: { type: String, default: "" }, // "a01" to "a48"; empty = chosen automatically from the name
+    avatar: { type: String, default: "" }, // "a01" to "a48" (people) or "n01" to "n12" (robots, bugs, creatures); empty = none chosen (Performance picks one from the name)
     updatedByName: { type: String, default: "" },
   },
   { timestamps: true, collection: "performance_rep_profiles" }

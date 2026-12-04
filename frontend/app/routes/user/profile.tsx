@@ -157,7 +157,7 @@ const Profile = () => {
       <Card>
         <CardHeader>
           <CardTitle>My Picture</CardTitle>
-          <CardDescription>Upload your photo, or choose a character to use when there is no photo.</CardDescription>
+          <CardDescription>Upload your photo, choose an avatar, or leave it empty to show your initial.</CardDescription>
         </CardHeader>
         <CardContent>
           {user && <PictureSettings user={user} />}

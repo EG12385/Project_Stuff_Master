@@ -11,6 +11,8 @@ import {
   DropdownMenuItem,
 } from "../ui/dropdown-menu";
 import { Avatar, AvatarImage, AvatarFallback } from "../ui/avatar";
+import { CartoonAvatar } from "../performance/avatars";
+import { useMyAvatar } from "@/hooks/use-performance";
 import { Link, useLocation } from "react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -54,6 +56,9 @@ const SECTION_TITLES: { prefix: string; title: string; subheader?: React.ReactNo
 export const Header = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
+  // The avatar they chose on the Profile (clients have none): shown when there is no uploaded photo.
+  const { data: mine } = useMyAvatar(!!user && user.role !== "client");
+  const myAvatar = user?.profilePicture ? null : mine?.avatar || null;
 
   const section = SECTION_TITLES.find((s) =>
     location.pathname.startsWith(s.prefix)
@@ -125,10 +130,10 @@ export const Header = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-1">
-                <Avatar className="size-9 border">
+                <Avatar className="size-12 border">
                   <AvatarImage src={user?.profilePicture} alt={user?.name} />
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    {user?.name?.charAt(0).toUpperCase()}
+                  <AvatarFallback className="bg-primary text-lg text-primary-foreground">
+                    {myAvatar ? <CartoonAvatar id={myAvatar} size="100%" round /> : user?.name?.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
               </button>
