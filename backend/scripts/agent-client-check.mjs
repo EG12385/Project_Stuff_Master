@@ -5,6 +5,7 @@ import { analyse, findClient, mayView, opportunities, renewals, parseDate, fmtDa
 import * as ledger from "../agents/briefs/ledger.js";
 import { evaluatePolicy, scanForInjection, checkOutput } from "../agents/02-safety-kit.js";
 import { buildTable } from "../agents/09-knowledge.js";
+import { hasSpecial } from "../libs/special-permissions.js";
 
 const XLSX = createRequire(import.meta.url)("C:/Users/Estelle/Dev/ProjectStuff/frontend/node_modules/xlsx");
 const D = new URL("../data/sample-knowledge/", import.meta.url).pathname.replace(/^\//, "");
@@ -111,6 +112,11 @@ check("L48", "without an approved names sheet the title is left as it is", noNam
 check("L49", "the more-items line is kept", withNames.summary.includes("- and 3 more"));
 check("L50", "a client with one row per service lists the active services with terms", /Bluegum Dental Practice \(DEMO001\)/.test(d1.summary) && /\n- [^\n]+/.test(d1.summary) && !/Cancel/i.test(d6.summary || ""), d1.summary);
 check("L51", "a sheet of names needs a code column and a name column", !!buildTable({ headers: ["a", "b"], rows: [["x", "y"]], mapping: { a: "use", b: "use" }, purpose: "names" }).error && !buildTable({ headers: ["a", "b"], rows: [["x", "y"]], mapping: { a: "code", b: "name" }, purpose: "names" }).error);
+
+// ---- sales managers: "agents:allclients" sees every client but cannot edit agents
+const mgr = { name: "Sipho Dlamini", role: "user", specialPermissions: { "agents:allclients": true } };
+check("L52", "a person with the all-clients permission sees a client that is not theirs", ask("DEMO001 add-ons?", mgr).mode === "ok" && ask("DEMO001 add-ons?", pieter).mode === "not-found");
+check("L53", "the all-clients permission does not make someone an Agent Creator", !hasSpecial(mgr, "agents:manage"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -37,6 +37,8 @@ export const REQUESTABLE = [
     has: (u) => isAdminTier(u) || u.specialPermissions?.["solutionsarchitect:manage"] === true },
   { key: "agents:manage", kind: "special", group: "Editing rights", label: "AI Agent creator", what: "Add agents and change the ones you created.",
     has: (u) => isAdminTier(u) || u.specialPermissions?.["agents:manage"] === true },
+  { key: "agents:allclients", kind: "special", group: "Editing rights", label: "AI Agents: sees all clients", what: "In the client agents, review any client, not only your own. Does not let you change agents.",
+    has: (u) => isAdminTier(u) || u.specialPermissions?.["agents:allclients"] === true || u.specialPermissions?.["agents:manage"] === true },
   ...[
     ["connectivity", "Connectivity"], ["voice", "Voice & Collaboration"], ["callint", "Call Intelligence"],
     ["cloud", "Cloud & Data Centre"], ["managed", "Security & Managed Services"], ["platforms", "Platforms & Partner Growth"],

@@ -53,6 +53,6 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
     id: "agents",
     title: "Tools: Globe Intelligent Agents",
     hint: "For the people who create and look after the agents: they add agents and change the ones they created, see the ratings and comments, keep the change log and can download the data. Admins and Super Admins can change every agent.",
-    options: [{ key: "agents:manage", label: "AI Agent creator" }],
+    options: [{ key: "agents:manage", label: "AI Agent creator" }, { key: "agents:allclients", label: "Sees all clients in the agents (e.g. sales managers)" }],
   },
 ];

@@ -80,10 +80,10 @@ export const findClient = (question, clientSources) => {
   return { mode: tokens.some((t) => CODE_SHAPE.test(t)) ? "not-found" : "no-code" };
 };
 
-// May this person see this client? Agent Creators and admins see all; anybody else only their own clients.
+// May this person see this client? Agent Creators, admins and people with "agents:allclients" (e.g. sales managers) see all; anybody else only their own clients.
 // No rep column in the sheet = nobody but them (safe default).
 export const mayView = (user, source, rows) => {
-  if (hasSpecial(user, "agents:manage")) return true;
+  if (hasSpecial(user, "agents:manage") || hasSpecial(user, "agents:allclients")) return true;
   const L = layoutOf(source);
   if (L.rep < 0 || !user?.name) return false;
   const me = tidy(user.name);
