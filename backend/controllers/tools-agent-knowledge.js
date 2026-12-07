@@ -70,7 +70,7 @@ const addKnowledge = async (req, res) => {
       if (b.clientData && !agent.sensitive) {
         return res.status(400).json({ message: "Client data can only be given to an agent that is marked as reading client data. Tick that on the Model & data tab first, so it is limited to a local model." });
       }
-      if (b.clientData && b.purpose === "pairs") return res.status(400).json({ message: "A sheet is either client data or add-on rules, not both." });
+      if (b.clientData && b.purpose && b.purpose !== "knowledge") return res.status(400).json({ message: "A sheet is either client data, add-on rules or product names, not more than one." });
       const t = buildTable({ headers: b.headers, rows: b.rows, mapping: b.mapping, clientData: !!b.clientData, purpose: b.purpose || "knowledge" });
       if (t.error) return res.status(400).json({ message: t.error });
       doc = { ...base, fileName: (b.fileName || "").slice(0, 120), columns: t.columns, rows: t.rows, clientData: !!b.clientData, purpose: b.purpose || "knowledge" };

@@ -47,6 +47,8 @@ export const layoutOf = (s) => {
     rep: at(cols, /\b(sales ?rep|rep|account manager|salesperson|sales person)\b/i),
     status: at(cols, /status/i), start: at(cols, /start/i), term: at(cols, /term|contract/i),
     product: at(cols, /^(product|service|item|description)(?!\s*code)/i),
+    plist: cols.findIndex((c) => /^products?\s*\(/i.test(c.name)), // one cell with all of a client's products: "Name (12m) x2; Name (36m)"
+    priority: at(cols, /^priority/i),
   };
 };
 // What this sheet cannot tell us (used in the fact sheet and when nothing could be worked out).
@@ -90,7 +92,7 @@ export const mayView = (user, source, rows) => {
 
 const isActive = (r, L) => L.status < 0 || !INACTIVE.test(r[L.status] || "");
 
-const factText = (code, source, rows) => {
+const factText = (code, source, rows, map = new Map()) => {
   const L = layoutOf(source);
   const cols = source.columns;
   const skip = new Set([L.key, L.title, L.rep]);
@@ -100,7 +102,7 @@ const factText = (code, source, rows) => {
     const parts = cols.map((c, j) => {
       if (skip.has(j) || !r[j]) return "";
       const d = j === L.start ? parseDate(r[j]) : null;
-      return `${c.name}: ${d ? fmtDate(d) : r[j]}`;
+      return `${c.name}: ${d ? fmtDate(d) : j === L.plist ? productItems(r[j], map).join("; ") : r[j]}`;
     }).filter(Boolean);
     return `${i + 1}) ${parts.join("; ")}`;
   });
@@ -136,6 +138,29 @@ export const opportunities = (rows, source, pairSources) => {
   return out.filter((o) => (seen.has(o.suggest) ? false : seen.add(o.suggest))).slice(0, 8);
 };
 
+// ---- Product names. Items in the billing system are often codes (SIP-NR). An approved "Product names" sheet turns a code into
+// a plain name. A title that already reads as words is left alone; a code with no name becomes "Unnamed product" (never a code).
+const looksNamed = (t) => /[a-z]{4,}/.test(t);
+export const nameMap = (sources) => {
+  const m = new Map();
+  for (const s of sources || []) {
+    const c = (s.columns || []).findIndex((x) => x.role === "code"), n = (s.columns || []).findIndex((x) => x.role === "name");
+    if (c < 0 || n < 0) continue;
+    for (const r of s.rows) { const k = tidy(r[c]); const v = String(r[n] || "").trim(); if (k && v) m.set(k, v); }
+  }
+  return m;
+};
+const ITEM = /^(.*?)(?: \((?:(\d+)m|(month-to-month))\))?(?: x(\d+))?$/;
+const plainName = (title, map) => (looksNamed(title) || (!map.size) ? title : map.get(tidy(title)) || "Unnamed product");
+const termWords = (months, mtm) => (mtm ? "month-to-month" : months && Number(months) > 1 ? `${Number(months)}-month term` : "");
+// "Name (12m) x2; and 3 more"  ->  [{ text: "Fibre 100/100, 12-month term (x2)" }, ...]
+export const productItems = (cell, map) => String(cell || "").split("; ").map((x) => x.trim()).filter(Boolean).map((item) => {
+  const m = item.match(ITEM);
+  if (!m || /^and \d+ more$/.test(item)) return item;
+  const t = termWords(m[2], m[3]);
+  return `${plainName(m[1].trim(), map)}${t ? ", " + t : ""}${m[4] ? ` (x${m[4]})` : ""}`;
+});
+
 // Contracts that have ended or end within 120 days (needs a start date and a term in months).
 export const renewals = (rows, source, now = new Date()) => {
   const L = layoutOf(source);
@@ -152,15 +177,36 @@ export const renewals = (rows, source, now = new Date()) => {
   return out.slice(0, 8);
 };
 
+// The part of the reply that CODE writes, so it is always right: the client's name, priority and the products in use with their terms.
+export const summaryOf = (code, source, rows, map = new Map()) => {
+  const L = layoutOf(source);
+  const first = rows[0];
+  const name = (L.title >= 0 && first[L.title]) || code;
+  const head = `${name} (${code})${L.rep >= 0 && first[L.rep] ? `, sales rep ${first[L.rep]}` : ""}`;
+  const pri = L.priority >= 0 && first[L.priority] ? `\nPriority: ${first[L.priority]}` : "";
+  let items = [];
+  if (L.plist >= 0) items = rows.flatMap((r) => productItems(r[L.plist], map));
+  else if (L.product >= 0) {
+    items = rows.filter((r) => isActive(r, L) && r[L.product]).map((r) => {
+      const m = parseInt(String(L.term >= 0 ? r[L.term] : "").replace(/\D/g, ""), 10);
+      const t = termWords(m, false);
+      return `${plainName(String(r[L.product]), map)}${t ? ", " + t : ""}`;
+    });
+  }
+  const list = items.length ? `\nProducts and services in use:\n${items.slice(0, 40).map((x) => "- " + x).join("\n")}` : "\nNo active products or services are on record for this client.";
+  return `${head}${pri}${list}`;
+};
+
 const safeId = (s) => String(s).replace(/[^\w.-]/g, "");
 
 // Everything the model may see for one question. mode "ok" carries the items; any other mode carries none.
-export const analyse = ({ question, user, clientSources, pairSources, now = new Date() }) => {
+export const analyse = ({ question, user, clientSources, pairSources, nameSources = [], now = new Date() }) => {
   const f = findClient(question, clientSources);
   if (f.mode !== "ok") return { mode: f.mode, context: [] };
   if (!mayView(user, f.source, f.rows)) return { mode: "not-found", context: [] }; // same answer as a wrong code: nothing is revealed
   const L = layoutOf(f.source);
-  const context = [{ id: `client-${safeId(f.code)}`, name: `${f.code}${L.title >= 0 && f.rows[0][L.title] ? ", " + f.rows[0][L.title] : ""}`, text: factText(f.code, f.source, f.rows) }];
+  const names = nameMap(nameSources);
+  const context = [{ id: `client-${safeId(f.code)}`, name: `${f.code}${L.title >= 0 && f.rows[0][L.title] ? ", " + f.rows[0][L.title] : ""}`, text: factText(f.code, f.source, f.rows, names) }];
   opportunities(f.rows, f.source, pairSources).forEach((o, i) => context.push({
     id: `opp-${i + 1}`, name: `Suggestion: ${o.suggest}`,
     text: `Suggestion: ${o.suggest}. ${o.why ? `Why: ${o.why} ` : ""}This client has ${o.has}${o.missing ? ` and does not have ${o.missing}` : ""}.`,
@@ -174,7 +220,7 @@ export const analyse = ({ question, user, clientSources, pairSources, now = new 
       text: `No add-on suggestion and no contract renewal could be worked out for this client${gaps.length ? `, because this data has no ${gaps.join(", no ")}` : ""}. If you are asked whether anything is due, an upgrade is possible or a review is needed, answer that you cannot tell from the data, and describe only what the client has today. Do not say that nothing is due.`,
     });
   }
-  return { mode: "ok", code: f.code, context };
+  return { mode: "ok", code: f.code, context, summary: summaryOf(f.code, f.source, f.rows, names) };
 };
 
 // -------------------------------------------------------------------------------------
@@ -183,12 +229,12 @@ export const analyse = ({ question, user, clientSources, pairSources, now = new 
 // mode "none" = this agent has no approved client data, so it works like any other agent.
 export const clientContext = async ({ agentSlug, question, user }) => {
   const { default: AgentKnowledge } = await import("../models/tools-agent-knowledge.js");
-  const sources = await AgentKnowledge.find({ agent: agentSlug, status: "approved", kind: "table", $or: [{ clientData: true }, { purpose: "pairs" }] }).lean();
+  const sources = await AgentKnowledge.find({ agent: agentSlug, status: "approved", kind: "table", $or: [{ clientData: true }, { purpose: "pairs" }, { purpose: "names" }] }).lean();
   const clientSources = sources.filter((s) => s.clientData);
   if (!clientSources.length) {
     // Client data was added but nobody has approved it yet: tell the rep that, instead of a vague "not sure".
     const waiting = await AgentKnowledge.exists({ agent: agentSlug, kind: "table", clientData: true });
     return { mode: waiting ? "no-data" : "none", context: [] };
   }
-  return analyse({ question, user, clientSources, pairSources: sources.filter((s) => s.purpose === "pairs") });
+  return analyse({ question, user, clientSources, pairSources: sources.filter((s) => s.purpose === "pairs"), nameSources: sources.filter((s) => s.purpose === "names") });
 };

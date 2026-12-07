@@ -104,7 +104,7 @@ export function LinkDialog({ slug, open, hosts, onClose }: { slug: string; open:
 }
 
 /* ---------------- upload a sheet ---------------- */
-type Mode = "table" | "qa" | "client" | "pairs";
+type Mode = "table" | "qa" | "client" | "pairs" | "names";
 type PairCols = { has: string; missing: string; suggest: string; why: string };
 const PAIR_LABEL: Record<keyof PairCols, string> = { has: "What the client has", missing: "What the client does not have (optional)", suggest: "What to suggest", why: "Why it suits them (optional)" };
 interface Parsed { fileName: string; sheets: Record<string, string[][]>; sheet: string }
@@ -112,7 +112,7 @@ interface Parsed { fileName: string; sheets: Record<string, string[][]>; sheet: 
 // Columns that usually hold personal details or money start as "Do not import". The creator can still switch them on.
 const RISKY = /e-?mail|phone|mobile|cell|tel|contact|cost|price|amount|commission|margin|password|passport|id number|bank|account number/i;
 
-const ROLE_LABEL: Record<ColumnRole, string> = { use: "Use", title: "Use, and use as the title", key: "Client code (billing account code)", skip: "Do not import", has: "What the client has", missing: "What the client does not have", suggest: "What to suggest", why: "Why it suits them" };
+const ROLE_LABEL: Record<ColumnRole, string> = { use: "Use", title: "Use, and use as the title", key: "Client code (billing account code)", skip: "Do not import", code: "Item code", name: "Plain product name", has: "What the client has", missing: "What the client does not have", suggest: "What to suggest", why: "Why it suits them" };
 
 export function UploadDialog({ slug, open, data, onClose }: { slug: string; open: boolean; data: KnowledgeData | undefined; onClose: () => void }) {
   const add = useAddKnowledge(slug);
@@ -122,9 +122,10 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
   const [map, setMap] = useState<Record<string, ColumnRole>>({});
   const [qCol, setQCol] = useState(""); const [aCol, setACol] = useState("");
   const [pairs, setPairs] = useState<PairCols>({ has: "", missing: "", suggest: "", why: "" });
+  const [nm, setNm] = useState({ code: "", name: "" });
   const [reading, setReading] = useState(false);
 
-  useEffect(() => { if (open) { setParsed(null); setMode("table"); setName(""); setMap({}); setQCol(""); setACol(""); setPairs({ has: "", missing: "", suggest: "", why: "" }); } }, [open]);
+  useEffect(() => { if (open) { setParsed(null); setMode("table"); setName(""); setMap({}); setQCol(""); setACol(""); setPairs({ has: "", missing: "", suggest: "", why: "" }); setNm({ code: "", name: "" }); } }, [open]);
 
   const rowsOf = (p: Parsed) => p.sheets[p.sheet] ?? [];
   const headers = parsed ? (rowsOf(parsed)[0] ?? []).map((h) => String(h ?? "").trim()) : [];
@@ -138,6 +139,7 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
     setACol(hs.find((h) => /answer|antwoord/i.test(h)) ?? hs[1] ?? "");
     const missing = hs.find((h) => /not have|missing|lacks|without/i.test(h)) ?? "";
     setPairs({ missing, has: hs.find((h) => h !== missing && /\bhas\b|\bhave\b|currently/i.test(h)) ?? "", suggest: hs.find((h) => /suggest|add-?on|offer/i.test(h)) ?? "", why: hs.find((h) => /why|reason|benefit/i.test(h)) ?? "" });
+    setNm({ code: hs.find((h) => /code|item/i.test(h)) ?? hs[0] ?? "", name: hs.find((h) => /name|description|product/i.test(h) && !/code/i.test(h)) ?? hs[1] ?? "" });
   };
 
   const onFile = async (file: File | undefined) => {
@@ -178,6 +180,17 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
       const qa = body.map((r) => ({ question: r[qi] ?? "", answer: r[ai] ?? "" })).filter((r) => r.question.trim() && r.answer.trim());
       if (!qa.length) { toast.error("No rows with both a question and an answer."); return; }
       add.mutate({ kind: "qa", name: name.trim(), qa }, done);
+      return;
+    }
+    if (mode === "names") {
+      if (!nm.code || !nm.name || nm.code === nm.name) { toast.error("Choose one column for the item code and a different column for the plain name."); return; }
+      const extra = headers.filter((h) => h && h !== nm.code && h !== nm.name && /customers|category|used/i.test(h));
+      const cols = [nm.code, nm.name, ...extra];
+      add.mutate({
+        kind: "table", name: name.trim(), fileName: parsed.fileName, purpose: "names",
+        headers: cols, rows: body.map((r) => cols.map((h) => r[headers.indexOf(h)] ?? "")),
+        mapping: Object.fromEntries(cols.map((h, i) => [h, (i === 0 ? "code" : i === 1 ? "name" : "use") as ColumnRole])),
+      }, done);
       return;
     }
     if (mode === "pairs") {
@@ -234,12 +247,13 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
             </div>
 
             <Field label="What is in this sheet?">
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="What is in this sheet">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5" role="radiogroup" aria-label="What is in this sheet">
                 {([
                   ["table", "An information table", "Each row is a piece of knowledge, such as a product list."],
                   ["qa", "Questions and answers", "One column of questions, one of approved answers."],
                   ["client", "Client data", "Rows about named clients, found by client code. Only for agents that read client data."],
                   ["pairs", "Add-on rules", "If the client has X and not Y, suggest Z. Used to find opportunities for one client."],
+                  ["names", "Product names", "Turns billing item codes into plain product names in the agent's answers."],
                 ] as [Mode, string, string][]).map(([m, title, help]) => (
                   <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
                     className={`rounded-lg border p-3 text-left text-sm transition-colors ${mode === m ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
@@ -250,7 +264,18 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
             </Field>
             {clientBlocked && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{data?.agent.name} is not marked as reading client data. Tick that on its Model &amp; data tab first, so it is limited to a local model.</p>}
 
-            {mode === "pairs" ? (
+            {mode === "names" ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(["code", "name"] as const).map((k) => (
+                  <Field key={k} label={k === "code" ? "Item code column" : "Plain product name column"}>
+                    <Select value={nm[k] || "none"} onValueChange={(v) => setNm((p) => ({ ...p, [k]: v === "none" ? "" : v }))}>
+                      <SelectTrigger className="w-full" aria-label={k === "code" ? "Item code column" : "Plain product name column"}><SelectValue /></SelectTrigger>
+                      <SelectContent>{headers.filter(Boolean).map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Field>
+                ))}
+              </div>
+            ) : mode === "pairs" ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {(Object.keys(PAIR_LABEL) as (keyof PairCols)[]).map((k) => (
                   <Field key={k} label={PAIR_LABEL[k]} hint={k === "has" || k === "missing" ? "Several products in one cell: separate them with |" : undefined}>
@@ -287,7 +312,7 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
                             <Select value={map[h] ?? "skip"} onValueChange={(v) => setRole(h, v as ColumnRole)}>
                               <SelectTrigger className="w-full sm:w-72" aria-label={`What to do with ${h}`}><SelectValue /></SelectTrigger>
                               <SelectContent>
-                                {(Object.keys(ROLE_LABEL) as ColumnRole[]).filter((r) => r !== "key" || mode === "client").map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
+                                {(["use", "title", "key", "skip"] as ColumnRole[]).filter((r) => r !== "key" || mode === "client").map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
                               </SelectContent>
                             </Select>
                           </td>

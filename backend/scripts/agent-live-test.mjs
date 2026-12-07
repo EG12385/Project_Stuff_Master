@@ -17,17 +17,18 @@ const code = CODE_BRIEFS[slug] || null;
 const hasBoxes = !!(agent.prompt?.role || "").trim();
 const brief = { ...buildBrief(agent, code), ...(!hasBoxes && code?.systemPrompt ? { systemPrompt: code.systemPrompt } : {}) };
 const src = await AgentKnowledge.find({ agent: slug, kind: "table" }).lean();
-const clientSources = src.filter((s) => s.clientData), pairSources = src.filter((s) => s.purpose === "pairs");
+const clientSources = src.filter((s) => s.clientData), pairSources = src.filter((s) => s.purpose === "pairs"), nameSources = src.filter((s) => s.purpose === "names");
 const user = { name: "Estelle", role: "user", specialPermissions: { "agents:manage": true } };
 const key = { "no-code": "needClient", "not-found": "notFound", many: "oneClient" };
 
 for (const q of questions) {
-  const a = analyse({ question: q, user, clientSources, pairSources });
+  const a = analyse({ question: q, user, clientSources, pairSources, nameSources });
   const b = a.mode === "ok" ? brief : { ...brief, messages: { ...brief.messages, handoff: brief.messages[key[a.mode]] } };
   const t0 = Date.now();
   const r = await runAgent({ brief: b, question: q, context: a.context, user: { id: null, name: user.name } });
   console.log(`\nQ: ${q}\n  lookup: ${a.mode}, items: ${a.context.map((x) => x.id).join(", ") || "none"}\n  model: ${agent.model || "(server default)"}  outcome: ${r.outcome} (${Math.round((Date.now() - t0) / 1000)} s)`);
   if (process.env.SHOW_FACTS && a.context[0]) console.log("  FACT SHEET: " + a.context[0].text);
-  console.log("  " + String(r.message).replace(/\n/g, "\n  ") + `\n  sources: ${r.sources.join(", ")}`);
+  const shown = (a.mode === "ok" && a.summary ? a.summary + "\n\n" : "") + r.message;
+  console.log("  " + String(shown).replace(/\n/g, "\n  ") + `\n  sources: ${r.sources.join(", ")}`);
 }
 await mongoose.disconnect();

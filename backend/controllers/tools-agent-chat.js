@@ -56,7 +56,8 @@ const askAgent = async (req, res) => {
     const names = Object.fromEntries(context.map((c) => [c.id, c.name]));
     res.status(200).json({
       outcome: result.outcome,
-      message: result.message,
+      // The client's name, priority and products are written by code (always right); the model's words follow.
+      message: client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome) ? `${client.summary}\n\n${result.message}` : result.message,
       sources: result.sources.map((id) => ({ id, name: names[id] || id })),
       runId: result.runId,
     });

@@ -29,7 +29,7 @@ for (const r of q) {
 const productsOf = (lines) => {
   const m = new Map(); // title+term -> qty
   for (const r of lines.filter((x) => x[8] === "TRUE")) {
-    const k = String(r[5]).replace(/\s+/g, " ").trim() + termText(r[11]); if (!String(r[5]).trim()) continue;
+    const k = String(r[5]).replace(/\s+/g, " ").trim() + termText(r[11]); if (!String(r[5]).trim() || /^[\d-]+$/.test(String(r[5]).trim())) continue; // blank or number-only titles are junk
     m.set(k, (m.get(k) || 0) + (parseInt(String(r[9]).replace(/\D/g, ""), 10) || 1));
   }
   const items = [...m.entries()].map(([k, n]) => (n > 1 ? `${k} x${n}` : k));

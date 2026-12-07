@@ -12,7 +12,7 @@ import { useKnowledgeOneQuery, useUpdateKnowledge, type KnowledgeSource } from "
    way as an upload and puts the source back to Draft, so someone has to approve it again before the agent uses it. */
 
 const PAGE = 25;
-const roleNote = (role: string) => (role === "key" ? " (client code)" : ["has", "missing", "suggest", "why"].includes(role) ? ` (${role})` : "");
+const roleNote = (role: string) => (role === "key" ? " (client code)" : ["has", "missing", "suggest", "why", "code", "name"].includes(role) ? ` (${role})` : "");
 
 export function KnowledgeViewer({ slug, source, onClose }: { slug: string; source: KnowledgeSource | null; onClose: () => void }) {
   const full = useKnowledgeOneQuery(slug, source?.id ?? null);

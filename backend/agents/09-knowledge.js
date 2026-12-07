@@ -51,7 +51,10 @@ export const buildTable = ({ headers, rows, mapping, clientData = false, purpose
     for (const r of PAIR_ROLES) if (keep.filter((c) => c.role === r).length > 1) return { error: "Each of the four add-on rule columns can only be chosen once." };
     if (keep.some((c) => !PAIR_ROLES.includes(c.role))) return { error: "Add-on rules use only the four rule columns." };
     if (!keep.some((c) => c.role === "has") || !keep.some((c) => c.role === "suggest")) return { error: "Add-on rules need a column for what the client has and a column for what to suggest." };
-  } else if (keep.some((c) => PAIR_ROLES.includes(c.role))) return { error: "Those column choices are only for add-on rules." };
+  } else if (purpose === "names") {
+    if (keep.filter((c) => c.role === "code").length !== 1 || keep.filter((c) => c.role === "name").length !== 1) return { error: "Product names need one column for the item code and one for the plain name." };
+    if (keep.some((c) => c.role !== "code" && c.role !== "name" && c.role !== "use")) return { error: "Product names use a code column, a name column and optional extra columns." };
+  } else if (keep.some((c) => PAIR_ROLES.includes(c.role) || c.role === "code" || c.role === "name")) return { error: "Those column choices are only for add-on rules or product names." };
   if (clientData && keep.filter((c) => c.role === "key").length !== 1) return { error: "Client data needs one column marked as the client code (the billing account code)." };
   const body = rows.map((r) => keep.map((c) => cleanCell(Array.isArray(r) ? r[c.i] : ""))).filter((r) => r.some(Boolean));
   if (!body.length) return { error: "No rows with data were found." };
@@ -180,7 +183,7 @@ export const sourceItems = (s) => {
     return (s.qa || []).map((q, i) => ({ id: `${id}-q${i}`, name: q.question, text: `Question: ${q.question} Approved answer: ${q.answer}`.slice(0, MAX_ITEM) }));
   }
   if (s.kind === "table") {
-    if (s.clientData || s.purpose === "pairs") return []; // client data is looked up by client code; add-on rules are used by code. Neither is searched by words
+    if (s.clientData || (s.purpose && s.purpose !== "knowledge")) return []; // client data is looked up by client code; add-on rules and product names are used by code. None is searched by words
     const cols = s.columns || [];
     const titleAt = cols.findIndex((c) => c.role === "title");
     return (s.rows || []).map((r, i) => {

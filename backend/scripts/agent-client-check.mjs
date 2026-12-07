@@ -96,5 +96,21 @@ const nd = analyse({ question: "DEMO001 anything to review?", user: creator, cli
 check("L41", "a sheet with no products or dates says so in the fact sheet", /NOT in this data \(you cannot tell\): product names, service start dates, contract end dates/.test(nd.context[0]?.text || ""), (nd.context[0]?.text || "").slice(-140));
 check("L42", "a full sheet carries no such warning", !/NOT in this data/.test(d1.context[0].text));
 
+// ---- plain product names and the summary written by code
+const cols = ["Account", "Business name", "Priority", "Sales rep", "Products (active, recurring)"].map((name, i) => ({ name, role: i === 0 ? "key" : i === 1 ? "title" : "use" }));
+const sSource = { kind: "table", clientData: true, columns: cols, rows: [["TST001", "Acme Dental", "3 - Business", "Thandi Mokoena", "SIP-NR (12m) x2; Fibre Link 100 Mbps (36m); VPS-XYZ (month-to-month); and 3 more"]] };
+const nSource = { kind: "table", purpose: "names", columns: [{ name: "Item code", role: "code" }, { name: "Product name", role: "name" }], rows: [["SIP-NR", "SIP trunk number range"]] };
+const withNames = analyse({ question: "TST001 how can we help?", user: thandi, clientSources: [sSource], pairSources: [], nameSources: [nSource], now });
+const noNames = analyse({ question: "TST001 how can we help?", user: thandi, clientSources: [sSource], pairSources: [], now });
+check("L43", "the summary starts with the client's name and shows the priority", /^Acme Dental \(TST001\), sales rep Thandi Mokoena\nPriority: 3 - Business\n/.test(withNames.summary), withNames.summary);
+check("L44", "a code with an approved name is shown as that name, with its term and quantity", withNames.summary.includes("- SIP trunk number range, 12-month term (x2)"));
+check("L45", "a title that already reads as words is kept, with its term", withNames.summary.includes("- Fibre Link 100 Mbps, 36-month term"));
+check("L46", "a code with no name is never shown: it becomes Unnamed product", withNames.summary.includes("- Unnamed product, month-to-month") && !/SIP-NR|VPS-XYZ/.test(withNames.summary));
+check("L47", "the model is not handed the codes either", !/SIP-NR|VPS-XYZ/.test(withNames.context[0].text) && /SIP trunk number range/.test(withNames.context[0].text));
+check("L48", "without an approved names sheet the title is left as it is", noNames.summary.includes("- SIP-NR, 12-month term (x2)"));
+check("L49", "the more-items line is kept", withNames.summary.includes("- and 3 more"));
+check("L50", "a client with one row per service lists the active services with terms", /Bluegum Dental Practice \(DEMO001\)/.test(d1.summary) && /\n- [^\n]+/.test(d1.summary) && !/Cancel/i.test(d6.summary || ""), d1.summary);
+check("L51", "a sheet of names needs a code column and a name column", !!buildTable({ headers: ["a", "b"], rows: [["x", "y"]], mapping: { a: "use", b: "use" }, purpose: "names" }).error && !buildTable({ headers: ["a", "b"], rows: [["x", "y"]], mapping: { a: "code", b: "name" }, purpose: "names" }).error);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

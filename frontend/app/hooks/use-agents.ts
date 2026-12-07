@@ -159,9 +159,9 @@ export const useSaveAgent = () => {
 
 /* ---- the knowledge base of one agent: Q&A, uploaded sheets and web pages (Agent Creators only) ---- */
 export type KnowledgeKind = "qa" | "table" | "link";
-export type ColumnRole = "use" | "key" | "title" | "skip" | "has" | "missing" | "suggest" | "why";
+export type ColumnRole = "use" | "key" | "title" | "skip" | "has" | "missing" | "suggest" | "why" | "code" | "name";
 export interface KnowledgeSource {
-  id: string; kind: KnowledgeKind; name: string; status: "draft" | "approved"; fileName: string; clientData: boolean; purpose: "knowledge" | "pairs";
+  id: string; kind: KnowledgeKind; name: string; status: "draft" | "approved"; fileName: string; clientData: boolean; purpose: "knowledge" | "pairs" | "names";
   columns: { name: string; role: string }[]; rowCount: number; qaCount: number; textChars: number; itemCount: number;
   url: string; fetchedAt: string | null; changedSinceApproved: boolean; flags: { where: string; phrase: string }[];
   approvedBy: string; approvedAt: string | null; createdByName: string; updatedAt: string; createdAt: string;
@@ -177,7 +177,7 @@ export interface KnowledgeData {
 export interface QaRow { question: string; answer: string; sources?: string }
 export type KnowledgeBody =
   | { kind: "qa"; name: string; qa: QaRow[] }
-  | { kind: "table"; name: string; fileName?: string; clientData?: boolean; purpose?: "knowledge" | "pairs"; headers: string[]; rows: string[][]; mapping: Record<string, ColumnRole> }
+  | { kind: "table"; name: string; fileName?: string; clientData?: boolean; purpose?: "knowledge" | "pairs" | "names"; headers: string[]; rows: string[][]; mapping: Record<string, ColumnRole> }
   | { kind: "link"; name: string; url: string };
 
 const knowledgeKey = (slug: string) => ["tools", "agents", "knowledge", slug];

@@ -26,7 +26,7 @@ function Preview({ s }: { s: KnowledgeSource }) {
     return (
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-xs">
-          <thead><tr className="border-b bg-muted/50 text-left">{p.columns.map((c) => <th key={c.name} className="p-2 font-medium">{c.name}{c.role === "key" ? " (client code)" : ["has", "missing", "suggest", "why"].includes(c.role) ? ` (${c.role})` : ""}</th>)}</tr></thead>
+          <thead><tr className="border-b bg-muted/50 text-left">{p.columns.map((c) => <th key={c.name} className="p-2 font-medium">{c.name}{c.role === "key" ? " (client code)" : ["has", "missing", "suggest", "why", "code", "name"].includes(c.role) ? ` (${c.role})` : ""}</th>)}</tr></thead>
           <tbody>{p.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-b last:border-0">{r.map((c, j) => <td key={j} className="max-w-[220px] truncate p-2">{c}</td>)}</tr>)}</tbody>
         </table>
         {s.rowCount > 5 && <p className="p-2 text-xs text-muted-foreground">Showing 5 of {s.rowCount} rows.</p>}
@@ -70,6 +70,7 @@ function SourceCard({ slug, s, onEdit, onOpen }: { slug: string; s: KnowledgeSou
         <div className="flex flex-wrap items-center gap-2">
           {s.clientData && <span className="rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs text-violet-900">Client data</span>}
           {s.purpose === "pairs" && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Add-on rules</span>}
+          {s.purpose === "names" && <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">Product names</span>}
           {approved
             ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900"><CheckCircle2 className="size-3" />Approved{s.approvedBy ? ` by ${s.approvedBy}` : ""}</span>
             : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Draft, not used yet</span>}
@@ -85,6 +86,7 @@ function SourceCard({ slug, s, onEdit, onOpen }: { slug: string; s: KnowledgeSou
       {s.changedSinceApproved && !approved && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">The page changed since it was approved, so it is back in Draft. Look at the new text, then approve it again.</p>
       )}
+      {s.purpose === "names" && <p className="text-xs text-muted-foreground">Product names turn billing item codes into plain names in the agent's answers. A code with no name shows as "Unnamed product". They are applied by SLiM, not searched by words. Use View and edit to fill in the blank names.</p>}
       {s.purpose === "pairs" && <p className="text-xs text-muted-foreground">Add-on rules are applied by SLiM to one client at a time to find opportunities. They are not searched by words, so the agent can only suggest what an approved rule says.</p>}
       {s.clientData && <p className="text-xs text-muted-foreground">Client data is never searched by words. It is looked up by client code, and only by agents that read client data.</p>}
 
