@@ -131,7 +131,7 @@ export const useDeleteAgentChange = () => {
 /* ---- the agents themselves: everyone reads them; AI Agent creators add them and change the ones they created ---- */
 const AGENTS_KEY = ["tools", "agents", "catalog"];
 export interface AgentInput {
-  name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; hidden: boolean;
+  name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; buttonLabel?: string; hidden: boolean;
   // the agent builder (all optional)
   prompt?: AgentConfig["prompt"]; model?: string; tier?: "fast" | "smart"; sensitive?: boolean; published?: boolean;
   status?: AgentStatus; statusNote?: string; retiredReason?: string;
@@ -167,6 +167,7 @@ export interface KnowledgeSource {
   approvedBy: string; approvedAt: string | null; createdByName: string; updatedAt: string; createdAt: string;
   preview: { columns?: { name: string; role: string }[]; rows?: string[][]; qa?: { question: string; answer: string; sources: string }[]; text?: string };
 }
+export interface KnowledgeFull extends KnowledgeSource { columns: { name: string; role: string }[]; rows: string[][]; qa: QaRow[]; text: string }
 export interface KnowledgeData {
   agent: { id: string; name: string; sensitive: boolean };
   allowedHosts: string[];
@@ -182,6 +183,8 @@ export type KnowledgeBody =
 const knowledgeKey = (slug: string) => ["tools", "agents", "knowledge", slug];
 export const useKnowledgeQuery = (slug: string | null) =>
   useQuery<KnowledgeData>({ queryKey: knowledgeKey(slug ?? ""), queryFn: () => fetchData<KnowledgeData>(`/tools/agents/${slug}/knowledge`), enabled: !!slug, retry: false });
+export const useKnowledgeOneQuery = (slug: string, id: string | null) =>
+  useQuery<KnowledgeFull>({ queryKey: [...knowledgeKey(slug), id], queryFn: () => fetchData<KnowledgeFull>(`/tools/agents/${slug}/knowledge/${id}`), enabled: !!id, retry: false, staleTime: 0 });
 export const useAddKnowledge = (slug: string) => {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (body: KnowledgeBody) => postData(`/tools/agents/${slug}/knowledge`, body), onSuccess: () => qc.invalidateQueries({ queryKey: knowledgeKey(slug) }) });
@@ -189,7 +192,7 @@ export const useAddKnowledge = (slug: string) => {
 export const useUpdateKnowledge = (slug: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { name?: string; status?: "draft" | "approved"; qa?: QaRow[] } }) => updateData(`/tools/agents/${slug}/knowledge/${id}`, body),
+    mutationFn: ({ id, body }: { id: string; body: { name?: string; status?: "draft" | "approved"; qa?: QaRow[]; rows?: string[][]; text?: string } }) => updateData(`/tools/agents/${slug}/knowledge/${id}`, body),
     onSuccess: () => { qc.invalidateQueries({ queryKey: knowledgeKey(slug) }); qc.invalidateQueries({ queryKey: CHANGES_KEY }); },
   });
 };

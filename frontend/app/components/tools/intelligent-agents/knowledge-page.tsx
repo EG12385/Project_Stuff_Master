@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LinkDialog, QaDialog, UploadDialog } from "./knowledge-dialogs";
+import { KnowledgeViewer } from "./knowledge-viewer";
 
 /* The knowledge base of one agent. Agents never connect to Metabase, Aluxium or a website: they read the copies kept
    here. Every source is a Draft until an Agent Creator approves it, and only approved sources are used. */
@@ -43,7 +44,7 @@ function Preview({ s }: { s: KnowledgeSource }) {
   return <p className="max-h-48 overflow-y-auto whitespace-pre-line rounded-lg border p-3 text-sm text-muted-foreground">{p.text}{s.textChars > 1500 ? " ..." : ""}</p>;
 }
 
-function SourceCard({ slug, s, onEdit }: { slug: string; s: KnowledgeSource; onEdit: (s: KnowledgeSource) => void }) {
+function SourceCard({ slug, s, onEdit, onOpen }: { slug: string; s: KnowledgeSource; onEdit: (s: KnowledgeSource) => void; onOpen: (s: KnowledgeSource) => void }) {
   const update = useUpdateKnowledge(slug);
   const refresh = useRefreshKnowledge(slug);
   const remove = useDeleteKnowledge(slug);
@@ -94,7 +95,8 @@ function SourceCard({ slug, s, onEdit }: { slug: string; s: KnowledgeSource; onE
         {approved
           ? <Button variant="outline" size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: s.id, body: { status: "draft" } }, { onSuccess: () => toast.success("Back to Draft. The agent no longer uses it."), onError: err })}>Take out of use</Button>
           : <Button size="sm" disabled={update.isPending || flagged} onClick={() => update.mutate({ id: s.id, body: { status: "approved" } }, { onSuccess: () => toast.success("Approved. The agent can use it now."), onError: err })}>Approve</Button>}
-        {s.kind === "qa" && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(s)}><Pencil className="size-3.5" />Edit</Button>}
+        {s.kind === "qa" && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(s)}><Pencil className="size-3.5" />View and edit</Button>}
+        {s.kind !== "qa" && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onOpen(s)}><Pencil className="size-3.5" />View and edit</Button>}
         {s.kind === "link" && <Button variant="outline" size="sm" className="gap-1.5" disabled={refresh.isPending} onClick={() => refresh.mutate(s.id, { onSuccess: (r) => toast.success(r.changed ? "The page changed. It is back in Draft for you to check." : "Copied again. Nothing changed."), onError: err })}><RefreshCw className={`size-3.5 ${refresh.isPending ? "animate-spin" : ""}`} />Refresh</Button>}
         <Button variant="ghost" size="sm" className="ml-auto gap-1.5 text-rose-700 hover:text-rose-800" onClick={() => setConfirm(true)}><Trash2 className="size-3.5" />Remove</Button>
       </div>
@@ -121,6 +123,7 @@ export function KnowledgePage({ agentId }: { agentId: string | null }) {
   const [qa, setQa] = useState<KnowledgeSource | "new" | null>(null);
   const [upload, setUpload] = useState(false);
   const [link, setLink] = useState(false);
+  const [viewing, setViewing] = useState<KnowledgeSource | null>(null);
 
   if (!isLoading && !canCreate) return <p className="text-sm text-muted-foreground">Only people with Agent Creator access can use the knowledge base.</p>;
 
@@ -172,7 +175,8 @@ export function KnowledgePage({ agentId }: { agentId: string | null }) {
           Nothing here yet. Write some questions and answers, upload a sheet or add a web page to start.
         </div>
       )}
-      <div className="grid gap-3">{d?.sources.map((s) => <SourceCard key={s.id} slug={agentId} s={s} onEdit={setQa} />)}</div>
+      <div className="grid gap-3">{d?.sources.map((s) => <SourceCard key={s.id} slug={agentId} s={s} onEdit={setQa} onOpen={setViewing} />)}</div>
+      <KnowledgeViewer slug={agentId} source={viewing} onClose={() => setViewing(null)} />
 
       <QaDialog slug={agentId} open={qa !== null} source={qa === "new" ? null : qa} onClose={() => setQa(null)} />
       <UploadDialog slug={agentId} open={upload} data={d} onClose={() => setUpload(false)} />

@@ -52,7 +52,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
               {a.statusNote && <p className="text-xs text-muted-foreground">{a.statusNote}</p>}
             </div>
           : a.live
-          ? <Button onClick={() => onChat(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s roll, {a.name}!</Button>
+          ? <Button onClick={() => onChat(a)} className="mx-auto mt-auto w-full max-w-sm">{a.buttonLabel || `Let’s roll, ${a.name}!`}</Button>
           : a.demo
             ? <Button onClick={() => onStart(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s go, {a.name}!</Button>
             : <Button variant="outline" disabled className="mx-auto mt-auto w-full max-w-sm">Planning in Progress!</Button>}

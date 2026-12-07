@@ -40,6 +40,19 @@ const getKnowledge = async (req, res) => {
   }
 };
 
+// One source in full (every row, the whole page text, every question) so an Agent Creator can read and edit it.
+const getKnowledgeOne = async (req, res) => {
+  try {
+    if (!hasSpecial(req.user, "agents:manage")) return noAccess(res);
+    const s = await AgentKnowledge.findOne({ _id: req.params.id, agent: req.params.slug }).lean();
+    if (!s) return res.status(404).json({ message: "Knowledge source not found" });
+    res.status(200).json({ ...toApi(s), columns: s.columns || [], rows: s.rows || [], qa: s.qa || [], text: s.text || "" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 const addKnowledge = async (req, res) => {
   try {
     if (!hasSpecial(req.user, "agents:manage")) return noAccess(res);
@@ -91,6 +104,22 @@ const updateKnowledge = async (req, res) => {
       s.status = "draft"; // changed wording needs approving again
       s.flags = scanSource(s.toObject());
     }
+    // Edited rows of a sheet (same columns). Cleaned and size-checked exactly like an upload; changed content needs approving again.
+    if (b.rows !== undefined) {
+      if (s.kind !== "table") return res.status(400).json({ message: "Only sheets have rows" });
+      const mapping = Object.fromEntries((s.columns || []).map((c) => [c.name, c.role]));
+      const t = buildTable({ headers: (s.columns || []).map((c) => c.name), rows: b.rows, mapping, clientData: !!s.clientData, purpose: s.purpose || "knowledge" });
+      if (t.error) return res.status(400).json({ message: t.error });
+      s.rows = t.rows; s.markModified("rows");
+      s.status = "draft"; s.flags = scanSource(s.toObject());
+    }
+    if (b.text !== undefined) {
+      if (s.kind !== "link") return res.status(400).json({ message: "Only web pages have page text" });
+      const text = String(b.text).replace(/\r/g, "").trim().slice(0, LIMITS.textChars);
+      if (!text) return res.status(400).json({ message: "The page text cannot be empty." });
+      s.text = text; s.textHash = hashText(text);
+      s.status = "draft"; s.flags = scanSource(s.toObject());
+    }
     if (b.status === "approved" && s.status !== "approved") {
       const flags = scanSource(s.toObject());
       s.flags = flags;
@@ -106,7 +135,7 @@ const updateKnowledge = async (req, res) => {
     s.updatedByName = req.user.name || "";
     await s.save();
     if (s.status === "approved" && !wasApproved) await logChange(s.agent, req.user, `Knowledge approved: ${s.name}`, `${s.kind === "qa" ? "Questions and answers" : s.kind === "table" ? "Sheet" : "Web page"}, ${sourceItems(s.toObject()).length || s.rows.length} items.`);
-    if (s.status === "draft" && wasApproved) await logChange(s.agent, req.user, `Knowledge taken out of use: ${s.name}`, "Back to Draft.");
+    if (s.status === "draft" && wasApproved) await logChange(s.agent, req.user, `Knowledge taken out of use: ${s.name}`, b.rows !== undefined || b.text !== undefined || b.qa !== undefined ? "Edited, so it is back to Draft and needs approving again." : "Back to Draft.");
     res.status(200).json(toApi(s.toObject()));
   } catch (error) {
     console.log(error);
@@ -152,4 +181,4 @@ const deleteKnowledge = async (req, res) => {
   }
 };
 
-export { getKnowledge, addKnowledge, updateKnowledge, refreshKnowledge, deleteKnowledge };
+export { getKnowledge, getKnowledgeOne, addKnowledge, updateKnowledge, refreshKnowledge, deleteKnowledge };

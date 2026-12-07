@@ -34,6 +34,8 @@ export interface AgentRecord {
   knowledge: string[];
   limitation: string;
   useWhen: string;
+  /** what the card button says, e.g. "Guide me, Stella!" (empty = "Let's roll, <name>!") */
+  buttonLabel?: string;
   hidden: boolean;
   /** this person has Agent Creator access (or is an admin) and may edit any agent */
   canEdit: boolean;

@@ -23,7 +23,7 @@ import { AgentAvatar } from "./agent-avatar";
      Availability  on leave / off sick / on study leave / retired, and publishing
    A new agent starts as a Joiner: it cannot be asked questions until an admin publishes it. */
 interface Form {
-  name: string; role: string; colorId: string; tiles: IconKey[]; trained: string; knowledge: string; limitation: string; useWhen: string; hidden: boolean;
+  name: string; role: string; colorId: string; tiles: IconKey[]; trained: string; knowledge: string; limitation: string; useWhen: string; buttonLabel: string; hidden: boolean;
   pRole: string; pKnows: string; pNever: string; pHowTo: string; examples: AgentExample[];
   model: string; tier: "fast" | "smart"; sensitive: boolean;
   published: boolean; status: AgentStatus; statusNote: string; retiredReason: string;
@@ -31,14 +31,14 @@ interface Form {
 
 const blank = (usedColors: string[]): Form => ({
   name: "", role: "", colorId: PALETTE.find((p) => !usedColors.includes(p.id))?.id ?? "blue", tiles: ["chat", "doc", "db", "users"],
-  trained: "", knowledge: "", limitation: "", useWhen: "", hidden: false,
+  trained: "", knowledge: "", limitation: "", useWhen: "", buttonLabel: "", hidden: false,
   pRole: "", pKnows: "", pNever: "", pHowTo: "", examples: [],
   model: "", tier: "smart", sensitive: false, published: false, status: "active", statusNote: "", retiredReason: "",
 });
 
 const fromAgent = (a: Agent): Form => ({
   name: a.name, role: a.role, colorId: a.colorId, tiles: [...a.tiles], trained: a.trained, knowledge: a.knowledge.join("\n"),
-  limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden,
+  limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel ?? "", hidden: a.hidden,
   pRole: a.config?.prompt.role ?? "", pKnows: a.config?.prompt.knows ?? "", pNever: (a.config?.prompt.neverDo ?? []).join("\n"), pHowTo: (a.config?.prompt.howTo ?? []).join("\n"),
   examples: (a.config?.prompt.examples ?? []).map((e) => ({ ...e })),
   model: a.config?.model ?? "", tier: a.config?.tier ?? "smart", sensitive: a.config?.sensitive ?? false,
@@ -83,7 +83,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
     if (items.some((k) => k.length > 60)) { setTab("card"); toast.error("Each knowledge and tools line can be at most 60 characters."); return; }
     if (f.status === "retired" && !wasRetired && !f.retiredReason.trim()) { setTab("availability"); toast.error("Please say why the agent is being retired."); return; }
     const body = {
-      name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), hidden: f.hidden,
+      name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), buttonLabel: f.buttonLabel.trim(), hidden: f.hidden,
       prompt: { role: f.pRole, knows: f.pKnows, neverDo: lines(f.pNever), howTo: lines(f.pHowTo), examples: f.examples },
       model: f.model, tier: f.tier, sensitive: f.sensitive,
       published: f.published,
@@ -156,6 +156,9 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
               </Field>
               <Field label="Limitations"><Textarea rows={2} maxLength={300} value={f.limitation} onChange={(e) => set("limitation", e.target.value)} placeholder="What it cannot or must not do" /></Field>
               <Field label="Use when"><Textarea rows={2} maxLength={200} value={f.useWhen} onChange={(e) => set("useWhen", e.target.value)} placeholder="When staff should reach for this agent" /></Field>
+              <Field label="Button text" hint={`What the button on the card says. Leave empty for "Let's roll, ${f.name.trim() || "name"}!"`}>
+                <Input maxLength={40} value={f.buttonLabel} onChange={(e) => set("buttonLabel", e.target.value)} placeholder="Guide me, Stella!" />
+              </Field>
 
               <label className="flex items-start gap-2 text-sm">
                 <Checkbox checked={f.hidden} onCheckedChange={(v) => set("hidden", v === true)} className="mt-0.5" />

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/provider/auth-context";
 import { useAskAgent, useSendAgentFeedback, type AgentOutcome } from "@/hooks/use-agents";
 import { ART_BG } from "../tool-art";
 import { AgentAvatar, type Mood } from "./agent-avatar";
@@ -74,6 +75,8 @@ function RatingBox({ agent }: { agent: Agent }) {
 
 export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: () => void }) {
   const ask = useAskAgent();
+  const { user } = useAuth();
+  const firstName = (user?.name || "").trim().split(/\s+/)[0] || "there";
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [mood, setMood] = useState<Mood>("idle");
@@ -118,7 +121,7 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
 
             <div className="flex min-h-[600px] flex-col">
               <DialogHeader className="border-b p-4 text-left">
-                <DialogTitle className="text-2xl">Let&apos;s roll, {agent.name}!</DialogTitle>
+                <DialogTitle className="text-2xl">{agent.buttonLabel || `Let’s roll, ${agent.name}!`}</DialogTitle>
                 <DialogDescription>
                   {agent.readsClientData
                     ? `${agent.name} reviews one client at a time from the approved client data, on a local model that keeps client details on our server. You only see your own clients. It does not give prices or amounts, and it can make mistakes. Check with a Solutions Architect before you talk to the client. Your questions are recorded.`
@@ -129,6 +132,7 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
               <div className="max-h-[52vh] flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
                 {msgs.length === 0 && (
                   <div className="space-y-3">
+                    <p className="text-base font-medium">Hi {firstName}, I&apos;m {agent.name}. Good to have you here!</p>
                     <p className="text-sm text-muted-foreground">{agent.readsClientData ? "Start with the client ID (the billing account code), then your question, for example: ICHA027 what add-ons would suit this client?" : "Ask me about a product, who it is for, or how two products differ. For example:"}</p>
                     <div className="flex flex-wrap gap-2">
                       {(agent.readsClientData ? [] : STARTERS).map((s) => <Button key={s} variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => send(s)}>{s}</Button>)}

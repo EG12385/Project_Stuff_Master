@@ -49,7 +49,9 @@ export const layoutOf = (s) => {
     product: at(cols, /^(product|service|item|description)(?!\s*code)/i),
   };
 };
-const INACTIVE = /cancel|terminat|inactive|closed|suspend|expired|ended/i;
+// What this sheet cannot tell us (used in the fact sheet and when nothing could be worked out).
+const gapsOf = (L) => [L.product < 0 && "product names", L.start < 0 && "service start dates", (L.start < 0 || L.term < 0) && "contract end dates"].filter(Boolean);
+const INACTIVE =/cancel|terminat|inactive|closed|suspend|expired|ended/i;
 
 // -------------------------------------------------------------------------------------
 // PART 2 - THE ANALYSIS
@@ -103,7 +105,7 @@ const factText = (code, source, rows) => {
     return `${i + 1}) ${parts.join("; ")}`;
   });
   // Say plainly what this sheet does NOT hold, so the model never mistakes missing information for "nothing to report".
-  const gaps = [L.product < 0 && "product names", L.start < 0 && "service start dates", (L.start < 0 || L.term < 0) && "contract end dates"].filter(Boolean);
+  const gaps = gapsOf(L);
   const note = gaps.length ? ` NOT in this data (you cannot tell): ${gaps.join(", ")}.` : "";
   return (`${head} Current services: ${lines.join(" ")}`.slice(0, 2400) + note);
 };
@@ -164,6 +166,14 @@ export const analyse = ({ question, user, clientSources, pairSources, now = new 
     text: `Suggestion: ${o.suggest}. ${o.why ? `Why: ${o.why} ` : ""}This client has ${o.has}${o.missing ? ` and does not have ${o.missing}` : ""}.`,
   }));
   renewals(f.rows, f.source, now).forEach((r, i) => context.push({ id: `renewal-${i + 1}`, name: `Contract: ${r.name}`, text: `${r.name}. ${r.text}` }));
+  // Nothing was worked out. Say so as an item of its own, so the model reports "I cannot tell" instead of "nothing is due".
+  if (context.length === 1) {
+    const gaps = gapsOf(L);
+    context.push({
+      id: "note-1", name: "Nothing worked out for this client",
+      text: `No add-on suggestion and no contract renewal could be worked out for this client${gaps.length ? `, because this data has no ${gaps.join(", no ")}` : ""}. If you are asked whether anything is due, an upgrade is possible or a review is needed, answer that you cannot tell from the data, and describe only what the client has today. Do not say that nothing is due.`,
+    });
+  }
   return { mode: "ok", code: f.code, context };
 };
 
