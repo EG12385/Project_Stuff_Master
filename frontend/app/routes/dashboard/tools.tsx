@@ -182,8 +182,8 @@ export default function Tools() {
   const dropdown = !open
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
     : isAgents
-      ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams(v === "all" ? { tool: "intelligent-agents" } : { tool: "intelligent-agents", agent: v }),
-          items: [{ value: "all", label: "All agents", disabled: false }, ...agentList.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
+      ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams({ tool: "intelligent-agents", ...(v === "all" ? {} : { agent: v }), ...(params.get("view") === "feedback" ? { view: "feedback" } : {}) }),
+          items: [{ value: "all", label: params.get("view") === "feedback" ? "All agents (SWOT)" : "All agents", disabled: false }, ...agentList.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
     : isArchitect
       ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
           items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
@@ -219,7 +219,7 @@ export default function Tools() {
       {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
       ) : isAgents ? (
-        params.get("view") === "feedback" ? <FeedbackPage /> : <AgentsPage agentId={agentId} />
+        params.get("view") === "feedback" ? <FeedbackPage agentId={agentId} /> : <AgentsPage agentId={agentId} />
       ) : open?.id === "solutions-architect" ? (
         <SolutionsArchitectTool mode={architectMode} onMode={setArchitectMode} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (

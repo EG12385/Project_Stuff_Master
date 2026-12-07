@@ -101,14 +101,14 @@ function CompareChip({ c }: { c: AgentChange["compare"] }) {
 
 /* The change log: what was changed on an agent and when. Next to each change, the average rating in the 30 days
    before and after it shows whether it helped. Kept permanently. */
-function ChangeLog({ changes }: { changes: AgentChange[] }) {
+function ChangeLog({ changes, defaultAgent }: { changes: AgentChange[]; defaultAgent?: string }) {
   const add = useAddAgentChange();
   const del = useDeleteAgentChange();
   const agentName = useAgentName();
   const { agents } = useAgentCatalog();
   const [open, setOpen] = useState(false);
   const [pickedAgent, setAgentId] = useState("");
-  const agentId = pickedAgent || agents[0]?.id || "";
+  const agentId = pickedAgent || defaultAgent || agents[0]?.id || "";
   const [path, setPath] = useState("");
   const [kind, setKind] = useState<ChangeKind>("wording");
   const [title, setTitle] = useState("");
@@ -242,10 +242,15 @@ function Downloads({ data }: { data: AgentFeedbackData }) {
   );
 }
 
-export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
+// With agentId set, only that agent's ratings, progress, comments and changes are shown.
+export function FeedbackPanel({ data: everything, agentId }: { data: AgentFeedbackData; agentId?: string }) {
   const agentName = useAgentName();
   const changesQuery = useAgentChangesQuery(true);
-  const changes = changesQuery.data?.changes ?? [];
+  const data: AgentFeedbackData = agentId
+    ? { ...everything, byAgent: everything.byAgent.filter((x) => x.agentId === agentId), byPath: everything.byPath.filter((x) => x.agentId === agentId),
+        history: everything.history.filter((x) => x.agentId === agentId), entries: everything.entries.filter((x) => x.agentId === agentId) }
+    : everything;
+  const changes = (changesQuery.data?.changes ?? []).filter((c) => !agentId || c.agentId === agentId);
   const flagged = data.byPath.filter((p) => p.flagged);
   return (
     <div className="space-y-6 rounded-xl border bg-background p-4 md:p-6">
@@ -299,7 +304,7 @@ export function FeedbackPanel({ data }: { data: AgentFeedbackData }) {
 
       <Progress data={data} changes={changes} />
 
-      <ChangeLog changes={changes} />
+      <ChangeLog changes={changes} defaultAgent={agentId} />
 
       <section className="space-y-2">
         <h3 className="font-semibold">Latest ratings and comments</h3>

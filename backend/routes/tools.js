@@ -11,6 +11,7 @@ import {
 import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent } from "../controllers/tools-agents.js";
 import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
 import { askAgent, getRuns } from "../controllers/tools-agent-chat.js";
+import { getSwot, addSwotNote, deleteSwotNote } from "../controllers/tools-agent-swot.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -157,6 +158,10 @@ router.post(
 /* Asking a live agent a question, and the audit log of those questions. */
 router.post("/agents/:slug/ask", ...staff, validateRequest({ params: z.object({ slug }), body: z.object({ question: text(2000) }).strict() }), askAgent);
 router.get("/agents/runs", ...staff, getRuns);
+/* The Agent SWOT: facts from the data plus notes people add. agentId is an agent's slug, or "all". */
+router.get("/agents/swot", ...staff, getSwot);
+router.post("/agents/swot/:agentId", ...staff, validateRequest({ params: z.object({ agentId: slug }), body: z.object({ quadrant: z.enum(["S", "W", "O", "T"]), text: text(300).trim().min(1) }).strict() }), addSwotNote);
+router.delete("/agents/swot/:agentId/:id", ...staff, validateRequest({ params: z.object({ agentId: slug, id: z.string().regex(/^[a-f0-9]{24}$/) }) }), deleteSwotNote);
 router.get("/agents/feedback", ...staff, getFeedback);
 
 router.get("/agents/export", ...staff, validateRequest({ query: z.object({ type: z.enum(["ratings", "summary", "changes"]) }) }), exportCsv);

@@ -15,7 +15,7 @@ const Label = ({ children }: { children: ReactNode }) => (
   <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</p>
 );
 
-function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onStart: (a: Agent) => void; onChat: (a: Agent) => void; onEdit: (a: Agent) => void }) {
+function AgentCard({ a, i, onStart, onChat, onEdit, showFeedback }: { a: Agent; i: number; onStart: (a: Agent) => void; onChat: (a: Agent) => void; onEdit: (a: Agent) => void; showFeedback: boolean }) {
   return (
     <Card className="flex flex-col gap-0 overflow-hidden p-0">
       <div className="aspect-[16/10]" style={{ background: ART_BG }} aria-hidden="true"><AgentAvatar agent={a} index={i} /></div>
@@ -27,6 +27,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
           </div>
           <div className="flex items-center gap-2">
             {a.hidden && <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Hidden</span>}
+            {showFeedback && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=feedback&agent=${a.id}`}><MessageSquareText className="size-3.5" />Feedback</Link></Button>}
             {a.canEdit && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(a)}><Pencil className="size-3.5" />Edit</Button>}
           </div>
         </div>
@@ -79,7 +80,7 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
         <span className="font-semibold tracking-wide">TEST PAGE.</span> Wheeler answers real questions from the Product Wheel and is being tested. The other agents are proposals: names, scope and tools are still to be agreed. Archie has a scripted sample conversation you can try.
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} />)}
+        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} showFeedback={!!feedback.data} />)}
       </div>
       {!isLoading && shown.length === 0 && <p className="text-sm text-muted-foreground">No agents to show yet.{canCreate ? " Use Add agent to create the first one." : ""}</p>}
       <AgentEditor open={editing !== null} agent={editing === "new" ? null : editing} usedColors={agents.map((a) => a.colorId)} onClose={() => setEditing(null)} />

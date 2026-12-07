@@ -20,6 +20,39 @@ export interface AgentRunsData { byOutcome: { agentId: string; outcome: AgentOut
 export const useAgentRunsQuery = (enabled = true) =>
   useQuery<AgentRunsData>({ queryKey: ["tools", "agents", "runs"], queryFn: () => fetchData<AgentRunsData>("/tools/agents/runs"), enabled, retry: false });
 
+/* ---- the Agent SWOT: lines worked out from the data, plus notes people add ---- */
+export type Quadrant = "S" | "W" | "O" | "T";
+export interface SwotNote { id: string; quadrant: Quadrant; text: string; by: string; at: string }
+export interface SwotBlock { auto: Record<Quadrant, string[]>; notes: SwotNote[] }
+export interface AgentSwotStats {
+  ratings: { count: number; avg: number };
+  flaggedPaths: { path: string; avg: number; count: number }[];
+  lowComments: number;
+  runs: { total: number; answered: number; limited: number; refused: number; handoff: number; blocked: number; unsure: number; error: number; avgMs: number };
+}
+export interface AgentSwotData {
+  windowDays: number;
+  all: SwotBlock;
+  agents: (SwotBlock & { id: string; name: string; role: string; live: boolean; stats: AgentSwotStats })[];
+}
+const SWOT_KEY = ["tools", "agents", "swot"];
+export const useAgentSwotQuery = (enabled = true) =>
+  useQuery<AgentSwotData>({ queryKey: SWOT_KEY, queryFn: () => fetchData<AgentSwotData>("/tools/agents/swot"), enabled, retry: false });
+export const useAddSwotNote = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, quadrant, text }: { agentId: string; quadrant: Quadrant; text: string }) => postData(`/tools/agents/swot/${agentId}`, { quadrant, text }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SWOT_KEY }),
+  });
+};
+export const useDeleteSwotNote = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, id }: { agentId: string; id: string }) => deleteData(`/tools/agents/swot/${agentId}/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SWOT_KEY }),
+  });
+};
+
 export interface AgentFeedbackData {
   windowDays: number;
   lowAverage: number;
