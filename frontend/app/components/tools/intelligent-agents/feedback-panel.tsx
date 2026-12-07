@@ -78,7 +78,7 @@ function Progress({ data, changes }: { data: AgentFeedbackData; changes: AgentCh
   );
 }
 
-const KINDS: Record<ChangeKind, string> = { wording: "Wording", flow: "Questions or flow", products: "Products suggested", look: "Look and feel", other: "Other" };
+const KINDS: Record<ChangeKind, string> = { wording: "Wording", flow: "Questions or flow", products: "Products suggested", look: "Look and feel", knowledge: "Knowledge", other: "Other" };
 // The conversations an agent has (only Archie has sample conversations so far).
 const AGENT_PATHS: Record<string, string[]> = { archie: ["phone-system", "backup-connection", "data-protection"], wheeler: ["chat"] };
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });

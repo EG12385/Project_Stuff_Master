@@ -101,7 +101,7 @@ export const useDownloadAgentCsv = () => {
 };
 
 /* ---- change log: what was changed on an agent and when, with the ratings 30 days before and after ---- */
-export type ChangeKind = "wording" | "flow" | "products" | "look" | "other";
+export type ChangeKind = "wording" | "flow" | "products" | "look" | "knowledge" | "other";
 export interface AgentChange {
   id: string; agentId: string; path: string; kind: ChangeKind; title: string; details: string; changedAt: string; by: string;
   compare: { days: number; before: { avg: number | null; count: number }; after: { avg: number | null; count: number }; afterIsComplete: boolean };
@@ -155,4 +155,49 @@ export const useSaveAgent = () => {
     mutationFn: ({ id, body }: { id?: string; body: AgentInput }) => (id ? updateData(`/tools/agents/${id}`, body) : postData("/tools/agents", body)),
     onSuccess: () => qc.invalidateQueries({ queryKey: AGENTS_KEY }),
   });
+};
+
+/* ---- the knowledge base of one agent: Q&A, uploaded sheets and web pages (Agent Creators only) ---- */
+export type KnowledgeKind = "qa" | "table" | "link";
+export type ColumnRole = "use" | "key" | "title" | "skip";
+export interface KnowledgeSource {
+  id: string; kind: KnowledgeKind; name: string; status: "draft" | "approved"; fileName: string; clientData: boolean;
+  columns: { name: string; role: "use" | "key" | "title" }[]; rowCount: number; qaCount: number; textChars: number; itemCount: number;
+  url: string; fetchedAt: string | null; changedSinceApproved: boolean; flags: { where: string; phrase: string }[];
+  approvedBy: string; approvedAt: string | null; createdByName: string; updatedAt: string; createdAt: string;
+  preview: { columns?: { name: string; role: string }[]; rows?: string[][]; qa?: { question: string; answer: string; sources: string }[]; text?: string };
+}
+export interface KnowledgeData {
+  agent: { id: string; name: string; sensitive: boolean };
+  allowedHosts: string[];
+  limits: { rows: number; columns: number; qa: number };
+  sources: KnowledgeSource[];
+}
+export interface QaRow { question: string; answer: string; sources?: string }
+export type KnowledgeBody =
+  | { kind: "qa"; name: string; qa: QaRow[] }
+  | { kind: "table"; name: string; fileName?: string; clientData?: boolean; headers: string[]; rows: string[][]; mapping: Record<string, ColumnRole> }
+  | { kind: "link"; name: string; url: string };
+
+const knowledgeKey = (slug: string) => ["tools", "agents", "knowledge", slug];
+export const useKnowledgeQuery = (slug: string | null) =>
+  useQuery<KnowledgeData>({ queryKey: knowledgeKey(slug ?? ""), queryFn: () => fetchData<KnowledgeData>(`/tools/agents/${slug}/knowledge`), enabled: !!slug, retry: false });
+export const useAddKnowledge = (slug: string) => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (body: KnowledgeBody) => postData(`/tools/agents/${slug}/knowledge`, body), onSuccess: () => qc.invalidateQueries({ queryKey: knowledgeKey(slug) }) });
+};
+export const useUpdateKnowledge = (slug: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { name?: string; status?: "draft" | "approved"; qa?: QaRow[] } }) => updateData(`/tools/agents/${slug}/knowledge/${id}`, body),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: knowledgeKey(slug) }); qc.invalidateQueries({ queryKey: CHANGES_KEY }); },
+  });
+};
+export const useRefreshKnowledge = (slug: string) => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => postData<{ changed: boolean }>(`/tools/agents/${slug}/knowledge/${id}/refresh`, {}), onSuccess: () => qc.invalidateQueries({ queryKey: knowledgeKey(slug) }) });
+};
+export const useDeleteKnowledge = (slug: string) => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => deleteData(`/tools/agents/${slug}/knowledge/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: knowledgeKey(slug) }); qc.invalidateQueries({ queryKey: CHANGES_KEY }); } });
 };

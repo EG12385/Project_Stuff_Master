@@ -69,6 +69,10 @@ export const runAgent = async ({ brief, question, context = [], user = null, dep
     if (stop) return finish(stop.mode === "block" ? "refused" : "handoff", stop.response);
     const limits = hits.filter((r) => r.mode === "limit");
 
+    // STEP 3b - nothing to answer from: hand over without asking the model. A model with no knowledge in front of it
+    // answers from its own memory, and that is exactly what an agent must never do.
+    if (!context.length) return finish("handoff", brief.messages.handoff, { flags: ["no knowledge found for this question"] });
+
     // STEP 4 - minimise and build the prompt
     const userPrompt = buildUserPrompt({ question: redact(raw), context, limits: limits.map((r) => r.response) });
 
@@ -94,6 +98,9 @@ export const runAgent = async ({ brief, question, context = [], user = null, dep
     const out = checkOutput(parsed, { ...brief.outputChecks, allowedSourceIds: context.map((c) => c.id) });
     if (!out.ok) return finish("unsure", brief.messages.handoff, { flags: [...state.flags, ...out.problems] });
     if (parsed.needs_handoff) return finish("handoff", `${parsed.answer}\n\n${brief.messages.handoff}`, { sources: parsed.sources });
+
+    // An answer that cites nothing is not grounded in the knowledge we gave the model: do not show it.
+    if (!parsed.sources.length) return finish("unsure", brief.messages.handoff, { flags: [...state.flags, "answer cites no source"] });
 
     // The approved wording of any "limit" rule is added after the model's answer, so it is always shown.
     const message = [parsed.answer, ...limits.map((r) => r.response)].join("\n\n");

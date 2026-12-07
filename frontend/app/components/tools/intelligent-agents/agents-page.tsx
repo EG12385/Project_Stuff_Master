@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { GraduationCap, MessageSquareText, Pencil, Plus } from "lucide-react";
+import { BookOpen, GraduationCap, MessageSquareText, Pencil, Plus } from "lucide-react";
 import { useAgentCatalog, useAgentFeedbackQuery } from "@/hooks/use-agents";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,6 +31,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit, showFeedback }: { a: Agent; 
             {a.hidden && <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Hidden</span>}
             {a.live && away && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Away</span>}
             {showFeedback && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=feedback&agent=${a.id}`}><MessageSquareText className="size-3.5" />Feedback</Link></Button>}
+            {a.canEdit && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=knowledge&agent=${a.id}`}><BookOpen className="size-3.5" />Knowledge</Link></Button>}
             {a.canEdit && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(a)}><Pencil className="size-3.5" />Edit</Button>}
           </div>
         </div>

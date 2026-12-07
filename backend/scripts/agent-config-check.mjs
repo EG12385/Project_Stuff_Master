@@ -50,8 +50,8 @@ check("C24", "cloud shows as off unless LLM_ALLOW_CLOUD is true", list.cloudAllo
 // ---- C25-C28: model choice and knowledge
 check("C25", "the agent's own model wins over the settings", pickModel({ agent: "wheeler", tier: "smart", model: "openai:gpt-4o" }, { LLM_SMART: "ollama:x:1b" }).provider === "openai");
 check("C26", "no choice falls back to the tier setting", pickModel({ agent: "x", tier: "fast" }, { LLM_FAST: "ollama:y:1b" }).model === "y:1b");
-check("C27", "an agent with no knowledge source hands everything over safely", (await knowledgeFor("newbie")("anything")).length === 0);
-check("C28", "Wheeler has a knowledge source", typeof knowledgeFor("wheeler") === "function" && knowledgeFor("wheeler") !== knowledgeFor("newbie"));
+check("C27", "every agent gets a knowledge loader (an agent with no knowledge hands everything over, see B18)", typeof knowledgeFor("newbie") === "function");
+check("C28", "Wheeler and a new agent each get their own loader", knowledgeFor("wheeler") !== knowledgeFor("newbie"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

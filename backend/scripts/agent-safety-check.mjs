@@ -111,6 +111,13 @@ await run("call me on 082 123 4567 about a VPBX", deps(good));
 check("B16 every question leaves exactly one audit row", saved.length === 1);
 check("B17 the audit row records the outcome and agent", saved[0].outcome === "answered" && saved[0].agent === "wheeler");
 
+let asked = 0;
+r = await run("Is there a backup if the fibre line goes down?", { ask: async () => { asked++; return { ok: true, text: "", data: good }; }, save: async () => "x" }, []);
+check("B18 no knowledge found: the agent hands over and the model is never asked", r.outcome === "handoff" && asked === 0 && r.message === wheeler.messages.handoff);
+
+r = await run("What is a VPBX?", deps({ ...good, sources: [] }));
+check("B19 an answer that cites no source is not shown", r.outcome === "unsure" && r.message === wheeler.messages.handoff);
+
 if (process.argv.includes("--live")) {
   console.log("\n--- PART C: the full pipeline with the REAL local model ---");
   const live = { save: async (info) => { saved.push(info); return "run"; } };

@@ -13,6 +13,7 @@ import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
 import { STATUS_KEYS } from "../agents/07-agent-config.js";
 import { askAgent, getRuns } from "../controllers/tools-agent-chat.js";
 import { getSwot, addSwotNote, deleteSwotNote } from "../controllers/tools-agent-swot.js";
+import { getKnowledge, addKnowledge, updateKnowledge, refreshKnowledge, deleteKnowledge } from "../controllers/tools-agent-knowledge.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -162,6 +163,26 @@ const agentBody = z.object({
   retiredReason: text(300).optional(),
 }).strict();
 router.get("/agents/models", ...staff, getModels);
+/* The knowledge base of one agent: Q&A, uploaded sheets and web pages. Draft until an Agent Creator approves. */
+const knowledgeBody = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("qa"), name: text(80).trim().min(1), qa: z.array(z.object({ question: text(400), answer: text(1200), sources: text(200).optional() }).strict()).max(500) }).strict(),
+  z.object({
+    kind: z.literal("table"), name: text(80).trim().min(1), fileName: text(120).optional(), clientData: z.boolean().optional(),
+    headers: z.array(z.unknown()).max(60), rows: z.array(z.array(z.unknown()).max(60)).max(6000),
+    mapping: z.record(z.string().max(120), z.enum(["use", "key", "title", "skip"])),
+  }).strict(),
+  z.object({ kind: z.literal("link"), name: text(80).trim().min(1), url: text(400) }).strict(),
+]);
+const knowledgeParams = z.object({ slug });
+const knowledgeId = z.object({ slug, id: z.string().regex(/^[a-f0-9]{24}$/) });
+router.get("/agents/:slug/knowledge", ...staff, validateRequest({ params: knowledgeParams }), getKnowledge);
+router.post("/agents/:slug/knowledge", ...staff, validateRequest({ params: knowledgeParams, body: knowledgeBody }), addKnowledge);
+router.put("/agents/:slug/knowledge/:id", ...staff, validateRequest({ params: knowledgeId, body: z.object({
+  name: text(80).trim().min(1).optional(), status: z.enum(["draft", "approved"]).optional(),
+  qa: z.array(z.object({ question: text(400), answer: text(1200), sources: text(200).optional() }).strict()).max(500).optional(),
+}).strict() }), updateKnowledge);
+router.post("/agents/:slug/knowledge/:id/refresh", ...staff, validateRequest({ params: knowledgeId }), refreshKnowledge);
+router.delete("/agents/:slug/knowledge/:id", ...staff, validateRequest({ params: knowledgeId }), deleteKnowledge);
 router.get("/agents", ...staff, getAgents);
 router.post("/agents", ...staff, validateRequest({ body: agentBody }), createAgent);
 router.put("/agents/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: agentBody }), updateAgent);
@@ -190,7 +211,7 @@ router.post(
     body: z.object({
       agentId: slug,
       path: z.string().regex(/^[a-z0-9-]{0,40}$/).optional(),
-      kind: z.enum(["wording", "flow", "products", "look", "other"]).optional(),
+      kind: z.enum(["wording", "flow", "products", "look", "knowledge", "other"]).optional(),
       title: text(120).min(1),
       details: text(1000).optional(),
       changedAt: z.string().max(40).optional(),

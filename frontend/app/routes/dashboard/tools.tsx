@@ -11,6 +11,7 @@ import { useRequestsQuery, useScenariosQuery } from "@/hooks/use-solutions-archi
 import { AgentsPage } from "@/components/tools/intelligent-agents/agents-page";
 import { FeedbackPage } from "@/components/tools/intelligent-agents/feedback-page";
 import { AgentsAcademyPage } from "@/components/tools/intelligent-agents/agents-academy-page";
+import { KnowledgePage } from "@/components/tools/intelligent-agents/knowledge-page";
 import { useAgentCatalog } from "@/hooks/use-agents";
 import { Badge } from "@/components/ui/badge";
 import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
@@ -183,8 +184,8 @@ export default function Tools() {
   const dropdown = !open
     ? { label: "Choose a tool", value: "all", onChange: go, items: [{ value: "all", label: "All tools", disabled: false }, ...toolItems] }
     : isAgents
-      ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams({ tool: "intelligent-agents", ...(v === "all" ? {} : { agent: v }), ...(params.get("view") === "feedback" ? { view: "feedback" } : {}) }),
-          items: [{ value: "all", label: params.get("view") === "feedback" ? "All agents (SWOT)" : "All agents", disabled: false }, ...agentList.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
+      ? { label: "Choose an agent", value: agentId ?? "all", onChange: (v: string) => setParams({ tool: "intelligent-agents", ...(v === "all" ? {} : { agent: v }), ...(["feedback", "knowledge"].includes(params.get("view") ?? "") ? { view: params.get("view")! } : {}) }),
+          items: [{ value: "all", label: params.get("view") === "feedback" ? "All agents (SWOT)" : params.get("view") === "knowledge" ? "Choose an agent" : "All agents", disabled: false }, ...agentList.map((a) => ({ value: a.id, label: `${a.name}, ${a.role}`, disabled: false }))] }
     : isArchitect
       ? { label: "Choose a scenario", value: scenarioId ?? "all", onChange: (v: string) => selectScenario(v === "all" ? null : v),
           items: [{ value: "all", label: "All scenarios", disabled: false }, ...(scenarioList.data?.scenarios ?? []).map((s) => ({ value: s.id, label: s.title, disabled: false }))] }
@@ -220,7 +221,7 @@ export default function Tools() {
       {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
       ) : isAgents ? (
-        params.get("view") === "feedback" ? <FeedbackPage agentId={agentId} /> : params.get("view") === "academy" ? <AgentsAcademyPage /> : <AgentsPage agentId={agentId} />
+        params.get("view") === "feedback" ? <FeedbackPage agentId={agentId} /> : params.get("view") === "academy" ? <AgentsAcademyPage /> : params.get("view") === "knowledge" ? <KnowledgePage agentId={agentId} /> : <AgentsPage agentId={agentId} />
       ) : open?.id === "solutions-architect" ? (
         <SolutionsArchitectTool mode={architectMode} onMode={setArchitectMode} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (

@@ -5,13 +5,33 @@
 // This file only holds what is still written in code:
 //   CODE_BRIEFS  an agent's numbered safe rules and approved wording (briefs/<slug>.js). An agent without one starts
 //                with the generic rules in 07-agent-config.js. These move into the knowledge base in a later step.
-//   KNOWLEDGE    where an agent's knowledge comes from. Wheeler reads the Product Wheel. An agent without an entry has
-//                no knowledge yet, so it will hand over every question (safe, and visible in the questions log).
+//   KNOWLEDGE    knowledge that comes from inside SLiM rather than from the knowledge base. Wheeler reads the Product Wheel.
+//
+// knowledgeFor(slug) = that code knowledge PLUS the approved sources in the knowledge base (agents/09-knowledge.js),
+// ranked together, best four. An agent with neither has no knowledge and hands every question over (safe, and visible
+// in the questions log).
 
 import * as wheeler from "./briefs/wheeler.js";
 import { wheelerContext } from "./05-wheeler-knowledge.js";
+import { score } from "./05-wheeler-knowledge.js";
+import { approvedKnowledge } from "./09-knowledge.js";
 
 export const CODE_BRIEFS = { wheeler };
-const KNOWLEDGE = { wheeler: wheelerContext };
+const CODE_KNOWLEDGE = { wheeler: wheelerContext };
 
-export const knowledgeFor = (slug) => KNOWLEDGE[slug] || (async () => []);
+export const MAX_ITEMS = 4;
+
+export const knowledgeFor = (slug) => {
+  const fromCode = CODE_KNOWLEDGE[slug] || (async () => []);
+  const fromBase = approvedKnowledge(slug);
+  return async (question) => {
+    const [a, b] = await Promise.all([fromCode(question), fromBase(question)]);
+    const seen = new Set();
+    return [...a, ...b]
+      .filter((i) => (seen.has(i.id) ? false : seen.add(i.id)))
+      .map((item) => ({ item, s: score(item, question) }))
+      .sort((x, y) => y.s - x.s)
+      .slice(0, MAX_ITEMS)
+      .map((x) => x.item);
+  };
+};

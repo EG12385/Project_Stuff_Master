@@ -8,7 +8,7 @@ const agentChangeSchema = new Schema(
   {
     agentId: { type: String, required: true, index: true }, // e.g. "archie"
     path: { type: String, default: "" }, // one conversation ("phone-system"), or "" for the whole agent
-    kind: { type: String, enum: ["wording", "flow", "products", "look", "other"], default: "other" },
+    kind: { type: String, enum: ["wording", "flow", "products", "look", "knowledge", "other"], default: "other" },
     title: { type: String, required: true, trim: true },
     details: { type: String, default: "" },
     changedAt: { type: Date, required: true }, // when the change went live (can be set to an earlier day)
