@@ -40,7 +40,7 @@ function Section({ title, blurb, empty, children, count }: { title: string; blur
 }
 
 export function AgentsAcademyPage() {
-  const { agents, isAdmin, isLoading } = useAgentCatalog();
+  const { agents, isLoading } = useAgentCatalog();
   const [editing, setEditing] = useState<Agent | null>(null);
   const retired = agents.filter((a) => a.status === "retired");
   const joiners = agents.filter((a) => a.status !== "retired" && !a.published);
@@ -60,10 +60,10 @@ export function AgentsAcademyPage() {
       </Section>
 
       <Section title="Retired" count={retired.length} blurb="Agents that were permanently removed. Their ratings and history are kept." empty="No agent has retired yet.">
-        {retired.map((a) => <Row key={a.id} a={a} onEdit={isAdmin ? setEditing : undefined} line={`Retired ${date(a.retiredAt)}${a.retiredReason ? `. ${a.retiredReason}` : ""}`} />)}
+        {retired.map((a) => <Row key={a.id} a={a} onEdit={setEditing} line={`Retired ${date(a.retiredAt)}${a.retiredReason ? `. ${a.retiredReason}` : ""}`} />)}
       </Section>
 
-      <AgentEditor open={editing !== null} agent={editing} usedColors={agents.map((a) => a.colorId)} isAdmin={isAdmin} onClose={() => setEditing(null)} />
+      <AgentEditor open={editing !== null} agent={editing} usedColors={agents.map((a) => a.colorId)} onClose={() => setEditing(null)} />
     </div>
   );
 }

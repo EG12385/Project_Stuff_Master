@@ -194,9 +194,8 @@ const exportCsv = async (req, res) => {
 // Agent Creator access ("agents:manage") is the ONLY thing that lets someone add or edit an agent, and it applies to
 // every agent. Admins and Super Admins have it automatically. Agents are never deleted: a removed agent is retired.
 //
-// Interim approval rule (until the test pack and approval step is built): a Joiner (not published) can be edited
-// freely by any Agent Creator. Publishing an agent, and changing the prompt, model or data setting of a published agent,
-// needs the admin tier. That way nothing a creator types reaches staff without a second person's say-so.
+// Approval is the Agent Creators' own job (decided by Estelle, 2026-12-07): any Agent Creator can publish an agent,
+// change a live agent, retire it or bring it back. No one else, not even by role: admins hold the permission automatically.
 const canEditAgent = (user) => hasSpecial(user, MANAGE_KEY);
 
 const configOf = (a) => ({
@@ -283,7 +282,7 @@ const createAgent = async (req, res) => {
       hidden: !!b.hidden, order: (last?.order ?? -1) + 1,
       ...(b.prompt ? { prompt: cleanPrompt(b.prompt) } : {}),
       model: b.model || "", tier: b.tier || "smart", sensitive: !!b.sensitive,
-      published: false, status: "active", // a new agent is always a Joiner until an admin publishes it
+      published: false, status: "active", // a new agent is always a Joiner until an Agent Creator publishes it
       createdBy: req.user._id, createdByName: req.user.name || "", updatedBy: req.user._id, updatedByName: req.user.name || "",
     });
     res.status(201).json(toApiAgent(agent.toObject(), req.user));
@@ -301,12 +300,6 @@ const updateAgent = async (req, res) => {
     const agent = await Agent.findOne({ slug: req.params.slug });
     if (!agent) return res.status(404).json({ message: "Agent not found" });
     const b = req.body;
-    const admin = isAdminTier(req.user);
-
-    // Bringing a retired agent back is an admin's decision.
-    if (agent.status === "retired" && b.status && b.status !== "retired" && !admin) {
-      return res.status(403).json({ message: "Only an admin can bring a retired agent back" });
-    }
     if (b.status === "retired" && agent.status !== "retired" && !(b.retiredReason || "").trim()) {
       return res.status(400).json({ message: "Please say why the agent is being retired" });
     }
@@ -325,12 +318,6 @@ const updateAgent = async (req, res) => {
     if (b.tier !== undefined && b.tier !== agent.tier) behaviour.tier = b.tier;
     if (b.sensitive !== undefined && !!b.sensitive !== !!agent.sensitive) behaviour.sensitive = !!b.sensitive;
     if (b.published !== undefined && !!b.published !== !!agent.published) behaviour.published = !!b.published;
-    if (Object.keys(behaviour).length && agent.published && !admin) {
-      return res.status(403).json({ message: "This agent is live. Changes to its prompt, model or data setting need an admin to approve them." });
-    }
-    if (behaviour.published === true && !admin) {
-      return res.status(403).json({ message: "Only an admin can publish an agent" });
-    }
     if (behaviour.model !== undefined || behaviour.sensitive !== undefined) {
       const problem = await checkModel(behaviour.model ?? agent.model ?? "", behaviour.sensitive ?? !!agent.sensitive);
       if (problem) return res.status(400).json({ message: problem });

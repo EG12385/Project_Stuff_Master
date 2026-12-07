@@ -67,7 +67,7 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
   // Ratings are only visible to people with the agents permission, admins and super admins (others get a 403 and see no button).
   const feedback = useAgentFeedbackQuery(true);
   const flagged = feedback.data?.byPath.filter((p) => p.flagged).length ?? 0;
-  const { agents, canCreate, isAdmin, isLoading } = useAgentCatalog();
+  const { agents, canCreate, isLoading } = useAgentCatalog();
   // The editor: null = closed, "new" = adding, otherwise the agent being changed.
   const [editing, setEditing] = useState<Agent | "new" | null>(null);
   // Retired agents live in the Agents Academy, not on the main page.
@@ -91,7 +91,7 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
         {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} showFeedback={!!feedback.data} />)}
       </div>
       {!isLoading && shown.length === 0 && <p className="text-sm text-muted-foreground">No agents to show yet.{canCreate ? " Use Add agent to create the first one." : ""}</p>}
-      <AgentEditor open={editing !== null} agent={editing === "new" ? null : editing} usedColors={agents.map((a) => a.colorId)} isAdmin={isAdmin} onClose={() => setEditing(null)} />
+      <AgentEditor open={editing !== null} agent={editing === "new" ? null : editing} usedColors={agents.map((a) => a.colorId)} onClose={() => setEditing(null)} />
       <AgentDemo agent={demo} onClose={() => setDemo(null)} />
       <AgentChat agent={chat} onClose={() => setChat(null)} />
     </div>

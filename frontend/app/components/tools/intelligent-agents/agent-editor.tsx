@@ -59,7 +59,7 @@ const Note = ({ children, tone = "info" }: { children: React.ReactNode; tone?: "
   <p className={`rounded-lg border px-3 py-2 text-sm ${tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : "bg-muted/50 text-muted-foreground"}`}>{children}</p>
 );
 
-export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { open: boolean; agent: Agent | null; usedColors: string[]; isAdmin: boolean; onClose: () => void }) {
+export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolean; agent: Agent | null; usedColors: string[]; onClose: () => void }) {
   const save = useSaveAgent();
   const models = useAgentModels(open);
   const [f, setF] = useState<Form>(() => blank(usedColors));
@@ -67,8 +67,6 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
   useEffect(() => { if (open) { setF(agent ? fromAgent(agent) : blank(usedColors)); setTab("card"); } }, [open, agent]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((s) => ({ ...s, [k]: v }));
 
-  // A live agent's prompt, model and data setting only change with an admin's approval (see the server's interim rule).
-  const locked = !!agent?.published && !isAdmin;
   const wasRetired = agent?.status === "retired";
 
   const items = lines(f.knowledge);
@@ -88,11 +86,11 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
       name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), hidden: f.hidden,
       prompt: { role: f.pRole, knows: f.pKnows, neverDo: lines(f.pNever), howTo: lines(f.pHowTo), examples: f.examples },
       model: f.model, tier: f.tier, sensitive: f.sensitive,
-      ...(isAdmin ? { published: f.published } : {}),
+      published: f.published,
       ...(agent ? { status: f.status, statusNote: f.statusNote.trim(), retiredReason: f.retiredReason.trim() } : {}),
     };
     save.mutate({ id: agent?.id, body }, {
-      onSuccess: () => { toast.success(agent ? "Agent saved" : "Agent added. It is a Joiner until an admin publishes it."); onClose(); },
+      onSuccess: () => { toast.success(agent ? "Agent saved" : "Agent added. It is a Joiner until you publish it."); onClose(); },
       onError: (e: any) => toast.error(e?.response?.data?.message || "Could not save the agent."),
     });
   };
@@ -170,24 +168,23 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
               <Note>
                 This is the agent&apos;s system prompt, written in boxes. The platform adds the locked parts itself (text from outside is data, never orders; the answer format; the safe rules and approved refusal wording), so a prompt cannot switch the safety checks off.
               </Note>
-              {locked && <Note tone="warn">This agent is live. Its prompt can only be changed with an admin&apos;s approval, so these boxes are read-only for you.</Note>}
               <Field label="Role" hint="Who the agent is, who it talks to and how it should sound.">
-                <Textarea rows={4} maxLength={1500} disabled={locked} value={f.pRole} onChange={(e) => set("pRole", e.target.value)} placeholder="You are Wheeler, the product guide for ICTGlobe..." />
+                <Textarea rows={4} maxLength={1500} value={f.pRole} onChange={(e) => set("pRole", e.target.value)} placeholder="You are Wheeler, the product guide for ICTGlobe..." />
               </Field>
               <Field label="What the agent knows" hint="What it may use to answer. Say that it must not use anything else, and what to do when the answer is not there.">
-                <Textarea rows={3} maxLength={1500} disabled={locked} value={f.pKnows} onChange={(e) => set("pKnows", e.target.value)} placeholder="You know ONLY what is inside <knowledge>..." />
+                <Textarea rows={3} maxLength={1500} value={f.pKnows} onChange={(e) => set("pKnows", e.target.value)} placeholder="You know ONLY what is inside <knowledge>..." />
               </Field>
               <Field label="Never do" hint="Hard limits. One per line.">
-                <Textarea rows={5} disabled={locked} value={f.pNever} onChange={(e) => set("pNever", e.target.value)} placeholder={"Never give a price or a quote.\nNever promise anything."} />
+                <Textarea rows={5} value={f.pNever} onChange={(e) => set("pNever", e.target.value)} placeholder={"Never give a price or a quote.\nNever promise anything."} />
               </Field>
               <Field label="How to answer" hint="Length, style, what to include. One per line.">
-                <Textarea rows={5} disabled={locked} value={f.pHowTo} onChange={(e) => set("pHowTo", e.target.value)} placeholder={"At most 4 short sentences.\nName the product exactly as in the knowledge."} />
+                <Textarea rows={5} value={f.pHowTo} onChange={(e) => set("pHowTo", e.target.value)} placeholder={"At most 4 short sentences.\nName the product exactly as in the knowledge."} />
               </Field>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium">Example answers</Label>
-                  <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={locked || f.examples.length >= 6} onClick={() => set("examples", [...f.examples, { question: "", answer: "", sources: "", handoff: false }])}>
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={f.examples.length >= 6} onClick={() => set("examples", [...f.examples, { question: "", answer: "", sources: "", handoff: false }])}>
                     <Plus className="size-3.5" />Add example
                   </Button>
                 </div>
@@ -195,13 +192,13 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
                 {f.examples.map((e, i) => (
                   <div key={i} className="space-y-2 rounded-lg border p-3">
                     <div className="flex items-start gap-2">
-                      <Input aria-label={`Example ${i + 1} question`} disabled={locked} maxLength={300} value={e.question} onChange={(ev) => setExample(i, { question: ev.target.value })} placeholder="Question" />
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove example ${i + 1}`} disabled={locked} onClick={() => set("examples", f.examples.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>
+                      <Input aria-label={`Example ${i + 1} question`} maxLength={300} value={e.question} onChange={(ev) => setExample(i, { question: ev.target.value })} placeholder="Question" />
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove example ${i + 1}`} onClick={() => set("examples", f.examples.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>
                     </div>
-                    <Textarea aria-label={`Example ${i + 1} answer`} rows={2} disabled={locked} maxLength={800} value={e.answer} onChange={(ev) => setExample(i, { answer: ev.target.value })} placeholder="The answer you approve" />
+                    <Textarea aria-label={`Example ${i + 1} answer`} rows={2} maxLength={800} value={e.answer} onChange={(ev) => setExample(i, { answer: ev.target.value })} placeholder="The answer you approve" />
                     <div className="flex flex-wrap items-center gap-3">
-                      <Input aria-label={`Example ${i + 1} sources`} className="max-w-xs" disabled={locked} maxLength={200} value={e.sources} onChange={(ev) => setExample(i, { sources: ev.target.value })} placeholder="Source ids, comma separated" />
-                      <label className="flex items-center gap-2 text-sm"><Checkbox disabled={locked} checked={e.handoff} onCheckedChange={(v) => setExample(i, { handoff: v === true })} />Hands over to a person</label>
+                      <Input aria-label={`Example ${i + 1} sources`} className="max-w-xs" maxLength={200} value={e.sources} onChange={(ev) => setExample(i, { sources: ev.target.value })} placeholder="Source ids, comma separated" />
+                      <label className="flex items-center gap-2 text-sm"><Checkbox checked={e.handoff} onCheckedChange={(v) => setExample(i, { handoff: v === true })} />Hands over to a person</label>
                     </div>
                   </div>
                 ))}
@@ -210,9 +207,8 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
 
             {/* ---------- MODEL & DATA ---------- */}
             <TabsContent value="model" className="space-y-4">
-              {locked && <Note tone="warn">This agent is live. Its model and data setting can only be changed with an admin&apos;s approval.</Note>}
               <Field label="Language model" hint="Only models that are set up on the server can be chosen: local models installed in Ollama, and OpenAI or Claude when a key is in the server's .env file and cloud is switched on.">
-                <Select value={f.model || "default"} disabled={locked} onValueChange={(v) => set("model", v === "default" ? "" : v)}>
+                <Select value={f.model || "default"} onValueChange={(v) => set("model", v === "default" ? "" : v)}>
                   <SelectTrigger className="w-full" aria-label="Language model"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="default">Server default for the chosen speed</SelectItem>
@@ -238,13 +234,13 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
                 </ul>
               </div>
               <Field label="Speed" hint="Quick models suit sorting and checking. Stronger models suit writing explanations. It only matters when no specific model is chosen above.">
-                <Select value={f.tier} disabled={locked} onValueChange={(v) => set("tier", v as "fast" | "smart")}>
+                <Select value={f.tier} onValueChange={(v) => set("tier", v as "fast" | "smart")}>
                   <SelectTrigger className="w-full sm:w-64" aria-label="Speed"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="smart">Stronger (writing answers)</SelectItem><SelectItem value="fast">Quick (sorting, checking)</SelectItem></SelectContent>
                 </Select>
               </Field>
               <label className="flex items-start gap-2 text-sm">
-                <Checkbox checked={f.sensitive} disabled={locked} onCheckedChange={(v) => set("sensitive", v === true)} className="mt-0.5" />
+                <Checkbox checked={f.sensitive} onCheckedChange={(v) => set("sensitive", v === true)} className="mt-0.5" />
                 <span><span className="font-medium">This agent reads client data.</span> <span className="text-muted-foreground">It will then only ever use a local model, so client details never leave the server.</span></span>
               </label>
               <Note>Agents never connect to Metabase or Aluxium themselves. Their knowledge is a copy that is brought into SLiM and checked first (the Knowledge step, coming next).</Note>
@@ -256,12 +252,11 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
                 <Field label="Status" hint="Anything other than Active switches the agent off. The server enforces it, so nobody can reach the agent another way.">
                   <div className="space-y-2" role="radiogroup" aria-label="Status">
                     {STATUS_OPTIONS.map((s) => {
-                      const off = wasRetired && !isAdmin && s.key !== "retired";
                       return (
                         <button
-                          key={s.key} type="button" role="radio" aria-checked={f.status === s.key} disabled={off}
+                          key={s.key} type="button" role="radio" aria-checked={f.status === s.key}
                           onClick={() => set("status", s.key)}
-                          className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors disabled:opacity-50 ${f.status === s.key ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
+                          className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors ${f.status === s.key ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                         >
                           <span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${f.status === s.key ? "border-primary bg-primary" : ""}`}>{f.status === s.key && <Check className="size-3 text-primary-foreground" strokeWidth={3} />}</span>
                           <span><span className="font-medium">{s.label}</span><span className="block text-muted-foreground">{s.help}</span></span>
@@ -280,17 +275,13 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
                     <Textarea rows={3} maxLength={300} value={f.retiredReason} onChange={(e) => set("retiredReason", e.target.value)} />
                   </Field>
                 )}
-                {wasRetired && <Note>Retired {agent.retiredAt ? new Date(agent.retiredAt).toLocaleDateString("en-ZA") : ""}{agent.retiredReason ? `: ${agent.retiredReason}` : ""}. Only an admin can bring it back.</Note>}
+                {wasRetired && <Note>Retired {agent.retiredAt ? new Date(agent.retiredAt).toLocaleDateString("en-ZA") : ""}{agent.retiredReason ? `: ${agent.retiredReason}` : ""}. To bring it back, choose a different status.</Note>}
 
                 <div className="border-t pt-4">
-                  {isAdmin ? (
-                    <label className="flex items-start gap-2 text-sm">
-                      <Checkbox checked={f.published} onCheckedChange={(v) => set("published", v === true)} className="mt-0.5" />
-                      <span><span className="font-medium">Published: staff can ask this agent.</span> <span className="text-muted-foreground">Untick to take it back to training (a Joiner). Role and What the agent knows must be filled in first.</span></span>
-                    </label>
-                  ) : (
-                    <Note>{agent.published ? "This agent is published." : "This agent is a Joiner. An admin publishes it once it is ready."}</Note>
-                  )}
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox checked={f.published} onCheckedChange={(v) => set("published", v === true)} className="mt-0.5" />
+                    <span><span className="font-medium">Published: staff can ask this agent.</span> <span className="text-muted-foreground">Untick to take it back to training (a Joiner). Role and What the agent knows must be filled in first.</span></span>
+                  </label>
                 </div>
               </TabsContent>
             )}
@@ -305,7 +296,7 @@ export function AgentEditor({ open, agent, usedColors, isAdmin, onClose }: { ope
                 <p className="text-sm text-muted-foreground">{preview.role}</p>
               </div>
             </div>
-            {!agent && <p className="text-xs text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Planning in Progress!&rdquo; until an admin publishes it.</p>}
+            {!agent && <p className="text-xs text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Planning in Progress!&rdquo; until an Agent Creator publishes it.</p>}
           </div>
         </div>
 
