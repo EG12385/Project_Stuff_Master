@@ -102,7 +102,10 @@ const factText = (code, source, rows) => {
     }).filter(Boolean);
     return `${i + 1}) ${parts.join("; ")}`;
   });
-  return `${head} Current services: ${lines.join(" ")}`.slice(0, 2500);
+  // Say plainly what this sheet does NOT hold, so the model never mistakes missing information for "nothing to report".
+  const gaps = [L.product < 0 && "product names", L.start < 0 && "service start dates", (L.start < 0 || L.term < 0) && "contract end dates"].filter(Boolean);
+  const note = gaps.length ? ` NOT in this data (you cannot tell): ${gaps.join(", ")}.` : "";
+  return (`${head} Current services: ${lines.join(" ")}`.slice(0, 2400) + note);
 };
 
 const terms = (text) => String(text || "").split(/[|;]/).map((t) => tidy(t)).filter(Boolean);

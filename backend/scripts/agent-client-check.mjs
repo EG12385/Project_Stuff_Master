@@ -89,5 +89,12 @@ check("L38", "an answer with a price is refused", !checkOutput({ ...okAnswer, an
 check("L39", "Ledger is marked as reading client data (local model only)", ledger.sensitive === true && ledger.startPublished === false);
 check("L40", "Ledger has the three client messages", !!ledger.messages.needClient && !!ledger.messages.notFound && !!ledger.messages.oneClient);
 
+// ---- what the data does not hold
+const dropped = (x) => /start|term|product|service/i.test(x.name);
+const noDates = { ...clientSource, columns: clientSource.columns.filter((x) => !dropped(x)), rows: clientSource.rows.map((r) => r.filter((_, j) => !dropped(clientSource.columns[j]))) };
+const nd = analyse({ question: "DEMO001 anything to review?", user: creator, clientSources: [noDates], pairSources: [], now });
+check("L41", "a sheet with no products or dates says so in the fact sheet", /NOT in this data \(you cannot tell\): product names, service start dates, contract end dates/.test(nd.context[0]?.text || ""), (nd.context[0]?.text || "").slice(-140));
+check("L42", "a full sheet carries no such warning", !/NOT in this data/.test(d1.context[0].text));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
