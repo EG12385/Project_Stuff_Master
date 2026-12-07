@@ -20,7 +20,7 @@ import { approvedKnowledge } from "./09-knowledge.js";
 export const CODE_BRIEFS = { wheeler, ledger };
 const CODE_KNOWLEDGE = { wheeler: wheelerContext };
 
-export const MAX_ITEMS = 4;
+export const MAX_ITEMS = 6; // was 4: comparison questions need three or four products plus an approved answer
 
 export const knowledgeFor = (slug) => {
   const fromCode = CODE_KNOWLEDGE[slug] || (async () => []);

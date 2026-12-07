@@ -69,5 +69,19 @@ check("K36", "a long page is cut into short items", linkItems.length > 3 && link
 check("K37", "every item id is safe to use in the prompt", [...qaItems, ...tblItems, ...linkItems].every((i) => /^[\w.-]+$/.test(i.id)));
 check("K38", "the preview shows a few rows, not everything", previewOf({ kind: "table", columns: [], rows: Array.from({ length: 50 }, () => ["x"]) }).rows.length === 8);
 
+// ---- K39-K44: Wheeler's fuller product text, everyday words, and approved answers kept whole
+import { toFullItem, toItem, score, retrieve } from "../agents/05-wheeler-knowledge.js";
+const cat = { name: "Voice & Collaboration" };
+const mk = (slug, name, extra = {}) => ({ slug, name, what: `${name} is a phone system.`, ideal: ["Small businesses"], benefits: ["No hardware"], ...extra });
+const vpbx = mk("vpbx", "VPBX Cloud PBX", { opp: "Solves the ageing PBX problem.", ask: ["What happens to calls when nobody is at reception?"], help: "A person can quote it as a bundle." });
+const fttb = { slug: "fttb", name: "Business Fibre (FTTB)", what: "Fast dedicated fibre internet.", ideal: ["Head offices"], benefits: ["Consistent speed"] };
+check("K39", "Wheeler's product text carries the reseller view; the short text does not", /Problem it solves: Solves the ageing PBX/.test(toFullItem(cat, vpbx).text) && /Good question to ask the client/.test(toFullItem(cat, vpbx).text) && /How ICTGlobe helps/.test(toFullItem(cat, vpbx).text) && !/Problem it solves/.test(toItem(cat, vpbx).text));
+check("K40", "contact details are never part of a product item", !/@|\b0\d{2} ?\d{3} ?\d{4}\b/.test(toFullItem(cat, { ...vpbx, contact: "a@b.co.za 011 555 1234" }).text));
+const items = [toFullItem(cat, vpbx), toFullItem(cat, mk("snaptel", "Snaptel Cloud PBX")), toFullItem(cat, fttb)];
+check("K41", "'phone system' ranks the PBX products first without the word PBX", retrieve(items, "which phone system suits a small office?").slice(0, 2).map((i) => i.id).sort().join() === "snaptel,vpbx");
+check("K42", "'backup line' finds failover products by everyday words", score({ id: "lte", name: "LTE & 5G", text: "LTE & 5G. Backup internet." }, "what can I sell as a backup line?") >= 3);
+check("K43", "an approved answer of 1200 characters is kept whole", sourceItems({ _id: "s1", kind: "qa", qa: [{ question: "Q?", answer: "x".repeat(1190) }] })[0].text.length > 1190);
+check("K44", "without an everyday word nothing changes: 'who is business fibre for?' still finds fibre", retrieve(items, "who is business fibre for?")[0].id === "fttb");
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

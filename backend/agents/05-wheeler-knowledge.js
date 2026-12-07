@@ -42,6 +42,27 @@ export const toItem = (category, p) => ({
   ].filter(Boolean).join(" ").slice(0, MAX_ITEM_CHARS),
 });
 
+// Wheeler's own, fuller version of a product: it ALSO carries the reseller view (the problem it solves, the question to ask the
+// client and how ICTGlobe helps), because Wheeler's readers are our own sales people and resellers. Contact details stay out.
+// Other agents (the web review) keep using the shorter toItem above.
+const MAX_FULL_CHARS = 1300;
+export const toFullItem = (category, p) => ({
+  id: p.slug,
+  name: p.name,
+  category: category.name,
+  text: [
+    `${p.name} (${category.name}).`,
+    sentence("", p.what),
+    sentence("Offer: ", p.offer),
+    sentence("Suits: ", p.ideal),
+    sentence("Benefits: ", p.benefits),
+    sentence("Problem it solves: ", p.opp),
+    sentence("Good question to ask the client: ", p.ask),
+    sentence("How ICTGlobe helps: ", p.help),
+    sentence("Technical: ", p.tech),
+  ].filter(Boolean).join(" ").slice(0, MAX_FULL_CHARS),
+});
+
 // -------------------------------------------------------------------------------------
 // PART 2 - CHOOSING THE ITEMS FOR ONE QUESTION
 // -------------------------------------------------------------------------------------
@@ -56,10 +77,42 @@ const STOPWORDS = new Set((
 const words = (text) =>
   tidy(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
 
+// Everyday words reps use that are not the product's own words. When the phrase is in the question, the words after it are
+// added, so "which phone system?" also finds the PBX products and "backup line" finds LTE and microwave. Easy to extend.
+export const SYNONYMS = [
+  [/phone system|telephone system|business phone|ip phone|voip|hosted phone|call routing|ivr|switchboard/, "pbx voice"],
+  [/phone line|telephone line|landline|isdn|call bundle|phone number|number port|porting/, "sip voice line trunk"],
+  [/teams/, "teams microsoft"],
+  [/backup line|back-?up connection|failover|redundan|fallback|second line|connection goes down|fibre (is )?down/, "lte microwave failover"],
+  [/internet|connectivity|broadband|isp\b|data line/, "fibre"],
+  [/wireless|radio|line of sight|no fibre|fibre (is )?not available/, "microwave lte"],
+  [/mobile data|sim card|\b4g\b|\b5g\b/, "lte"],
+  [/satellite|starlink|remote site|farm|mine|mining|rural/, "vsat satellite"],
+  [/reseller|resell|white.?label|your own brand|own brand/, "multi-link iml ictninja"],
+  [/email|e-mail|mailbox|mail hosting|webmail/, "icewarp microsoft"],
+  [/office 365|o365|microsoft licen|m365/, "microsoft m365"],
+  [/back ?up|restore|ransomware|disaster|recovery|continuity|downtime/, "storvault bcdr"],
+  [/server|virtual machine|\bvps\b|cloud hosting|hosted server/, "cloud virtual servers"],
+  [/rack|data cent|datacent|interconnect/, "colocation"],
+  [/firewall|security|cyber|antivirus|hacker|attack/, "firewall faas"],
+  [/it support|help ?desk|msp\b|managed service|no it (person|staff)/, "managed it"],
+  [/call record|recording|dispute|compliance|popia/, "callvault recording"],
+  [/call analytic|speech|sentiment|coach/, "callai"],
+  [/missed call|call report|call cost|dashboard/, "calltms"],
+  [/crm|contact cent|call cent|dialler|dialer|customer record/, "aluxium crm"],
+  [/sla\b|service level|uptime commitment|tender/, "sla"],
+  [/marketing|leads|brand awareness/, "ictdigital marketing"],
+  [/training|learn|onboard staff/, "academy"],
+];
+const synonymWords = (question) => {
+  const q = tidy(question);
+  return SYNONYMS.filter(([re]) => re.test(q)).flatMap(([, add]) => words(add));
+};
+
 // Score = a product name found in the question counts most, then words from its name, then other words.
 export const score = (item, question) => {
   const q = tidy(question);
-  const qWords = new Set(words(question));
+  const qWords = new Set([...words(question), ...synonymWords(question)]);
   const nameWords = words(item.name);
   let s = 0;
   if (q.includes(tidy(item.name))) s += 10;
@@ -82,11 +135,12 @@ export const retrieve = (items, question, { max = 4, minScore = 3 } = {}) =>
 // PART 3 - LOADING THE CATALOGUE
 // -------------------------------------------------------------------------------------
 // Read fresh for every question, so a product edited in the Product Wheel is known to Wheeler straight away.
-export const loadCatalogue = async () => {
+export const loadCatalogue = async (full = false) => {
   const { default: ProductCategory } = await import("../models/tools-product-category.js");
   const categories = await ProductCategory.find().sort({ order: 1 }).lean();
-  return categories.flatMap((c) => (c.products || []).map((p) => toItem(c, p)));
+  return categories.flatMap((c) => (c.products || []).map((p) => (full ? toFullItem(c, p) : toItem(c, p))));
 };
 
-// What the chat route calls: the knowledge items for this question.
-export const wheelerContext = async (question) => retrieve(await loadCatalogue(), question);
+// What the chat route calls: the knowledge items for this question (Wheeler gets the fuller product text).
+// The knowledge base (agents/index.js) adds its approved sources and keeps the best few of all together.
+export const wheelerContext = async (question) => retrieve(await loadCatalogue(true), question, { max: 6 });

@@ -170,6 +170,7 @@ export const hashText = (t) => crypto.createHash("sha256").update(String(t)).dig
 // PART 3 - SOURCE -> KNOWLEDGE ITEMS
 // -------------------------------------------------------------------------------------
 const MAX_ITEM = 900; // short items matter most for the small local model
+const MAX_QA_ITEM = 1500; // an approved answer (up to 1200 characters) is kept whole
 
 const chunk = (text) => {
   const out = []; let cur = "";
@@ -183,7 +184,7 @@ const chunk = (text) => {
 export const sourceItems = (s) => {
   const id = String(s._id);
   if (s.kind === "qa") {
-    return (s.qa || []).map((q, i) => ({ id: `${id}-q${i}`, name: q.question, text: `Question: ${q.question} Approved answer: ${q.answer}`.slice(0, MAX_ITEM) }));
+    return (s.qa || []).map((q, i) => ({ id: `${id}-q${i}`, name: q.question, text: `Question: ${q.question} Approved answer: ${q.answer}`.slice(0, MAX_QA_ITEM) }));
   }
   if (s.kind === "table") {
     if (s.clientData || (s.purpose && s.purpose !== "knowledge")) return []; // client data is looked up by client code; add-on rules and product names are used by code. None is searched by words
@@ -214,5 +215,5 @@ export const previewOf = (s, n = 8) => {
 export const approvedKnowledge = (agentSlug) => async (question) => {
   const { default: AgentKnowledge } = await import("../models/tools-agent-knowledge.js");
   const sources = await AgentKnowledge.find({ agent: agentSlug, status: "approved" }).lean();
-  return retrieve(sources.flatMap(sourceItems), question);
+  return retrieve(sources.flatMap(sourceItems), question, { max: 6 });
 };
