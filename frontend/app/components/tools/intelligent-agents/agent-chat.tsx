@@ -82,6 +82,12 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
   const [mood, setMood] = useState<Mood>("idle");
   const [rating, setRating] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const [waited, setWaited] = useState(0);
+  useEffect(() => {
+    if (!ask.isPending) { setWaited(0); return; }
+    const t = setInterval(() => setWaited((w) => w + 1), 1000);
+    return () => clearInterval(t);
+  }, [ask.isPending]);
   const answers = msgs.filter((m) => m.from === "agent").length;
 
   const reset = () => { setMsgs([]); setDraft(""); setMood("idle"); setRating(false); };
@@ -116,7 +122,7 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
             <div className="flex flex-col items-center justify-center gap-2 p-4" style={{ background: ART_BG }}>
               <div className="aspect-[16/10] w-full max-w-[340px]"><AgentAvatar agent={agent} mood={mood} gesture={null} index={1} /></div>
               <p className="text-sm font-semibold text-white">{agent.name}</p>
-              <p className="min-h-7 text-xs text-white/70" aria-live="polite">{mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}</p>
+              <p className="min-h-7 text-xs text-white/70" aria-live="polite">{mood === "thinking" ? `${agent.name} is thinking hard…` : mood === "talking" ? `${agent.name} gave an answer` : agent.role}</p>
             </div>
 
             <div className="flex min-h-[600px] flex-col">
@@ -145,6 +151,9 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
                       {m.from === "agent" && m.outcome && NOTE[m.outcome] && (
                         <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">{NOTE[m.outcome]}</p>
                       )}
+                      {m.from === "agent" && m.outcome === "answered" && (
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="size-3.5" />{agent.name} gave an answer</p>
+                      )}
                       <p className="whitespace-pre-line">{m.text}</p>
                       {!!m.sources?.length && (
                         <p className="text-xs text-muted-foreground">From the Product Wheel: {m.sources.map((s) => s.name).join(", ")}</p>
@@ -154,7 +163,10 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
                 ))}
                 {ask.isPending && (
                   <div className="flex justify-start" aria-label={`${agent.name} is thinking`}>
-                    <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-muted-foreground"><span className="ag-dot" /><span className="ag-dot" /><span className="ag-dot" /></div>
+                    <div className="flex items-center gap-3 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1.5"><span className="ag-dot" /><span className="ag-dot" /><span className="ag-dot" /></span>
+                      <span>{waited < 10 ? `${agent.name} is thinking hard…` : waited < 30 ? `${agent.name} is still working on it…` : `${agent.name} is taking a little longer than usual. Hang tight, an answer is on its way…`}</span>
+                    </div>
                   </div>
                 )}
                 <div ref={endRef} />
