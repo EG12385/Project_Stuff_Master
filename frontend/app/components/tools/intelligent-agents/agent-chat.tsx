@@ -130,8 +130,8 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
                 <DialogTitle className="text-2xl">{agent.buttonLabel || `Let’s roll, ${agent.name}!`}</DialogTitle>
                 <DialogDescription>
                   {agent.readsClientData
-                    ? `${agent.name} reviews one client at a time from the approved client data, on a local model that keeps client details on our server. You only see your own clients. It does not give prices or amounts, and it can make mistakes. Check with a Solutions Architect before you talk to the client. Your questions are recorded.`
-                    : `${agent.name} answers from the Product Wheel only. It does not give prices, check coverage at an address or see client data, and it can make mistakes. Check with a Solutions Architect before you tell a customer. Your questions are recorded.`}
+                    ? `${agent.name} reviews one client at a time from the approved client data, on a local model that keeps client details on our server. You only see your own clients. It does not give prices or amounts, and it can make mistakes. ${agent.checkNote || "Check with a Solutions Architect before you talk to the client."} Your questions are recorded.`
+                    : `${agent.name} answers from the Product Wheel only. It does not give prices, check coverage at an address or see client data, and it can make mistakes. ${agent.checkNote || "Check with a Solutions Architect before you tell a customer."} Your questions are recorded.`}
                 </DialogDescription>
               </DialogHeader>
 

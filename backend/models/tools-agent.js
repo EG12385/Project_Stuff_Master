@@ -22,6 +22,7 @@ const agentSchema = new Schema(
     useWhen: { type: String, default: "" },
     webReview: { type: Boolean, default: false }, // may read a public website link a rep gives in the chat (agents/11-web-review.js)
     greeting: { type: String, default: "" }, // first line of the chat; {name} = the person's first name, {agent} = this agent (empty = the standard greeting)
+    checkLine: { type: String, default: "" }, // the "check with ..." sentence added to the end of answers and hand-overs, e.g. "If you are uncertain, check with your manager before you talk to the client." (empty = the agent's own default)
     buttonLabel: { type: String, default: "" }, // what the card button says, e.g. "Guide me, Stella!" (empty = "Let's roll, <name>!")
     hidden: { type: Boolean, default: false },
     order: { type: Number, default: 0 },

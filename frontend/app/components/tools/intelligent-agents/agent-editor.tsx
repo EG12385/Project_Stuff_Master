@@ -23,7 +23,7 @@ import { AgentAvatar } from "./agent-avatar";
      Availability  on leave / off sick / on study leave / retired, and publishing
    A new agent starts as a Joiner: it cannot be asked questions until an admin publishes it. */
 interface Form {
-  name: string; role: string; colorId: string; tiles: IconKey[]; trained: string; knowledge: string; limitation: string; useWhen: string; buttonLabel: string; greeting: string; hidden: boolean;
+  name: string; role: string; colorId: string; tiles: IconKey[]; trained: string; knowledge: string; limitation: string; useWhen: string; buttonLabel: string; greeting: string; checkLine: string; hidden: boolean;
   pRole: string; pKnows: string; pNever: string; pHowTo: string; examples: AgentExample[];
   model: string; tier: "fast" | "smart"; sensitive: boolean; webReview: boolean;
   published: boolean; status: AgentStatus; statusNote: string; retiredReason: string;
@@ -31,14 +31,14 @@ interface Form {
 
 const blank = (usedColors: string[]): Form => ({
   name: "", role: "", colorId: PALETTE.find((p) => !usedColors.includes(p.id))?.id ?? "blue", tiles: ["chat", "doc", "db", "users"],
-  trained: "", knowledge: "", limitation: "", useWhen: "", buttonLabel: "", greeting: "", hidden: false,
+  trained: "", knowledge: "", limitation: "", useWhen: "", buttonLabel: "", greeting: "", checkLine: "", hidden: false,
   pRole: "", pKnows: "", pNever: "", pHowTo: "", examples: [],
   model: "", tier: "smart", sensitive: false, webReview: false, published: false, status: "active", statusNote: "", retiredReason: "",
 });
 
 const fromAgent = (a: Agent): Form => ({
   name: a.name, role: a.role, colorId: a.colorId, tiles: [...a.tiles], trained: a.trained, knowledge: a.knowledge.join("\n"),
-  limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel ?? "", greeting: a.greeting ?? "", hidden: a.hidden,
+  limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel ?? "", greeting: a.greeting ?? "", checkLine: a.checkLine ?? "", hidden: a.hidden,
   pRole: a.config?.prompt.role ?? "", pKnows: a.config?.prompt.knows ?? "", pNever: (a.config?.prompt.neverDo ?? []).join("\n"), pHowTo: (a.config?.prompt.howTo ?? []).join("\n"),
   examples: (a.config?.prompt.examples ?? []).map((e) => ({ ...e })),
   model: a.config?.model ?? "", tier: a.config?.tier ?? "smart", sensitive: a.config?.sensitive ?? false, webReview: a.config?.webReview ?? false,
@@ -83,7 +83,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
     if (items.some((k) => k.length > 60)) { setTab("card"); toast.error("Each knowledge and tools line can be at most 60 characters."); return; }
     if (f.status === "retired" && !wasRetired && !f.retiredReason.trim()) { setTab("availability"); toast.error("Please say why the agent is being retired."); return; }
     const body = {
-      name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), buttonLabel: f.buttonLabel.trim(), greeting: f.greeting.trim(), hidden: f.hidden,
+      name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), buttonLabel: f.buttonLabel.trim(), greeting: f.greeting.trim(), checkLine: f.checkLine.trim(), hidden: f.hidden,
       prompt: { role: f.pRole, knows: f.pKnows, neverDo: lines(f.pNever), howTo: lines(f.pHowTo), examples: f.examples },
       model: f.model, tier: f.tier, sensitive: f.sensitive, webReview: f.webReview,
       published: f.published,
@@ -161,6 +161,10 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
               </Field>
               <Field label="Greeting" hint="The first line in the chat. {name} becomes the person's first name and {agent} the agent's name. Leave empty for: Hi {name}, I'm {agent}, how can I be of assistance?">
                 <Input maxLength={200} value={f.greeting} onChange={(e) => set("greeting", e.target.value)} placeholder="Hi {name}, {agent} here. Give me a client ID and I'll go through their services." />
+              </Field>
+
+              <Field label="If unsure, check with" hint="The full sentence added to the end of this agent's answers and hand-overs, so it is always exactly as written. Leave empty for none (Ledger-type agents start with the Solutions Architect line).">
+                <Textarea rows={2} maxLength={300} value={f.checkLine} onChange={(e) => set("checkLine", e.target.value)} placeholder="If you are uncertain, check with your manager before you talk to the client." />
               </Field>
 
               <label className="flex items-start gap-2 text-sm">

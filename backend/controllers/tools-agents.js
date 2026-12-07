@@ -6,7 +6,7 @@ import { summariseFeedback } from "../jobs/solution-request-retention.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import Agent from "../models/tools-agent.js";
-import { STATUS, statusMessage } from "../agents/07-agent-config.js";
+import { STATUS, statusMessage, checkLineOf } from "../agents/07-agent-config.js";
 import { availableModels, isModelAvailable } from "../agents/08-available-models.js";
 
 // Who may read the ratings: admin tier, or the Special Permission "agents:manage" (granted by a Super
@@ -211,7 +211,7 @@ const toApiAgent = (a, user) => {
   const editor = canEditAgent(user);
   return {
     id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
-    limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel || "", greeting: a.greeting || "", hidden: a.hidden, canEdit: editor,
+    limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel || "", greeting: a.greeting || "", checkLine: a.checkLine || "", checkNote: checkLineOf(a), hidden: a.hidden, canEdit: editor,
     live: !!a.published && !a.hidden && status !== "retired", // published agents can be opened (unless on leave: see status)
     published: !!a.published, readsClientData: !!a.sensitive, readsWebsites: !!a.webReview, // the chat window asks for a client ID first
     status, statusLabel: STATUS[status]?.label || "", statusMessage: status === "active" ? "" : statusMessage(status, a.statusNote), statusNote: a.statusNote || "",
@@ -278,7 +278,7 @@ const createAgent = async (req, res) => {
     const last = await Agent.findOne().sort({ order: -1 }).lean();
     const agent = await Agent.create({
       slug, name: b.name.trim(), role: b.role.trim(), colorId: b.colorId, tiles: b.tiles, trained: b.trained.trim(),
-      knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(), buttonLabel: (b.buttonLabel || "").trim(), greeting: (b.greeting || "").trim(),
+      knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(), buttonLabel: (b.buttonLabel || "").trim(), greeting: (b.greeting || "").trim(), checkLine: (b.checkLine || "").trim(),
       hidden: !!b.hidden, order: (last?.order ?? -1) + 1,
       ...(b.prompt ? { prompt: cleanPrompt(b.prompt) } : {}),
       model: b.model || "", tier: b.tier || "smart", sensitive: !!b.sensitive, webReview: !!b.webReview,
@@ -309,6 +309,7 @@ const updateAgent = async (req, res) => {
       knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
       ...(b.buttonLabel !== undefined ? { buttonLabel: b.buttonLabel.trim() } : {}),
       ...(b.greeting !== undefined ? { greeting: b.greeting.trim() } : {}),
+      ...(b.checkLine !== undefined ? { checkLine: b.checkLine.trim() } : {}),
       hidden: !!b.hidden, updatedBy: req.user._id, updatedByName: req.user.name || "",
     };
 

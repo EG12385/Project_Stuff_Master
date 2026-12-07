@@ -1,6 +1,6 @@
 // Checks for the agent builder's logic: prompt compiling, brief building, availability messages and the model list.
 // No database and no model needed. Usage (from the backend folder):  node scripts/agent-config-check.mjs
-import { compilePrompt, buildBrief, statusMessage, STATUS_KEYS } from "../agents/07-agent-config.js";
+import { compilePrompt, buildBrief, statusMessage, STATUS_KEYS, checkLineOf, dropClosing, withCheckLine } from "../agents/07-agent-config.js";
 import { availableModels, isModelAvailable } from "../agents/08-available-models.js";
 import { pickModel } from "../agents/01-model-layer.js";
 import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
@@ -52,6 +52,20 @@ check("C25", "the agent's own model wins over the settings", pickModel({ agent: 
 check("C26", "no choice falls back to the tier setting", pickModel({ agent: "x", tier: "fast" }, { LLM_FAST: "ollama:y:1b" }).model === "y:1b");
 check("C27", "every agent gets a knowledge loader (an agent with no knowledge hands everything over, see B18)", typeof knowledgeFor("newbie") === "function");
 check("C28", "Wheeler and a new agent each get their own loader", knowledgeFor("wheeler") !== knowledgeFor("newbie"));
+
+// ---- C29-C37: the per-agent "check with ..." sentence
+const STELLA = "If you are uncertain, check with your manager before you talk to the client.";
+const doc = { slug: "stella", checkLine: STELLA, prompt: { role: "r", knows: "k", howTo: ["Be short", "End by saying a person should confirm before you talk to the client."], examples: [{ question: "q", answer: "Fibre suits them.\nPlease confirm with a Solutions Architect before you talk to the client." }] } };
+const bb = buildBrief(doc);
+check("C29", "an agent's own sentence is used as typed", checkLineOf(doc) === STELLA && bb.checkLine === STELLA);
+check("C30", "an agent with none has none (Ledger keeps its Solutions Architect default)", checkLineOf({ slug: "wheeler" }) === "" && /Solutions Architect/.test(checkLineOf({ slug: "ledger" })));
+check("C31", "the hand-over message carries the approved sentence", bb.messages.handoff.endsWith(STELLA));
+check("C32", "the model is told not to write its own closing line, and the old instruction is gone", /SLiM adds it/.test(bb.systemPrompt) && !/End by saying/.test(bb.systemPrompt));
+check("C33", "the examples lose their own closing line", !/Solutions Architect/.test(bb.systemPrompt));
+check("C34", "a closing line written by the model is replaced, not doubled", withCheckLine("Fibre suits them.\n\nPlease confirm with a Solutions Architect before you talk to the client.", STELLA) === "Fibre suits them.\n\n" + STELLA);
+check("C35", "an answer with no closing line gets the sentence added", withCheckLine("Fibre suits them.", STELLA) === "Fibre suits them.\n\n" + STELLA);
+check("C36", "no sentence set = the answer is left alone", withCheckLine("Fibre suits them.", "") === "Fibre suits them." && dropClosing("Fibre is a bundle of services.") === "Fibre is a bundle of services.");
+check("C37", "Sage's wording works the same way", withCheckLine("Reset the router.", "If you are uncertain check with a technical supports manager before proceeding or contacting the client.").endsWith("before proceeding or contacting the client."));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

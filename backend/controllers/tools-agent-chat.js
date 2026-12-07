@@ -1,7 +1,7 @@
 import Agent from "../models/tools-agent.js";
 import AgentRun from "../models/tools-agent-run.js";
 import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
-import { buildBrief, statusMessage } from "../agents/07-agent-config.js";
+import { buildBrief, statusMessage, dropClosing, withCheckLine } from "../agents/07-agent-config.js";
 import { clientContext } from "../agents/10-client-lookup.js";
 import { findWebLink, stripLinks, webContext, webAllowance } from "../agents/11-web-review.js";
 import { loadCatalogue } from "../agents/05-wheeler-knowledge.js";
@@ -82,13 +82,16 @@ const askAgent = async (req, res) => {
     } else if (sensible) context = await knowledgeFor(agent.slug)(question);
     const result = await runAgent({ brief: runBrief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
     const names = Object.fromEntries(context.map((c) => [c.id, c.name]));
+    // Written by code: the client summary, then the website comparison, then the model's words, then this agent's approved
+    // "check with ..." sentence (agents/07-agent-config.js). Hand-overs already carry it inside their own message.
+    const modelPart = webBlock && !["answered", "limited"].includes(result.outcome) ? "I couldn't write the reasons for these just now. The comparison above is based on the website and the ICTGlobe catalogue." : result.message;
+    let message = ((client.mode === "ok" && client.summary) || webBlock) && ["answered", "limited", "handoff", "unsure"].includes(result.outcome)
+      ? [client.mode === "ok" ? client.summary : "", webBlock, ["answered", "limited"].includes(result.outcome) ? dropClosing(modelPart) : modelPart].filter(Boolean).join("\n\n")
+      : result.message;
+    if (result.outcome === "answered") message = withCheckLine(message, runBrief.checkLine);
     res.status(200).json({
       outcome: result.outcome,
-      // The client's name, priority and products are written by code (always right); the model's words follow.
-      // Written by code: the client summary, then the website comparison, then the model's words.
-      message: ((client.mode === "ok" && client.summary) || webBlock) && ["answered", "limited", "handoff", "unsure"].includes(result.outcome)
-        ? [client.mode === "ok" ? client.summary : "", webBlock, webBlock && !["answered", "limited"].includes(result.outcome) ? "I couldn't write the reasons for these just now. The comparison above is based on the website and the ICTGlobe catalogue." : result.message].filter(Boolean).join("\n\n")
-        : result.message,
+      message,
       sources: result.sources.map((id) => ({ id, name: names[id] || id })),
       runId: result.runId,
     });

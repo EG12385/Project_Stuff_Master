@@ -135,12 +135,35 @@ const DEFAULT_BASE = {
 };
 
 // -------------------------------------------------------------------------------------
+// PART 4b - THE "CHECK WITH ..." SENTENCE
+// -------------------------------------------------------------------------------------
+// Each agent has its own sentence that tells the rep who to check with when unsure (the Agent Creator types it on the agent).
+// CODE adds it to the end of answers and hand-overs, so the model never writes it and it is always exactly as approved.
+// Empty = no added sentence (the agent's code brief may carry its own default in "checkLine").
+const CHECK_DEFAULTS = { ledger: "If you are uncertain, check with a Solutions Architect before you talk to the client." };
+export const checkLineOf = (doc) => String(doc?.checkLine || "").trim() || CHECK_DEFAULTS[doc?.slug] || "";
+
+// A closing line the model wrote on its own ("Please confirm with a Solutions Architect before you ...") is removed when
+// SLiM adds the approved one, so the answer never ends with two different ones.
+const CLOSING = /(?:\n+|\s+)(?:please |if you are (?:unsure|uncertain),? )?(?:confirm|check)\b[^\n]*?(?:solutions architect|manager|colleague|a person|someone|before you|before proceeding)[^\n]*$/i;
+export const dropClosing = (text) => String(text || "").replace(CLOSING, "").trimEnd();
+export const withCheckLine = (text, line) => (line ? `${dropClosing(text)}\n\n${line}` : String(text || ""));
+
+// -------------------------------------------------------------------------------------
 // PART 5 - PUTTING A BRIEF TOGETHER
 // -------------------------------------------------------------------------------------
 // doc  = the agent as stored in the database (what the creator typed)
 // base = the agent's code brief if it has one (rules and approved wording), otherwise the generic start above
 export const buildBrief = (doc, base = null) => {
   const b = base || DEFAULT_BASE;
+  const check = checkLineOf(doc);
+  // With an approved "check with" sentence, the model is told NOT to write its own closing line, and the examples lose theirs.
+  const p = doc.prompt || {};
+  const prompt = !check ? p : {
+    ...p,
+    howTo: [...(p.howTo || []).filter((l) => !/^end by saying/i.test(String(l).trim())), "Do not write a closing line about checking with someone. SLiM adds it."],
+    examples: (p.examples || []).map((e) => ({ ...e, answer: dropClosing(e.answer) })),
+  };
   return {
     slug: doc.slug,
     tier: doc.tier === "fast" ? "fast" : "smart",
@@ -148,9 +171,10 @@ export const buildBrief = (doc, base = null) => {
     sensitive: !!doc.sensitive,             // true = client data, local model only
     maxQuestionChars: b.maxQuestionChars ?? DEFAULT_BASE.maxQuestionChars,
     rules: b.rules ?? DEFAULT_BASE.rules,
-    messages: { ...DEFAULT_BASE.messages, ...(b.messages || {}) },
+    messages: { ...DEFAULT_BASE.messages, ...(b.messages || {}), ...(check ? { handoff: `I'm not sure about that, so I don't want to guess. ${check}` } : {}) },
     outputSchema: b.outputSchema ?? outputSchema,
     outputChecks: b.outputChecks ?? DEFAULT_BASE.outputChecks,
-    systemPrompt: compilePrompt(doc.prompt),
+    checkLine: check,
+    systemPrompt: compilePrompt(prompt),
   };
 };

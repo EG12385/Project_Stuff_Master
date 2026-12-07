@@ -40,6 +40,10 @@ export interface AgentRecord {
   buttonLabel?: string;
   /** first line of the chat; {name} and {agent} are filled in (empty = the standard greeting) */
   greeting?: string;
+  /** the "check with ..." sentence the Agent Creator typed (empty = the agent's own default) */
+  checkLine?: string;
+  /** the sentence actually shown (the typed one, or the agent's default) */
+  checkNote?: string;
   hidden: boolean;
   /** this person has Agent Creator access (or is an admin) and may edit any agent */
   canEdit: boolean;

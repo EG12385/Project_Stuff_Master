@@ -147,6 +147,7 @@ const agentBody = z.object({
   useWhen: text(200),
   buttonLabel: text(40).optional(),
   greeting: text(200).optional(),
+  checkLine: text(300).optional(),
   hidden: z.boolean().optional(),
   // the agent builder (all optional, so older screens keep working)
   prompt: z.object({

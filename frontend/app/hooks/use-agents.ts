@@ -131,7 +131,7 @@ export const useDeleteAgentChange = () => {
 /* ---- the agents themselves: everyone reads them; AI Agent creators add them and change the ones they created ---- */
 const AGENTS_KEY = ["tools", "agents", "catalog"];
 export interface AgentInput {
-  name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; buttonLabel?: string; greeting?: string; hidden: boolean;
+  name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; buttonLabel?: string; greeting?: string; checkLine?: string; hidden: boolean;
   // the agent builder (all optional)
   prompt?: AgentConfig["prompt"]; model?: string; tier?: "fast" | "smart"; sensitive?: boolean; webReview?: boolean; published?: boolean;
   status?: AgentStatus; statusNote?: string; retiredReason?: string;
