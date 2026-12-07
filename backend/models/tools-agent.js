@@ -20,6 +20,7 @@ const agentSchema = new Schema(
     knowledge: { type: [String], default: [] },
     limitation: { type: String, default: "" },
     useWhen: { type: String, default: "" },
+    webReview: { type: Boolean, default: false }, // may read a public website link a rep gives in the chat (agents/11-web-review.js)
     greeting: { type: String, default: "" }, // first line of the chat; {name} = the person's first name, {agent} = this agent (empty = the standard greeting)
     buttonLabel: { type: String, default: "" }, // what the card button says, e.g. "Guide me, Stella!" (empty = "Let's roll, <name>!")
     hidden: { type: Boolean, default: false },

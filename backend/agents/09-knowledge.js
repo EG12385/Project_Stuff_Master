@@ -104,7 +104,7 @@ export const isBlockedAddress = (ip) => {
 };
 
 // Returns the URL object when the address may be fetched, otherwise throws a plain message.
-export const checkUrl = (raw, env = process.env) => {
+export const checkUrl = (raw, env = process.env, open = false) => {
   let u;
   try { u = new URL(String(raw || "").trim()); } catch { throw new Error("That is not a valid web address."); }
   if (u.protocol !== "https:") throw new Error("Only https:// addresses are allowed.");
@@ -112,7 +112,10 @@ export const checkUrl = (raw, env = process.env) => {
   if (u.port && u.port !== "443") throw new Error("Only the normal https port is allowed.");
   const host = u.hostname.toLowerCase();
   if (net.isIP(host)) throw new Error("Use the website's name, not an IP address.");
-  if (!allowedHosts(env).some((h) => host === h || host.endsWith("." + h))) {
+  if (open) {
+    // Web review: any public website. Names without a dot and internal-looking names are refused; the address itself is checked again after the lookup.
+    if (!host.includes(".") || /\.(local|localhost|internal|lan|intranet|home|corp)$/.test(host)) throw new Error("That does not look like a public website.");
+  } else if (!allowedHosts(env).some((h) => host === h || host.endsWith("." + h))) {
     throw new Error(`That website is not on the allowed list (${allowedHosts(env).join(", ")}). An admin can add it with AGENT_LINK_HOSTS in the server settings.`);
   }
   return u;
@@ -132,13 +135,13 @@ const MAX_BYTES = 1500000;
 export const fetchPage = async (raw, env = process.env, deps = {}) => {
   const lookup = deps.lookup || ((h) => dns.lookup(h, { all: true }));
   const doFetch = deps.fetch || fetch;
-  let url = checkUrl(raw, env);
+  let url = checkUrl(raw, env, deps.open);
   for (let hop = 0; hop < 4; hop++) {
     const addrs = await lookup(url.hostname);
     if (!addrs.length || addrs.some((a) => isBlockedAddress(a.address))) throw new Error("That address points to an internal network and was not fetched.");
-    const res = await doFetch(url, { redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "User-Agent": "SLiM-Agent-Knowledge/1.0", Accept: "text/html,text/plain" } });
+    const res = await doFetch(url, { redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "User-Agent": deps.open ? "SLiM-Agent-WebReview/1.0" : "SLiM-Agent-Knowledge/1.0", Accept: "text/html,text/plain" } });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      url = checkUrl(new URL(res.headers.get("location"), url).toString(), env);
+      url = checkUrl(new URL(res.headers.get("location"), url).toString(), env, deps.open);
       continue;
     }
     if (!res.ok) throw new Error(`The website answered ${res.status}.`);

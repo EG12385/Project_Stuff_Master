@@ -203,7 +203,7 @@ const configOf = (a) => ({
     role: a.prompt?.role || "", knows: a.prompt?.knows || "", neverDo: a.prompt?.neverDo || [], howTo: a.prompt?.howTo || [],
     examples: (a.prompt?.examples || []).map((e) => ({ question: e.question, answer: e.answer, sources: e.sources, handoff: !!e.handoff })),
   },
-  model: a.model || "", tier: a.tier || "smart", sensitive: !!a.sensitive,
+  model: a.model || "", tier: a.tier || "smart", sensitive: !!a.sensitive, webReview: !!a.webReview,
 });
 
 const toApiAgent = (a, user) => {
@@ -213,7 +213,7 @@ const toApiAgent = (a, user) => {
     id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
     limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel || "", greeting: a.greeting || "", hidden: a.hidden, canEdit: editor,
     live: !!a.published && !a.hidden && status !== "retired", // published agents can be opened (unless on leave: see status)
-    published: !!a.published, readsClientData: !!a.sensitive, // the chat window asks for a client ID first
+    published: !!a.published, readsClientData: !!a.sensitive, readsWebsites: !!a.webReview, // the chat window asks for a client ID first
     status, statusLabel: STATUS[status]?.label || "", statusMessage: status === "active" ? "" : statusMessage(status, a.statusNote), statusNote: a.statusNote || "",
     retiredAt: a.retiredAt || null, retiredReason: a.retiredReason || "",
     createdByName: a.createdByName || "", updatedAt: a.updatedAt, createdAt: a.createdAt,
@@ -281,7 +281,7 @@ const createAgent = async (req, res) => {
       knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(), buttonLabel: (b.buttonLabel || "").trim(), greeting: (b.greeting || "").trim(),
       hidden: !!b.hidden, order: (last?.order ?? -1) + 1,
       ...(b.prompt ? { prompt: cleanPrompt(b.prompt) } : {}),
-      model: b.model || "", tier: b.tier || "smart", sensitive: !!b.sensitive,
+      model: b.model || "", tier: b.tier || "smart", sensitive: !!b.sensitive, webReview: !!b.webReview,
       published: false, status: "active", // a new agent is always a Joiner until an Agent Creator publishes it
       createdBy: req.user._id, createdByName: req.user.name || "", updatedBy: req.user._id, updatedByName: req.user.name || "",
     });
@@ -320,6 +320,7 @@ const updateAgent = async (req, res) => {
     if (b.tier !== undefined && b.tier !== agent.tier) behaviour.tier = b.tier;
     if (b.sensitive !== undefined && !!b.sensitive !== !!agent.sensitive) behaviour.sensitive = !!b.sensitive;
     if (b.published !== undefined && !!b.published !== !!agent.published) behaviour.published = !!b.published;
+    if (b.webReview !== undefined && !!b.webReview !== !!agent.webReview) behaviour.webReview = !!b.webReview;
     if (behaviour.model !== undefined || behaviour.sensitive !== undefined) {
       const problem = await checkModel(behaviour.model ?? agent.model ?? "", behaviour.sensitive ?? !!agent.sensitive);
       if (problem) return res.status(400).json({ message: problem });

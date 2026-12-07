@@ -3,6 +3,7 @@ import AgentRun from "../models/tools-agent-run.js";
 import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
 import { buildBrief, statusMessage } from "../agents/07-agent-config.js";
 import { clientContext } from "../agents/10-client-lookup.js";
+import { findWebLink, stripLinks, webContext, webAllowance } from "../agents/11-web-review.js";
 import { runAgent } from "../agents/04-agent-runner.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -46,9 +47,24 @@ const askAgent = async (req, res) => {
     // An agent that reads client data works on ONE client the rep names by client ID (agents/10-client-lookup.js).
     // If it has approved client data it never searches the sheet by words; if the client cannot be found or is not the
     // rep's, it hands over with a specific message and the model is not asked.
-    const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question, user: req.user }) : { mode: "none" };
-    if (client.mode === "ok") context = client.context;
-    else if (client.mode !== "none") {
+    const link = agent.webReview && sensible ? findWebLink(question) : { mode: "none" };
+    // A link is not a client ID: take it out before looking for the client code.
+    const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question: link.mode === "none" ? question : stripLinks(question), user: req.user }) : { mode: "none" };
+    let webSite = "";
+    if (client.mode === "ok") {
+      context = client.context;
+      // Web review: the rep gave ONE public link and a client. SLiM fetches the page; the model only reads the text.
+      if (link.mode === "many") runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages.oneLink } }, context = [];
+      else if (link.mode === "one") {
+        const left = webAllowance(String(req.user._id));
+        const web = left ? await webContext({ url: link.url, catalogue: (q) => knowledgeFor("wheeler")(q) }) : { mode: "limit" };
+        if (web.mode === "ok") { context = [...context, ...web.items]; webSite = web.host; }
+        else {
+          const key = { limit: "webLimit", blocked: "webBlocked", error: "webFailed" }[web.mode];
+          runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } }; context = [];
+        }
+      }
+    } else if (client.mode !== "none") {
       const key = { "no-code": "needClient", "not-found": "notFound", many: "oneClient", "no-data": "noData" }[client.mode];
       runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } };
     } else if (sensible) context = await knowledgeFor(agent.slug)(question);
@@ -57,7 +73,8 @@ const askAgent = async (req, res) => {
     res.status(200).json({
       outcome: result.outcome,
       // The client's name, priority and products are written by code (always right); the model's words follow.
-      message: client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome) ? `${client.summary}\n\n${result.message}` : result.message,
+      message: (client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome) ? `${client.summary}\n\n${result.message}` : result.message)
+        + (webSite && result.outcome === "answered" ? `\n\nWebsite reviewed: ${webSite}. This is a public page and has not been verified.` : ""),
       sources: result.sources.map((id) => ({ id, name: names[id] || id })),
       runId: result.runId,
     });

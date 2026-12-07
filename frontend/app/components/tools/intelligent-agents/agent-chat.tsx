@@ -133,7 +133,7 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
                 {msgs.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-base font-medium">{(agent.greeting?.trim() || "Hi {name}, I’m {agent}, how can I be of assistance?").replace(/\{name\}/gi, firstName).replace(/\{agent\}/gi, agent.name)}</p>
-                    <p className="text-sm text-muted-foreground">{agent.readsClientData ? "Start with the client ID (the billing account code), then your question, for example: ICHA027 what add-ons would suit this client?" : "Ask me about a product, who it is for, or how two products differ. For example:"}</p>
+                    <p className="text-sm text-muted-foreground">{agent.readsClientData ? (agent.readsWebsites ? "Start with the client ID (the billing account code), then your question. To compare with a reseller or client's website, add a link, for example: ICHA027 what does https://www.example.co.za offer that we do not bill yet?" : "Start with the client ID (the billing account code), then your question, for example: ICHA027 what add-ons would suit this client?") : "Ask me about a product, who it is for, or how two products differ. For example:"}</p>
                     <div className="flex flex-wrap gap-2">
                       {(agent.readsClientData ? [] : STARTERS).map((s) => <Button key={s} variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => send(s)}>{s}</Button>)}
                     </div>

@@ -121,6 +121,11 @@ const DEFAULT_BASE = {
     empty: "Please type a question.",
     // agents that read client data
     needClient: "Please start with the client ID (the billing account code), then your question.",
+    noLink: "Please give me a link to a public website, starting with https://",
+    oneLink: "I can only review one website at a time. Please give me one link.",
+    webFailed: "I couldn't open that website. Please check the link is a public page.",
+    webBlocked: "I can't use that page. It contains text that tries to give me instructions, so I ignored it.",
+    webLimit: "You have reviewed a lot of websites today. Please try again tomorrow.",
     noData: "I don't have any approved client data yet. An Agent Creator needs to approve the client sheet on my Knowledge page first.",
     notFound: "I couldn't find that client ID, or it isn't one of your clients. Please check the code.",
     oneClient: "I can only review one client at a time. Please give me one client ID.",

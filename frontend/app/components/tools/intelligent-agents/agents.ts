@@ -21,6 +21,8 @@ export interface AgentConfig {
   tier: "fast" | "smart";
   /** reads client data: local models only */
   sensitive: boolean;
+  /** may read a public website link a rep gives in the chat */
+  webReview?: boolean;
 }
 
 /** What the server sends for one agent. */
@@ -47,6 +49,8 @@ export interface AgentRecord {
   published?: boolean;
   /** reads client data: the chat asks for a client ID first */
   readsClientData?: boolean;
+  /** the chat accepts a public website link */
+  readsWebsites?: boolean;
   status?: AgentStatus;
   statusLabel?: string;
   /** shown instead of "Let's roll" when the agent is on leave, off sick or on study leave */

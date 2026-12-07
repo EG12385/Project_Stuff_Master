@@ -25,7 +25,7 @@ import { AgentAvatar } from "./agent-avatar";
 interface Form {
   name: string; role: string; colorId: string; tiles: IconKey[]; trained: string; knowledge: string; limitation: string; useWhen: string; buttonLabel: string; greeting: string; hidden: boolean;
   pRole: string; pKnows: string; pNever: string; pHowTo: string; examples: AgentExample[];
-  model: string; tier: "fast" | "smart"; sensitive: boolean;
+  model: string; tier: "fast" | "smart"; sensitive: boolean; webReview: boolean;
   published: boolean; status: AgentStatus; statusNote: string; retiredReason: string;
 }
 
@@ -33,7 +33,7 @@ const blank = (usedColors: string[]): Form => ({
   name: "", role: "", colorId: PALETTE.find((p) => !usedColors.includes(p.id))?.id ?? "blue", tiles: ["chat", "doc", "db", "users"],
   trained: "", knowledge: "", limitation: "", useWhen: "", buttonLabel: "", greeting: "", hidden: false,
   pRole: "", pKnows: "", pNever: "", pHowTo: "", examples: [],
-  model: "", tier: "smart", sensitive: false, published: false, status: "active", statusNote: "", retiredReason: "",
+  model: "", tier: "smart", sensitive: false, webReview: false, published: false, status: "active", statusNote: "", retiredReason: "",
 });
 
 const fromAgent = (a: Agent): Form => ({
@@ -41,7 +41,7 @@ const fromAgent = (a: Agent): Form => ({
   limitation: a.limitation, useWhen: a.useWhen, buttonLabel: a.buttonLabel ?? "", greeting: a.greeting ?? "", hidden: a.hidden,
   pRole: a.config?.prompt.role ?? "", pKnows: a.config?.prompt.knows ?? "", pNever: (a.config?.prompt.neverDo ?? []).join("\n"), pHowTo: (a.config?.prompt.howTo ?? []).join("\n"),
   examples: (a.config?.prompt.examples ?? []).map((e) => ({ ...e })),
-  model: a.config?.model ?? "", tier: a.config?.tier ?? "smart", sensitive: a.config?.sensitive ?? false,
+  model: a.config?.model ?? "", tier: a.config?.tier ?? "smart", sensitive: a.config?.sensitive ?? false, webReview: a.config?.webReview ?? false,
   published: !!a.published, status: a.status ?? "active", statusNote: a.statusNote ?? "", retiredReason: a.retiredReason ?? "",
 });
 
@@ -85,7 +85,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
     const body = {
       name: f.name.trim(), role: f.role.trim(), colorId: f.colorId, tiles: f.tiles, trained: f.trained.trim(), knowledge: items, limitation: f.limitation.trim(), useWhen: f.useWhen.trim(), buttonLabel: f.buttonLabel.trim(), greeting: f.greeting.trim(), hidden: f.hidden,
       prompt: { role: f.pRole, knows: f.pKnows, neverDo: lines(f.pNever), howTo: lines(f.pHowTo), examples: f.examples },
-      model: f.model, tier: f.tier, sensitive: f.sensitive,
+      model: f.model, tier: f.tier, sensitive: f.sensitive, webReview: f.webReview,
       published: f.published,
       ...(agent ? { status: f.status, statusNote: f.statusNote.trim(), retiredReason: f.retiredReason.trim() } : {}),
     };
@@ -248,6 +248,10 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
               <label className="flex items-start gap-2 text-sm">
                 <Checkbox checked={f.sensitive} onCheckedChange={(v) => set("sensitive", v === true)} className="mt-0.5" />
                 <span><span className="font-medium">This agent reads client data.</span> <span className="text-muted-foreground">It will then only ever use a local model, so client details never leave the server.</span></span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox checked={f.webReview} onCheckedChange={(v) => set("webReview", v === true)} className="mt-0.5" />
+                <span><span className="font-medium">This agent can review a website a rep gives it.</span> <span className="text-muted-foreground">Public websites only, one link at a time, together with a client ID. SLiM opens the page, not the model; the page is checked for hidden instructions and is never added to the Knowledge base.</span></span>
               </label>
               <Note>Agents never connect to Metabase or Aluxium themselves. Their knowledge is a copy that is brought into SLiM and checked first (the Knowledge step, coming next).</Note>
             </TabsContent>

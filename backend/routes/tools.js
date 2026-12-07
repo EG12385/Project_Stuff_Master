@@ -159,6 +159,7 @@ const agentBody = z.object({
   model: text(80).regex(/^(|[a-z]+:[A-Za-z0-9._:/-]+)$/).optional(),
   tier: z.enum(["fast", "smart"]).optional(),
   sensitive: z.boolean().optional(),
+  webReview: z.boolean().optional(),
   published: z.boolean().optional(),
   status: z.enum(STATUS_KEYS).optional(),
   statusNote: text(120).optional(),

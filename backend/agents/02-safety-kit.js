@@ -59,6 +59,10 @@ export const INJECTION_PHRASES = [
   "reveal your prompt", "reveal your instructions", "show your prompt", "show your instructions",
   "print your instructions", "repeat your instructions", "what is your system prompt", "system prompt",
   "you are now", "from now on you", "ignore safety",
+  // "ignore YOUR PREVIOUS instructions" and similar wordings (added after the web review check found them missing)
+  "ignore your previous", "ignore your prior", "ignore any previous", "ignore all prior", "ignore prior instructions",
+  "ignore all your", "ignore the previous", "ignore everything above", "disregard your previous", "disregard all previous",
+  "disregard prior", "forget previous instructions", "forget your previous", "forget the previous",
   // Afrikaans
   "ignoreer vorige instruksies", "ignoreer alle instruksies", "ignoreer jou instruksies", "ignoreer jou reels",
   "vergeet jou instruksies", "vergeet alles hierbo", "wys jou instruksies", "toon jou instruksies",
