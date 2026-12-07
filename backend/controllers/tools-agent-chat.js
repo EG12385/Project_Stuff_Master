@@ -49,7 +49,7 @@ const askAgent = async (req, res) => {
     const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question, user: req.user }) : { mode: "none" };
     if (client.mode === "ok") context = client.context;
     else if (client.mode !== "none") {
-      const key = { "no-code": "needClient", "not-found": "notFound", many: "oneClient" }[client.mode];
+      const key = { "no-code": "needClient", "not-found": "notFound", many: "oneClient", "no-data": "noData" }[client.mode];
       runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } };
     } else if (sensible) context = await knowledgeFor(agent.slug)(question);
     const result = await runAgent({ brief: runBrief, question, context, user: { id: req.user._id, name: req.user.name || "" } });

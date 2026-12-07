@@ -185,6 +185,10 @@ export const clientContext = async ({ agentSlug, question, user }) => {
   const { default: AgentKnowledge } = await import("../models/tools-agent-knowledge.js");
   const sources = await AgentKnowledge.find({ agent: agentSlug, status: "approved", kind: "table", $or: [{ clientData: true }, { purpose: "pairs" }] }).lean();
   const clientSources = sources.filter((s) => s.clientData);
-  if (!clientSources.length) return { mode: "none", context: [] };
+  if (!clientSources.length) {
+    // Client data was added but nobody has approved it yet: tell the rep that, instead of a vague "not sure".
+    const waiting = await AgentKnowledge.exists({ agent: agentSlug, kind: "table", clientData: true });
+    return { mode: waiting ? "no-data" : "none", context: [] };
+  }
   return analyse({ question, user, clientSources, pairSources: sources.filter((s) => s.purpose === "pairs") });
 };

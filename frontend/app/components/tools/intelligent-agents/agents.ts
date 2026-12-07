@@ -36,6 +36,8 @@ export interface AgentRecord {
   useWhen: string;
   /** what the card button says, e.g. "Guide me, Stella!" (empty = "Let's roll, <name>!") */
   buttonLabel?: string;
+  /** first line of the chat; {name} and {agent} are filled in (empty = the standard greeting) */
+  greeting?: string;
   hidden: boolean;
   /** this person has Agent Creator access (or is an admin) and may edit any agent */
   canEdit: boolean;

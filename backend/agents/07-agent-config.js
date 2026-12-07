@@ -121,6 +121,7 @@ const DEFAULT_BASE = {
     empty: "Please type a question.",
     // agents that read client data
     needClient: "Please start with the client ID (the billing account code), then your question.",
+    noData: "I don't have any approved client data yet. An Agent Creator needs to approve the client sheet on my Knowledge page first.",
     notFound: "I couldn't find that client ID, or it isn't one of your clients. Please check the code.",
     oneClient: "I can only review one client at a time. Please give me one client ID.",
   },
