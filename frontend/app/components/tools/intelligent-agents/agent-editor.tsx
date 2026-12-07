@@ -306,7 +306,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                 <p className="text-sm text-muted-foreground">{preview.role}</p>
               </div>
             </div>
-            {!agent && <p className="text-xs text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Planning in Progress!&rdquo; until an Agent Creator publishes it.</p>}
+            {!agent && <p className="text-xs text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Building in Progress!&rdquo; until an Agent Creator publishes it.</p>}
           </div>
         </div>
 

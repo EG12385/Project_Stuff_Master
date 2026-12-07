@@ -45,7 +45,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
         </div>}
         {a.useWhen && <div><Label>Use when</Label><p className="text-sm">{a.useWhen}</p></div>}
         {/* A live agent answers real questions ("Let's roll"); a sample agent plays a scripted conversation ("Let's go");
-            the others stay "Planning in Progress!" until they are built. */}
+            the others stay "Building in Progress!" until they are built. */}
         {away
           ? <div className="mx-auto mt-auto w-full max-w-sm space-y-1 text-center">
               <Button variant="outline" disabled className="w-full">{a.statusLabel}</Button>
@@ -55,7 +55,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
           ? <Button onClick={() => onChat(a)} className="mx-auto mt-auto w-full max-w-sm">{a.buttonLabel || `Let’s roll, ${a.name}!`}</Button>
           : a.demo
             ? <Button onClick={() => onStart(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s go, {a.name}!</Button>
-            : <Button variant="outline" disabled className="mx-auto mt-auto w-full max-w-sm">Planning in Progress!</Button>}
+            : <Button variant="outline" disabled className="mx-auto mt-auto w-full max-w-sm">Building in Progress!</Button>}
       </div>
     </Card>
   );
@@ -84,9 +84,6 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
             </Link>
           </Button>}
         </div>
-      <div role="note" className="rounded-lg border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
-        <span className="font-semibold tracking-wide">TEST PAGE.</span> Wheeler answers real questions from the Product Wheel and is being tested. The other agents are proposals: names, scope and tools are still to be agreed. Archie has a scripted sample conversation you can try.
-      </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} />)}
       </div>

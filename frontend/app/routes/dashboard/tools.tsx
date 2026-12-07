@@ -13,14 +13,13 @@ import { FeedbackPage } from "@/components/tools/intelligent-agents/feedback-pag
 import { AgentsAcademyPage } from "@/components/tools/intelligent-agents/agents-academy-page";
 import { KnowledgePage } from "@/components/tools/intelligent-agents/knowledge-page";
 import { useAgentCatalog } from "@/hooks/use-agents";
-import { Badge } from "@/components/ui/badge";
 import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
 import { SolutionsArchitect, type ProductLookup } from "@/components/tools/solutions-architect/solutions-architect";
 import { SolutionsEditor } from "@/components/tools/solutions-architect/solutions-editor";
 import { AgentsArt, ArchitectArt, ART_BG, CalculatorArt, WheelPreview } from "@/components/tools/tool-art";
 
 // Every tool the portal offers. Add a tool here as it is built: set `ready: true`
-// and give it a page below. Tools that are not ready show "Soon..."; a tool with `planning: true` shows a blue "Planning in Progress!" that links to its sample page.
+// and give it a page below. Tools that are not ready show "Soon..."; a tool with `planning: true` shows a blue "Building in Progress!" that links to its sample page.
 interface ToolInfo {
   id: string;
   name: string;
@@ -58,7 +57,7 @@ function ToolCard({ tool }: { tool: ToolInfo }) {
         <p className="flex-1 text-sm text-muted-foreground">{tool.blurb}</p>
         {tool.ready || tool.planning ? (
           <Button asChild className={`mx-auto mt-3 w-full max-w-sm ${tool.ready ? "" : "bg-blue-500 hover:bg-blue-400"}`}>
-            <Link to={`/tools?tool=${tool.id}`}>{tool.ready ? "Open" : "Planning in Progress!"}</Link>
+            <Link to={`/tools?tool=${tool.id}`}>{tool.ready ? "Open" : "Building in Progress!"}</Link>
           </Button>
         ) : (
           <Button variant="outline" disabled className="mx-auto mt-3 w-full max-w-sm">Soon...</Button>
@@ -204,7 +203,6 @@ export default function Tools() {
           )}
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Wrench className="size-6 text-primary" /> {open ? open.name : "Tools"}
-            {isAgents && <Badge variant="outline" className="border-amber-400 bg-amber-100 font-semibold tracking-wide text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">TEST PAGE</Badge>}
           </h1>
           <p className="text-sm text-muted-foreground">
             {open ? open.blurb : "Choose a tool to open. More tools are on the way."}

@@ -80,7 +80,7 @@ export interface Agent extends AgentRecord {
   demo: boolean;
 }
 
-// Only these agents have a conversation built so far. A new agent shows "Planning in Progress!" until a developer
+// Only these agents have a conversation built so far. A new agent shows "Building in Progress!" until a developer
 // builds its conversation and adds its id here.
 export const HAS_CONVERSATION = new Set(["archie"]);
 

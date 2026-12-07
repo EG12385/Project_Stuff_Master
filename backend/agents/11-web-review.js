@@ -12,7 +12,11 @@
 //   4. hand the model a few short items (web-1..) and the closest ICTGlobe catalogue products (pw-..)
 //   5. nothing is stored: the page is not added to any knowledge base; the audit row keeps only the question (with the link)
 //
-// How to read this file:  PART 1 the link   PART 2 the fetch and the items   PART 3 the daily allowance
+// The COMPARISON is also done by code (PART 2b): which kinds of service the website mentions, which of them ICTGlobe already bills
+// this client for, and which it does not. That block is written by SLiM and shown above the model's words, so it is right even
+// when the model is weak. The model only explains why each ICTGlobe product could suit the client.
+//
+// How to read this file:  PART 1 the link   PART 2 the fetch and the items   PART 2b the comparison   PART 3 the daily allowance
 
 import { fetchPage } from "./09-knowledge.js";
 import { scanForInjection } from "./02-safety-kit.js";
@@ -45,20 +49,69 @@ const items = (text) => {
   return out.filter((t) => t.length >= 60).slice(0, MAX_PAGE_ITEMS);
 };
 
-// catalogue(query) returns ICTGlobe catalogue items; deps lets the tests replace the network.
-// Result: { mode: "ok", host, items } | { mode: "blocked" } | { mode: "error", message }
-export const webContext = async ({ url, catalogue = async () => [], deps = {} }) => {
+// -------------------------------------------------------------------------------------
+// PART 2b - THE COMPARISON (plain keyword families, easy to read and to extend)
+// -------------------------------------------------------------------------------------
+// Each family is one kind of service. The same words are looked for on the website and in what ICTGlobe bills the client (the
+// billing item codes are included, for example IML-OS-25MB or VPS-SSD-PROF4SC). "slug" is the Product Wheel product to suggest.
+export const FAMILIES = [
+  { key: "fibre", label: "fibre internet", slug: "fttb", re: /fibre|fiber|fttb|fttx|\bftth\b|\biml\b|iml-|opi-|ftt-|\bi\d+fib/ },
+  { key: "lte", label: "LTE or 5G data", slug: "lte", re: /\blte\b|\b5g\b|sim-lte|\bi\d+lte|mobile data|wireless data|\bapn\b/ },
+  { key: "microwave", label: "microwave or radio links", slug: "microwave", re: /microwave|point.to.point|radio link|wireless link/ },
+  { key: "satellite", label: "satellite internet", slug: "vsat", re: /satellite|vsat|starlink/ },
+  { key: "pbx", label: "hosted phone system (PBX)", slug: "vpbx", re: /\bpbx\b|voip|3cx|vodia|snaptel|vpbx|hosted extension|cloud phone|phone system|unified communication/ },
+  { key: "sip", label: "voice lines and SIP trunks", slug: "sip", re: /sip trunk|\bsip\b|sip-|voice lines?|\bisdn\b|telephone lines?|\bdid\b|voice uncapped|call bundle/ },
+  { key: "teams", label: "Microsoft Teams calling", slug: "teams", re: /teams calling|teams phone|direct routing/ },
+  { key: "recording", label: "call recording", slug: "callvault", re: /call recording|callvault|callv-|call-?v\b|recording/ },
+  { key: "callai", label: "call analytics", slug: "callai", re: /call analytics|speech analytics|call ai|callai/ },
+  { key: "cloud", label: "cloud hosting and virtual servers", slug: "vms", re: /\bvps\b|vps-|virtual server|cloud hosting|\bvms?\b|cloud server|iaas/ },
+  { key: "colo", label: "colocation or rack hosting", slug: "colo", re: /colocation|co-?location|rack hosting|rckhst|data ?cent(er|re)/ },
+  { key: "backup", label: "backup and disaster recovery", slug: "storvault", re: /backup|storvault|disaster recovery|\bdr\b|bcdr|business continuity/ },
+  { key: "m365", label: "Microsoft 365", slug: "m365", re: /microsoft 365|office 365|\b365-|\bo365\b|exchange online|sharepoint|onedrive/ },
+  { key: "email", label: "business email hosting", slug: "icewarp", re: /icewarp|email hosting|mail hosting|hosted email/ },
+  { key: "firewall", label: "firewall and managed security", slug: "faas", re: /firewall|\butm\b|fortinet|sophos|managed security|cyber ?security|antivirus|endpoint protection/ },
+  { key: "managed", label: "managed IT services", slug: "managed", re: /managed (it|services)|it support|helpdesk|help desk|\bmsp\b|remote monitoring|it services/ },
+];
+const familiesIn = (text) => { const t = String(text || "").toLowerCase(); return FAMILIES.filter((f) => f.re.test(t)); };
+
+// pageText: the website. billedText: everything ICTGlobe bills this client (raw item codes and plain names).
+// catalogueItems: Product Wheel items ({ id, name, category, text }).
+export const compare = ({ pageText, billedText, catalogueItems }) => {
+  const onSite = familiesIn(pageText), billed = new Set(familiesIn(billedText).map((f) => f.key));
+  const bySlug = new Map((catalogueItems || []).map((c) => [c.id, c]));
+  const have = onSite.filter((f) => billed.has(f.key));
+  const gaps = onSite.filter((f) => !billed.has(f.key)).map((f) => ({ family: f, product: bySlug.get(f.slug) || null })).filter((g) => g.product);
+  return { onSite, have, gaps };
+};
+
+const blockOf = (host, cmp) => {
+  const list = (a) => a.map((f) => f.label).join(", ");
+  const lines = [`Website reviewed: ${host} (public page, not verified)`];
+  lines.push(cmp.onSite.length ? `The website mentions: ${list(cmp.onSite)}` : "The website does not mention any service type that matches the ICTGlobe catalogue.");
+  if (cmp.onSite.length) lines.push(cmp.have.length ? `ICTGlobe already bills this client for: ${list(cmp.have)}` : "ICTGlobe does not bill this client for any of those.");
+  if (cmp.gaps.length) { lines.push("Not yet billed by ICTGlobe (possible opportunities):"); cmp.gaps.forEach((g) => lines.push(`- ${g.product.name} (${g.product.category}), for the website's ${g.family.label}`)); }
+  else if (cmp.onSite.length) lines.push("No opportunities were found: this client is already billed for everything the website mentions.");
+  return lines.join("\n");
+};
+
+// catalogue() returns ALL Product Wheel items; billedText = what ICTGlobe bills this client; deps lets the tests replace the network.
+// Result: { mode: "ok", host, items, block } | { mode: "blocked" } | { mode: "error", message }
+export const webContext = async ({ url, catalogue = async () => [], billedText = "", deps = {} }) => {
   let page;
   try { page = await fetchPage(url, process.env, { ...deps, open: true }); } catch (e) { return { mode: "error", message: String(e.message || e) }; }
   if (scanForInjection(page.text).hit || page.text.split(/\n+/).some((p) => scanForInjection(p).hit)) return { mode: "blocked" };
   const host = new URL(page.url).hostname.replace(/^www\./, "");
   const pieces = items(page.text);
   if (!pieces.length) return { mode: "error", message: "No readable text was found on that page." };
-  const web = pieces.map((t, i) => ({ id: `web-${i + 1}`, name: `Website ${host}`, text: `From the website ${host} (public page, not verified): ${t}` }));
+  const web = pieces.slice(0, 2).map((t, i) => ({ id: `web-${i + 1}`, name: `Website ${host}`, text: `From the website ${host} (public page, not verified): ${t}` }));
   let cat = [];
-  try { cat = await catalogue(`${host} ${pieces[0].slice(0, 500)}`); } catch { cat = []; }
-  const products = (cat || []).slice(0, 4).map((c) => ({ id: `pw-${String(c.id).replace(/[^\w.-]/g, "")}`, name: `ICTGlobe product: ${c.name}`, text: `ICTGlobe catalogue product. ${c.text}` }));
-  return { mode: "ok", host, items: [...web, ...products] };
+  try { cat = await catalogue(); } catch { cat = []; }
+  const cmp = compare({ pageText: page.text, billedText, catalogueItems: cat });
+  const gaps = cmp.gaps.slice(0, 4).map((g, i) => ({
+    id: `gap-${i + 1}`, name: `Opportunity: ${g.product.name}`,
+    text: `Opportunity. The website offers ${g.family.label}, and ICTGlobe does not bill this client for it. ICTGlobe sells: ${g.product.text}`,
+  }));
+  return { mode: "ok", host, items: [...web, ...gaps], block: blockOf(host, cmp) };
 };
 
 // -------------------------------------------------------------------------------------

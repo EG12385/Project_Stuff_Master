@@ -177,6 +177,18 @@ export const renewals = (rows, source, now = new Date()) => {
   return out.slice(0, 8);
 };
 
+// Everything ICTGlobe bills this client, as lowercase text: the raw cells (item codes included) and the plain names.
+export const billedText = (rows, source, map = new Map()) => {
+  const L = layoutOf(source);
+  const live = rows.filter((r) => isActive(r, L));
+  const plain = L.plist >= 0 ? live.flatMap((r) => productItems(r[L.plist], map)) : [];
+  // Only the columns that describe what is billed: never the client's name, code or rep (a name like "Dr Smith" must not look like a service).
+  const skip = new Set([L.key, L.title, L.rep]);
+  const cols = (source.columns || []).map((c, j) => j).filter((j) => (j === L.plist || j === L.product || /categor/i.test(source.columns[j].name)) && !skip.has(j));
+  const use = cols.length ? cols : (source.columns || []).map((c, j) => j).filter((j) => !skip.has(j));
+  return (live.map((r) => use.map((j) => r[j] || "").join(" ")).join(" | ") + " | " + plain.join(" | ")).toLowerCase();
+};
+
 // The part of the reply that CODE writes, so it is always right: the client's name, priority and the products in use with their terms.
 export const summaryOf = (code, source, rows, map = new Map()) => {
   const L = layoutOf(source);
@@ -220,7 +232,7 @@ export const analyse = ({ question, user, clientSources, pairSources, nameSource
       text: `No add-on suggestion and no contract renewal could be worked out for this client${gaps.length ? `, because this data has no ${gaps.join(", no ")}` : ""}. If you are asked whether anything is due, an upgrade is possible or a review is needed, answer that you cannot tell from the data, and describe only what the client has today. Do not say that nothing is due.`,
     });
   }
-  return { mode: "ok", code: f.code, context, summary: summaryOf(f.code, f.source, f.rows, names) };
+  return { mode: "ok", code: f.code, context, summary: summaryOf(f.code, f.source, f.rows, names), billed: billedText(f.rows, f.source, names) };
 };
 
 // -------------------------------------------------------------------------------------

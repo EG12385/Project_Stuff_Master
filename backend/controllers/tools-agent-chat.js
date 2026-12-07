@@ -4,6 +4,7 @@ import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
 import { buildBrief, statusMessage } from "../agents/07-agent-config.js";
 import { clientContext } from "../agents/10-client-lookup.js";
 import { findWebLink, stripLinks, webContext, webAllowance } from "../agents/11-web-review.js";
+import { loadCatalogue } from "../agents/05-wheeler-knowledge.js";
 import { runAgent } from "../agents/04-agent-runner.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -50,15 +51,15 @@ const askAgent = async (req, res) => {
     const link = agent.webReview && sensible ? findWebLink(question) : { mode: "none" };
     // A link is not a client ID: take it out before looking for the client code.
     const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question: link.mode === "none" ? question : stripLinks(question), user: req.user }) : { mode: "none" };
-    let webSite = "";
+    let webSite = "", webBlock = "";
     if (client.mode === "ok") {
       context = client.context;
       // Web review: the rep gave ONE public link and a client. SLiM fetches the page; the model only reads the text.
       if (link.mode === "many") runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages.oneLink } }, context = [];
       else if (link.mode === "one") {
         const left = webAllowance(String(req.user._id));
-        const web = left ? await webContext({ url: link.url, catalogue: (q) => knowledgeFor("wheeler")(q) }) : { mode: "limit" };
-        if (web.mode === "ok") { context = [...context, ...web.items]; webSite = web.host; }
+        const web = left ? await webContext({ url: link.url, catalogue: loadCatalogue, billedText: client.billed }) : { mode: "limit" };
+        if (web.mode === "ok") { context = [...context.filter((c) => c.id !== "note-1"), ...web.items]; webSite = web.host; webBlock = web.block; }
         else {
           const key = { limit: "webLimit", blocked: "webBlocked", error: "webFailed" }[web.mode];
           runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } }; context = [];
@@ -73,8 +74,10 @@ const askAgent = async (req, res) => {
     res.status(200).json({
       outcome: result.outcome,
       // The client's name, priority and products are written by code (always right); the model's words follow.
-      message: (client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome) ? `${client.summary}\n\n${result.message}` : result.message)
-        + (webSite && result.outcome === "answered" ? `\n\nWebsite reviewed: ${webSite}. This is a public page and has not been verified.` : ""),
+      // Written by code: the client summary, then the website comparison, then the model's words.
+      message: client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome)
+        ? [client.summary, webBlock, webBlock && !["answered", "limited"].includes(result.outcome) ? "I couldn't write the reasons for these just now. The comparison above comes from our billing data and the website." : result.message].filter(Boolean).join("\n\n")
+        : result.message,
       sources: result.sources.map((id) => ({ id, name: names[id] || id })),
       runId: result.runId,
     });
