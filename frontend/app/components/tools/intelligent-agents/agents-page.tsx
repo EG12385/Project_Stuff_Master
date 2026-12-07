@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { MessageSquareText, Pencil, Plus } from "lucide-react";
 import { useAgentCatalog, useAgentFeedbackQuery } from "@/hooks/use-agents";
-import { FeedbackPanel } from "./feedback-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ART_BG } from "../tool-art";
@@ -9,12 +9,13 @@ import type { Agent } from "./agents";
 import { AgentEditor } from "./agent-editor";
 import { AgentAvatar } from "./agent-avatar";
 import { AgentDemo } from "./agent-demo";
+import { AgentChat } from "./agent-chat";
 
 const Label = ({ children }: { children: ReactNode }) => (
   <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</p>
 );
 
-function AgentCard({ a, i, onStart, onEdit }: { a: Agent; i: number; onStart: (a: Agent) => void; onEdit: (a: Agent) => void }) {
+function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onStart: (a: Agent) => void; onChat: (a: Agent) => void; onEdit: (a: Agent) => void }) {
   return (
     <Card className="flex flex-col gap-0 overflow-hidden p-0">
       <div className="aspect-[16/10]" style={{ background: ART_BG }} aria-hidden="true"><AgentAvatar agent={a} index={i} /></div>
@@ -39,10 +40,13 @@ function AgentCard({ a, i, onStart, onEdit }: { a: Agent; i: number; onStart: (a
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{a.limitation}</p>
         </div>}
         {a.useWhen && <div><Label>Use when</Label><p className="text-sm">{a.useWhen}</p></div>}
-        {/* Only the demo agent can be tried; the others stay "Planning in Progress!" and later become "Let's go, <name>!". */}
-        {a.demo
-          ? <Button onClick={() => onStart(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s go, {a.name}!</Button>
-          : <Button variant="outline" disabled className="mx-auto mt-auto w-full max-w-sm">Planning in Progress!</Button>}
+        {/* A live agent answers real questions ("Let's roll"); a sample agent plays a scripted conversation ("Let's go");
+            the others stay "Planning in Progress!" until they are built. */}
+        {a.live
+          ? <Button onClick={() => onChat(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s roll, {a.name}!</Button>
+          : a.demo
+            ? <Button onClick={() => onStart(a)} className="mx-auto mt-auto w-full max-w-sm">Let&apos;s go, {a.name}!</Button>
+            : <Button variant="outline" disabled className="mx-auto mt-auto w-full max-w-sm">Planning in Progress!</Button>}
       </div>
     </Card>
   );
@@ -50,7 +54,7 @@ function AgentCard({ a, i, onStart, onEdit }: { a: Agent; i: number; onStart: (a
 
 export function AgentsPage({ agentId }: { agentId: string | null }) {
   const [demo, setDemo] = useState<Agent | null>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
+  const [chat, setChat] = useState<Agent | null>(null);
   // Ratings are only visible to people with the agents permission, admins and super admins (others get a 403 and see no button).
   const feedback = useAgentFeedbackQuery(true);
   const flagged = feedback.data?.byPath.filter((p) => p.flagged).length ?? 0;
@@ -63,22 +67,24 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
       {(feedback.data || canCreate) && (
         <div className="flex flex-wrap justify-end gap-2">
           {canCreate && <Button className="gap-2" onClick={() => setEditing("new")}><Plus className="size-4" />Add agent</Button>}
-          {feedback.data && <Button variant={showFeedback ? "default" : "outline"} className="gap-2" onClick={() => setShowFeedback((v) => !v)}>
-            <MessageSquareText className="size-4" />Agent feedback
-            {flagged > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{flagged}</span>}
+          {feedback.data && <Button asChild variant="outline" className="gap-2">
+            <Link to="/tools?tool=intelligent-agents&view=feedback">
+              <MessageSquareText className="size-4" />Agent feedback
+              {flagged > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{flagged}</span>}
+            </Link>
           </Button>}
         </div>
       )}
-      {showFeedback && feedback.data && <FeedbackPanel data={feedback.data} />}
       <div role="note" className="rounded-lg border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
-        <span className="font-semibold tracking-wide">SAMPLE PAGE.</span> This shows how the agents page will look. The agents below are proposals: names, scope and tools are still to be agreed, and none of them is live yet. Archie has a sample conversation you can try.
+        <span className="font-semibold tracking-wide">TEST PAGE.</span> Wheeler answers real questions from the Product Wheel and is being tested. The other agents are proposals: names, scope and tools are still to be agreed. Archie has a scripted sample conversation you can try.
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onEdit={setEditing} />)}
+        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} />)}
       </div>
       {!isLoading && shown.length === 0 && <p className="text-sm text-muted-foreground">No agents to show yet.{canCreate ? " Use Add agent to create the first one." : ""}</p>}
       <AgentEditor open={editing !== null} agent={editing === "new" ? null : editing} usedColors={agents.map((a) => a.colorId)} onClose={() => setEditing(null)} />
       <AgentDemo agent={demo} onClose={() => setDemo(null)} />
+      <AgentChat agent={chat} onClose={() => setChat(null)} />
     </div>
   );
 }

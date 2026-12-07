@@ -5,6 +5,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 export interface AgentFeedbackEntry {
   id: string; agentId: string; path: string; rating: number; comment: string; by: string; at: string; source: "sample" | "live";
 }
+/* ---- asking a live agent a question ---- */
+export type AgentOutcome = "answered" | "limited" | "refused" | "handoff" | "blocked" | "unsure" | "error";
+export interface AgentReply { outcome: AgentOutcome; message: string; sources: { id: string; name: string }[]; runId: string | null }
+export const useAskAgent = () =>
+  useMutation({ mutationFn: ({ agentId, question }: { agentId: string; question: string }) => postData<AgentReply>(`/tools/agents/${agentId}/ask`, { question }) });
+
+/* ---- the audit log of live questions (people who look after the agents only) ---- */
+export interface AgentRunEntry {
+  id: string; agentId: string; outcome: AgentOutcome; ruleIds: string[]; flags: string[]; question: string; answer: string;
+  sources: string[]; model: string; ms: number; by: string; at: string;
+}
+export interface AgentRunsData { byOutcome: { agentId: string; outcome: AgentOutcome; count: number }[]; runs: AgentRunEntry[] }
+export const useAgentRunsQuery = (enabled = true) =>
+  useQuery<AgentRunsData>({ queryKey: ["tools", "agents", "runs"], queryFn: () => fetchData<AgentRunsData>("/tools/agents/runs"), enabled, retry: false });
+
 export interface AgentFeedbackData {
   windowDays: number;
   lowAverage: number;
@@ -30,7 +45,7 @@ export const useAgentFeedbackQuery = (enabled = true) =>
 export const useSendAgentFeedback = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { agentId: string; path: string; rating: number; comment?: string }) => postData(URL_, body),
+    mutationFn: (body: { agentId: string; path: string; rating: number; comment?: string; source?: "sample" | "live" }) => postData(URL_, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 };

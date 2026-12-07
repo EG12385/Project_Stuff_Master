@@ -24,6 +24,8 @@ export interface AgentRecord {
   hidden: boolean;
   /** this person may change this agent (its creator, or an admin) */
   canEdit: boolean;
+  /** a real agent that answers questions (it has a brief on the server); the button reads "Let's roll, <name>!" */
+  live?: boolean;
   createdByName: string;
   updatedAt: string;
 }

@@ -121,7 +121,8 @@ const callProvider = {
   async ollama({ model, system, user, json, maxTokens, temperature }, env) {
     const base = (env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
     const d = await post(`${base}/api/chat`, {}, {
-      model, stream: false, ...(json ? { format: "json" } : {}),
+      model, stream: false, keep_alive: "30m", // keep the model loaded between questions: the first one after a pause is slow
+      ...(json ? { format: "json" } : {}),
       messages: [{ role: "system", content: system || "" }, { role: "user", content: user }],
       options: { temperature, num_predict: maxTokens },
     }, 180000);

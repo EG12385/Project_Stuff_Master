@@ -10,6 +10,7 @@ import {
 } from "../controllers/tools-product-wheel.js";
 import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent } from "../controllers/tools-agents.js";
 import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
+import { askAgent, getRuns } from "../controllers/tools-agent-chat.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
 
 const router = express.Router();
@@ -150,9 +151,12 @@ router.put("/agents/:slug", ...staff, validateRequest({ params: z.object({ slug 
 router.post(
   "/agents/feedback",
   ...staff,
-  validateRequest({ body: z.object({ agentId: slug, path: z.string().regex(/^[a-z0-9-]{0,40}$/).optional(), rating: z.number().int().min(1).max(5), comment: text(500).optional() }).strict() }),
+  validateRequest({ body: z.object({ agentId: slug, path: z.string().regex(/^[a-z0-9-]{0,40}$/).optional(), rating: z.number().int().min(1).max(5), comment: text(500).optional(), source: z.enum(["sample", "live"]).optional() }).strict() }),
   postFeedback
 );
+/* Asking a live agent a question, and the audit log of those questions. */
+router.post("/agents/:slug/ask", ...staff, validateRequest({ params: z.object({ slug }), body: z.object({ question: text(2000) }).strict() }), askAgent);
+router.get("/agents/runs", ...staff, getRuns);
 router.get("/agents/feedback", ...staff, getFeedback);
 
 router.get("/agents/export", ...staff, validateRequest({ query: z.object({ type: z.enum(["ratings", "summary", "changes"]) }) }), exportCsv);

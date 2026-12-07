@@ -9,6 +9,7 @@ import { ProductWheel } from "@/components/tools/product-wheel/product-wheel";
 import { ProductWheelEditor } from "@/components/tools/product-wheel/product-wheel-editor";
 import { useRequestsQuery, useScenariosQuery } from "@/hooks/use-solutions-architect";
 import { AgentsPage } from "@/components/tools/intelligent-agents/agents-page";
+import { FeedbackPage } from "@/components/tools/intelligent-agents/feedback-page";
 import { useAgentCatalog } from "@/hooks/use-agents";
 import { Badge } from "@/components/ui/badge";
 import { RequestsLog } from "@/components/tools/solutions-architect/requests-log";
@@ -201,7 +202,7 @@ export default function Tools() {
           )}
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Wrench className="size-6 text-primary" /> {open ? open.name : "Tools"}
-            {isAgents && <Badge variant="outline" className="border-amber-400 bg-amber-100 font-semibold tracking-wide text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">SAMPLE PAGE</Badge>}
+            {isAgents && <Badge variant="outline" className="border-amber-400 bg-amber-100 font-semibold tracking-wide text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">TEST PAGE</Badge>}
           </h1>
           <p className="text-sm text-muted-foreground">
             {open ? open.blurb : "Choose a tool to open. More tools are on the way."}
@@ -218,7 +219,7 @@ export default function Tools() {
       {open?.id === "product-wheel" ? (
         <ProductWheelTool editing={editing} onEdit={setEditing} category={category} onCategory={selectCategory} />
       ) : isAgents ? (
-        <AgentsPage agentId={agentId} />
+        params.get("view") === "feedback" ? <FeedbackPage /> : <AgentsPage agentId={agentId} />
       ) : open?.id === "solutions-architect" ? (
         <SolutionsArchitectTool mode={architectMode} onMode={setArchitectMode} scenarioId={scenarioId} onSelect={selectScenario} />
       ) : (

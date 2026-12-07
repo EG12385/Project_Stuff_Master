@@ -6,6 +6,7 @@ import { summariseFeedback } from "../jobs/solution-request-retention.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import Agent from "../models/tools-agent.js";
+import { LIVE_AGENTS } from "../agents/index.js";
 
 // Who may read the ratings: admin tier, or the Special Permission "agents:manage" (granted by a Super
 // Admin in Members). Any staff member can leave a rating.
@@ -29,9 +30,9 @@ const buildHistory = (archive, raw) => {
 
 const postFeedback = async (req, res) => {
   try {
-    const { agentId, path = "", rating, comment = "" } = req.body;
+    const { agentId, path = "", rating, comment = "", source = "sample" } = req.body;
     await AgentFeedback.create({
-      agentId, path, rating, comment: comment.trim(), source: "sample",
+      agentId, path, rating, comment: comment.trim(), source,
       user: req.user._id, userName: req.user.name || "",
     });
     res.status(201).json({ ok: true });
@@ -197,6 +198,7 @@ const canEditAgent = (user, agent) =>
 const toApiAgent = (a, user) => ({
   id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
   limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden, canEdit: !!canEditAgent(user, a),
+  live: !!LIVE_AGENTS[a.slug], // true once the agent has a brief and is listed in agents/index.js
   createdByName: a.createdByName || "", updatedAt: a.updatedAt,
 });
 

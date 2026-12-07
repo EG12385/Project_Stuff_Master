@@ -1,0 +1,70 @@
+import Agent from "../models/tools-agent.js";
+import AgentRun from "../models/tools-agent-run.js";
+import { LIVE_AGENTS } from "../agents/index.js";
+import { runAgent } from "../agents/04-agent-runner.js";
+import { hasSpecial } from "../libs/special-permissions.js";
+
+// Asking a live agent a question. The safety steps (agents/02 to 04) run inside runAgent; this file only
+// checks WHO may ask, limits how often, and shapes the reply for the page.
+
+// Each person may ask 20 questions in 10 minutes: enough to chat, too few to run up a bill or hammer the model.
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_QUESTIONS = 20;
+const asked = new Map(); // user id -> times of recent questions
+
+const tooMany = (userId) => {
+  const now = Date.now();
+  const recent = (asked.get(userId) || []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_QUESTIONS) { asked.set(userId, recent); return true; }
+  recent.push(now);
+  asked.set(userId, recent);
+  return false;
+};
+
+const askAgent = async (req, res) => {
+  try {
+    const entry = LIVE_AGENTS[req.params.slug];
+    const agent = entry && (await Agent.findOne({ slug: req.params.slug }).lean());
+    if (!entry || !agent || agent.hidden) return res.status(404).json({ message: "This agent is not live yet" });
+    if (tooMany(String(req.user._id))) {
+      return res.status(429).json({ message: "That is a lot of questions in a short time. Please wait a few minutes and try again." });
+    }
+    const question = String(req.body.question || "");
+    // Knowledge is only fetched for a sensible question; the runner repeats the basic checks.
+    const context = question.trim() && question.length <= entry.brief.maxQuestionChars ? await entry.loadContext(question) : [];
+    const result = await runAgent({ brief: entry.brief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
+    const names = Object.fromEntries(context.map((c) => [c.id, c.name]));
+    res.status(200).json({
+      outcome: result.outcome,
+      message: result.message,
+      sources: result.sources.map((id) => ({ id, name: names[id] || id })),
+      runId: result.runId,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// The audit log, for the people who look after the agents (admin tier or the "agents:manage" permission).
+const getRuns = async (req, res) => {
+  try {
+    if (!hasSpecial(req.user, "agents:manage")) return res.status(403).json({ message: "You do not have permission to see the agent questions" });
+    const [runs, byOutcome] = await Promise.all([
+      AgentRun.find().sort({ createdAt: -1 }).limit(100).lean(),
+      AgentRun.aggregate([{ $group: { _id: { agent: "$agent", outcome: "$outcome" }, count: { $sum: 1 } } }]),
+    ]);
+    res.status(200).json({
+      byOutcome: byOutcome.map((o) => ({ agentId: o._id.agent, outcome: o._id.outcome, count: o.count })),
+      runs: runs.map((r) => ({
+        id: r._id, agentId: r.agent, outcome: r.outcome, ruleIds: r.ruleIds, flags: r.flags, question: r.question, answer: r.answer,
+        sources: r.sources, model: r.provider ? `${r.provider}:${r.model}` : "", ms: r.ms, by: r.userName, at: r.createdAt,
+      })),
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export { askAgent, getRuns };

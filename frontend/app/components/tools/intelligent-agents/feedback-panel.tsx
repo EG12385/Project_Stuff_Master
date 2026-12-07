@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   "phone-system": "Small office phone system",
   "backup-connection": "Backup connection",
   "data-protection": "Data protection",
+  chat: "Live chat",
 };
 // Name of an agent from its id (falls back to the id for an agent that is no longer listed).
 const useAgentName = () => { const { agents } = useAgentCatalog(); return (id: string) => agents.find((a) => a.id === id)?.name ?? id; };
@@ -79,7 +80,7 @@ function Progress({ data, changes }: { data: AgentFeedbackData; changes: AgentCh
 
 const KINDS: Record<ChangeKind, string> = { wording: "Wording", flow: "Questions or flow", products: "Products suggested", look: "Look and feel", other: "Other" };
 // The conversations an agent has (only Archie has sample conversations so far).
-const AGENT_PATHS: Record<string, string[]> = { archie: ["phone-system", "backup-connection", "data-protection"] };
+const AGENT_PATHS: Record<string, string[]> = { archie: ["phone-system", "backup-connection", "data-protection"], wheeler: ["chat"] };
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const today = () => new Date().toISOString().slice(0, 10);
 
