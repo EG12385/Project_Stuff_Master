@@ -213,7 +213,7 @@ const toApiAgent = (a, user) => {
     id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
     limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden, canEdit: editor,
     live: !!a.published && !a.hidden && status !== "retired", // published agents can be opened (unless on leave: see status)
-    published: !!a.published,
+    published: !!a.published, readsClientData: !!a.sensitive, // the chat window asks for a client ID first
     status, statusLabel: STATUS[status]?.label || "", statusMessage: status === "active" ? "" : statusMessage(status, a.statusNote), statusNote: a.statusNote || "",
     retiredAt: a.retiredAt || null, retiredReason: a.retiredReason || "",
     createdByName: a.createdByName || "", updatedAt: a.updatedAt, createdAt: a.createdAt,

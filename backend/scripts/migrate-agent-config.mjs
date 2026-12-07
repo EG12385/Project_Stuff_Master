@@ -21,7 +21,7 @@ for (const a of agents) {
     patch.prompt = code.promptParts;
     patch.tier = code.tier;
     patch.sensitive = !!code.sensitive;
-    patch.published = true;
+    patch.published = code.startPublished === true; // only an agent that was already live stays live
   } else if (a.published === undefined || a.published === null) {
     patch.published = false;
   }

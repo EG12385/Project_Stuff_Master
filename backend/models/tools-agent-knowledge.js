@@ -6,7 +6,7 @@ import mongoose, { Schema } from "mongoose";
 //   kind "qa"      questions with the answer you approve
 //   kind "table"   an uploaded sheet: the columns the creator chose, one item per row (or client data, see clientData)
 //   kind "link"    a web page copied as plain text (refreshed on request; a changed page goes back to Draft)
-const columnSchema = new Schema({ name: { type: String, required: true }, role: { type: String, enum: ["use", "key", "title"], default: "use" } }, { _id: false });
+const columnSchema = new Schema({ name: { type: String, required: true }, role: { type: String, enum: ["use", "key", "title", "has", "missing", "suggest", "why"], default: "use" } }, { _id: false });
 const qaSchema = new Schema({ question: { type: String, required: true }, answer: { type: String, required: true }, sources: { type: String, default: "" } }, { _id: false });
 const flagSchema = new Schema({ where: { type: String, default: "" }, phrase: { type: String, default: "" } }, { _id: false });
 
@@ -22,6 +22,7 @@ const knowledgeSchema = new Schema(
     fileName: { type: String, default: "" },
     columns: { type: [columnSchema], default: [] }, // only the columns the creator kept ("do not import" columns are never stored)
     rows: { type: [[String]], default: [] },
+    purpose: { type: String, enum: ["knowledge", "pairs"], default: "knowledge" }, // "pairs" = add-on rules: client has X, lacks Y, suggest Z (used by code, never searched by words)
     clientData: { type: Boolean, default: false }, // rows are about named clients: sensitive agents only, looked up by key, never searched by words
     // link
     url: { type: String, default: "" },

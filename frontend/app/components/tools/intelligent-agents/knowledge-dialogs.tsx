@@ -104,13 +104,15 @@ export function LinkDialog({ slug, open, hosts, onClose }: { slug: string; open:
 }
 
 /* ---------------- upload a sheet ---------------- */
-type Mode = "table" | "qa" | "client";
+type Mode = "table" | "qa" | "client" | "pairs";
+type PairCols = { has: string; missing: string; suggest: string; why: string };
+const PAIR_LABEL: Record<keyof PairCols, string> = { has: "What the client has", missing: "What the client does not have (optional)", suggest: "What to suggest", why: "Why it suits them (optional)" };
 interface Parsed { fileName: string; sheets: Record<string, string[][]>; sheet: string }
 
 // Columns that usually hold personal details or money start as "Do not import". The creator can still switch them on.
 const RISKY = /e-?mail|phone|mobile|cell|tel|contact|cost|price|amount|commission|margin|password|passport|id number|bank|account number/i;
 
-const ROLE_LABEL: Record<ColumnRole, string> = { use: "Use", title: "Use, and use as the title", key: "Client code (billing account code)", skip: "Do not import" };
+const ROLE_LABEL: Record<ColumnRole, string> = { use: "Use", title: "Use, and use as the title", key: "Client code (billing account code)", skip: "Do not import", has: "What the client has", missing: "What the client does not have", suggest: "What to suggest", why: "Why it suits them" };
 
 export function UploadDialog({ slug, open, data, onClose }: { slug: string; open: boolean; data: KnowledgeData | undefined; onClose: () => void }) {
   const add = useAddKnowledge(slug);
@@ -119,9 +121,10 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
   const [name, setName] = useState("");
   const [map, setMap] = useState<Record<string, ColumnRole>>({});
   const [qCol, setQCol] = useState(""); const [aCol, setACol] = useState("");
+  const [pairs, setPairs] = useState<PairCols>({ has: "", missing: "", suggest: "", why: "" });
   const [reading, setReading] = useState(false);
 
-  useEffect(() => { if (open) { setParsed(null); setMode("table"); setName(""); setMap({}); setQCol(""); setACol(""); } }, [open]);
+  useEffect(() => { if (open) { setParsed(null); setMode("table"); setName(""); setMap({}); setQCol(""); setACol(""); setPairs({ has: "", missing: "", suggest: "", why: "" }); } }, [open]);
 
   const rowsOf = (p: Parsed) => p.sheets[p.sheet] ?? [];
   const headers = parsed ? (rowsOf(parsed)[0] ?? []).map((h) => String(h ?? "").trim()) : [];
@@ -133,6 +136,8 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
     setMap(Object.fromEntries(hs.filter(Boolean).map((h) => [h, (RISKY.test(h) ? "skip" : "use") as ColumnRole]))); // personal or money columns start as Do not import
     setQCol(hs.find((h) => /question|vraag/i.test(h)) ?? hs[0] ?? "");
     setACol(hs.find((h) => /answer|antwoord/i.test(h)) ?? hs[1] ?? "");
+    const missing = hs.find((h) => /not have|missing|lacks|without/i.test(h)) ?? "";
+    setPairs({ missing, has: hs.find((h) => h !== missing && /\bhas\b|\bhave\b|currently/i.test(h)) ?? "", suggest: hs.find((h) => /suggest|add-?on|offer/i.test(h)) ?? "", why: hs.find((h) => /why|reason|benefit/i.test(h)) ?? "" });
   };
 
   const onFile = async (file: File | undefined) => {
@@ -173,6 +178,17 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
       const qa = body.map((r) => ({ question: r[qi] ?? "", answer: r[ai] ?? "" })).filter((r) => r.question.trim() && r.answer.trim());
       if (!qa.length) { toast.error("No rows with both a question and an answer."); return; }
       add.mutate({ kind: "qa", name: name.trim(), qa }, done);
+      return;
+    }
+    if (mode === "pairs") {
+      const chosen = (Object.keys(pairs) as (keyof PairCols)[]).filter((k) => pairs[k]);
+      if (!pairs.has || !pairs.suggest) { toast.error("Choose the column for what the client has and the column for what to suggest."); return; }
+      if (new Set(chosen.map((k) => pairs[k])).size !== chosen.length) { toast.error("Each rule column must be a different column of the sheet."); return; }
+      add.mutate({
+        kind: "table", name: name.trim(), fileName: parsed.fileName, purpose: "pairs",
+        headers: chosen.map((k) => pairs[k]), rows: body.map((r) => chosen.map((k) => r[headers.indexOf(pairs[k])] ?? "")),
+        mapping: Object.fromEntries(chosen.map((k) => [pairs[k], k as ColumnRole])),
+      }, done);
       return;
     }
     // Only the columns that are kept are sent. "Do not import" columns never leave your computer.
@@ -218,11 +234,12 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
             </div>
 
             <Field label="What is in this sheet?">
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="What is in this sheet">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="What is in this sheet">
                 {([
                   ["table", "An information table", "Each row is a piece of knowledge, such as a product list."],
                   ["qa", "Questions and answers", "One column of questions, one of approved answers."],
                   ["client", "Client data", "Rows about named clients, found by client code. Only for agents that read client data."],
+                  ["pairs", "Add-on rules", "If the client has X and not Y, suggest Z. Used to find opportunities for one client."],
                 ] as [Mode, string, string][]).map(([m, title, help]) => (
                   <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
                     className={`rounded-lg border p-3 text-left text-sm transition-colors ${mode === m ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
@@ -233,7 +250,21 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
             </Field>
             {clientBlocked && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{data?.agent.name} is not marked as reading client data. Tick that on its Model &amp; data tab first, so it is limited to a local model.</p>}
 
-            {mode === "qa" ? (
+            {mode === "pairs" ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(Object.keys(PAIR_LABEL) as (keyof PairCols)[]).map((k) => (
+                  <Field key={k} label={PAIR_LABEL[k]} hint={k === "has" || k === "missing" ? "Several products in one cell: separate them with |" : undefined}>
+                    <Select value={pairs[k] || "none"} onValueChange={(v) => setPairs((p) => ({ ...p, [k]: v === "none" ? "" : v }))}>
+                      <SelectTrigger className="w-full" aria-label={PAIR_LABEL[k]}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {(k === "missing" || k === "why") && <SelectItem value="none">(none)</SelectItem>}
+                        {headers.filter(Boolean).map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ))}
+              </div>
+            ) : mode === "qa" ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Column with the questions">
                   <Select value={qCol} onValueChange={setQCol}><SelectTrigger className="w-full" aria-label="Question column"><SelectValue /></SelectTrigger><SelectContent>{headers.filter(Boolean).map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent></Select>

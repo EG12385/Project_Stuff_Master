@@ -12,11 +12,12 @@
 // in the questions log).
 
 import * as wheeler from "./briefs/wheeler.js";
+import * as ledger from "./briefs/ledger.js";
 import { wheelerContext } from "./05-wheeler-knowledge.js";
 import { score } from "./05-wheeler-knowledge.js";
 import { approvedKnowledge } from "./09-knowledge.js";
 
-export const CODE_BRIEFS = { wheeler };
+export const CODE_BRIEFS = { wheeler, ledger };
 const CODE_KNOWLEDGE = { wheeler: wheelerContext };
 
 export const MAX_ITEMS = 4;

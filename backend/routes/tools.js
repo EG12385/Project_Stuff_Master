@@ -167,9 +167,9 @@ router.get("/agents/models", ...staff, getModels);
 const knowledgeBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("qa"), name: text(80).trim().min(1), qa: z.array(z.object({ question: text(400), answer: text(1200), sources: text(200).optional() }).strict()).max(500) }).strict(),
   z.object({
-    kind: z.literal("table"), name: text(80).trim().min(1), fileName: text(120).optional(), clientData: z.boolean().optional(),
+    kind: z.literal("table"), name: text(80).trim().min(1), fileName: text(120).optional(), clientData: z.boolean().optional(), purpose: z.enum(["knowledge", "pairs"]).optional(),
     headers: z.array(z.unknown()).max(60), rows: z.array(z.array(z.unknown()).max(60)).max(6000),
-    mapping: z.record(z.string().max(120), z.enum(["use", "key", "title", "skip"])),
+    mapping: z.record(z.string().max(120), z.enum(["use", "key", "title", "skip", "has", "missing", "suggest", "why"])),
   }).strict(),
   z.object({ kind: z.literal("link"), name: text(80).trim().min(1), url: text(400) }).strict(),
 ]);

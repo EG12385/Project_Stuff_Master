@@ -25,6 +25,7 @@ export const slug = "wheeler";
 export const tier = "smart";      // product explanations are written text, so the stronger tier
 export const sensitive = false;   // the catalogue is not client data. Agents that read client data set this to true.
 export const maxQuestionChars = 600;
+export const startPublished = true; // used once by scripts/migrate-agent-config.mjs: Wheeler was already live
 
 // -------------------------------------------------------------------------------------
 // PART 2 - THE NUMBERED RULES

@@ -41,6 +41,8 @@ export interface AgentRecord {
   live?: boolean;
   /** false = a Joiner: still being built and trained */
   published?: boolean;
+  /** reads client data: the chat asks for a client ID first */
+  readsClientData?: boolean;
   status?: AgentStatus;
   statusLabel?: string;
   /** shown instead of "Let's roll" when the agent is on leave, off sick or on study leave */

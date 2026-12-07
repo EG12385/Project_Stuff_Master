@@ -120,16 +120,18 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
               <DialogHeader className="border-b p-4 text-left">
                 <DialogTitle className="text-2xl">Let&apos;s roll, {agent.name}!</DialogTitle>
                 <DialogDescription>
-                  {agent.name} answers from the Product Wheel only. It does not give prices, check coverage at an address or see client data, and it can make mistakes. Check with a Solutions Architect before you tell a customer. Your questions are recorded.
+                  {agent.readsClientData
+                    ? `${agent.name} reviews one client at a time from the approved client data, on a local model that keeps client details on our server. You only see your own clients. It does not give prices or amounts, and it can make mistakes. Check with a Solutions Architect before you talk to the client. Your questions are recorded.`
+                    : `${agent.name} answers from the Product Wheel only. It does not give prices, check coverage at an address or see client data, and it can make mistakes. Check with a Solutions Architect before you tell a customer. Your questions are recorded.`}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="max-h-[52vh] flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
                 {msgs.length === 0 && (
                   <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">Ask me about a product, who it is for, or how two products differ. For example:</p>
+                    <p className="text-sm text-muted-foreground">{agent.readsClientData ? "Start with the client ID (the billing account code), then your question, for example: ICHA027 what add-ons would suit this client?" : "Ask me about a product, who it is for, or how two products differ. For example:"}</p>
                     <div className="flex flex-wrap gap-2">
-                      {STARTERS.map((s) => <Button key={s} variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => send(s)}>{s}</Button>)}
+                      {(agent.readsClientData ? [] : STARTERS).map((s) => <Button key={s} variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => send(s)}>{s}</Button>)}
                     </div>
                   </div>
                 )}
@@ -158,7 +160,7 @@ export function AgentChat({ agent, onClose }: { agent: Agent | null; onClose: ()
                 {rating && answers > 0 && <RatingBox agent={agent} />}
                 <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
                   <Textarea rows={2} value={draft} maxLength={MAX_CHARS} disabled={ask.isPending} className="resize-none"
-                    placeholder={`Ask ${agent.name} about a product…`} aria-label={`Your question for ${agent.name}`}
+                    placeholder={agent.readsClientData ? "Client ID first, then your question…" : `Ask ${agent.name} about a product…`} aria-label={`Your question for ${agent.name}`}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }} />
                   <Button type="submit" className="gap-1.5" disabled={ask.isPending || !draft.trim()}><Send className="size-4" />Send</Button>

@@ -15,7 +15,7 @@ const Label = ({ children }: { children: ReactNode }) => (
   <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</p>
 );
 
-function AgentCard({ a, i, onStart, onChat, onEdit, showFeedback }: { a: Agent; i: number; onStart: (a: Agent) => void; onChat: (a: Agent) => void; onEdit: (a: Agent) => void; showFeedback: boolean }) {
+function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onStart: (a: Agent) => void; onChat: (a: Agent) => void; onEdit: (a: Agent) => void }) {
   // On leave, off sick or on study leave: the card says so instead of "Let's roll".
   const away = !!a.status && a.status !== "active" && a.status !== "retired";
   return (
@@ -30,7 +30,6 @@ function AgentCard({ a, i, onStart, onChat, onEdit, showFeedback }: { a: Agent; 
           <div className="flex items-center gap-2">
             {a.hidden && <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Hidden</span>}
             {a.live && away && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Away</span>}
-            {showFeedback && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=feedback&agent=${a.id}`}><MessageSquareText className="size-3.5" />Feedback</Link></Button>}
             {a.canEdit && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=knowledge&agent=${a.id}`}><BookOpen className="size-3.5" />Knowledge</Link></Button>}
             {a.canEdit && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(a)}><Pencil className="size-3.5" />Edit</Button>}
           </div>
@@ -89,7 +88,7 @@ export function AgentsPage({ agentId }: { agentId: string | null }) {
         <span className="font-semibold tracking-wide">TEST PAGE.</span> Wheeler answers real questions from the Product Wheel and is being tested. The other agents are proposals: names, scope and tools are still to be agreed. Archie has a scripted sample conversation you can try.
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} showFeedback={!!feedback.data} />)}
+        {shown.map((a, i) => <AgentCard key={a.id} a={a} i={i} onStart={setDemo} onChat={setChat} onEdit={setEditing} />)}
       </div>
       {!isLoading && shown.length === 0 && <p className="text-sm text-muted-foreground">No agents to show yet.{canCreate ? " Use Add agent to create the first one." : ""}</p>}
       <AgentEditor open={editing !== null} agent={editing === "new" ? null : editing} usedColors={agents.map((a) => a.colorId)} onClose={() => setEditing(null)} />

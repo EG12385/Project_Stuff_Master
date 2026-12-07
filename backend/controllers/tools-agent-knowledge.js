@@ -10,7 +10,7 @@ import { allowedHosts, buildTable, cleanQa, fetchPage, hashText, LIMITS, preview
 const noAccess = (res) => res.status(403).json({ message: "Only people with Agent Creator access can use the knowledge base" });
 
 const toApi = (s) => ({
-  id: String(s._id), kind: s.kind, name: s.name, status: s.status, fileName: s.fileName || "", clientData: !!s.clientData,
+  id: String(s._id), kind: s.kind, name: s.name, status: s.status, fileName: s.fileName || "", clientData: !!s.clientData, purpose: s.purpose || "knowledge",
   columns: s.columns || [], rowCount: (s.rows || []).length, qaCount: (s.qa || []).length, textChars: (s.text || "").length,
   itemCount: sourceItems(s).length,
   url: s.url || "", fetchedAt: s.fetchedAt || null, changedSinceApproved: !!s.changedSinceApproved,
@@ -57,9 +57,10 @@ const addKnowledge = async (req, res) => {
       if (b.clientData && !agent.sensitive) {
         return res.status(400).json({ message: "Client data can only be given to an agent that is marked as reading client data. Tick that on the Model & data tab first, so it is limited to a local model." });
       }
-      const t = buildTable({ headers: b.headers, rows: b.rows, mapping: b.mapping, clientData: !!b.clientData });
+      if (b.clientData && b.purpose === "pairs") return res.status(400).json({ message: "A sheet is either client data or add-on rules, not both." });
+      const t = buildTable({ headers: b.headers, rows: b.rows, mapping: b.mapping, clientData: !!b.clientData, purpose: b.purpose || "knowledge" });
       if (t.error) return res.status(400).json({ message: t.error });
-      doc = { ...base, fileName: (b.fileName || "").slice(0, 120), columns: t.columns, rows: t.rows, clientData: !!b.clientData };
+      doc = { ...base, fileName: (b.fileName || "").slice(0, 120), columns: t.columns, rows: t.rows, clientData: !!b.clientData, purpose: b.purpose || "knowledge" };
     } else {
       let page;
       try { page = await fetchPage(b.url); } catch (e) { return res.status(400).json({ message: String(e.message || e) }); }

@@ -37,7 +37,8 @@ export const cleanCell = (v) => redact(String(v ?? "").replace(/\s+/g, " ").trim
 
 // headers: the sheet's header row. rows: arrays of cells. mapping: { "<header>": "use" | "key" | "title" | "skip" }.
 // Returns the table to store, or { error }.
-export const buildTable = ({ headers, rows, mapping, clientData = false }) => {
+const PAIR_ROLES = ["has", "missing", "suggest", "why"];
+export const buildTable = ({ headers, rows, mapping, clientData = false, purpose = "knowledge" }) => {
   if (!Array.isArray(headers) || !Array.isArray(rows)) return { error: "The sheet could not be read." };
   if (headers.length > LIMITS.columns) return { error: `At most ${LIMITS.columns} columns are allowed. Remove columns in the sheet first.` };
   if (rows.length > LIMITS.rows) return { error: `At most ${LIMITS.rows} rows are allowed. Split the sheet or send fewer rows.` };
@@ -46,6 +47,11 @@ export const buildTable = ({ headers, rows, mapping, clientData = false }) => {
   if (!keep.length) return { error: "Choose at least one column to import." };
   if (new Set(keep.map((c) => c.n)).size !== keep.length) return { error: "Two chosen columns have the same heading. Rename one in the sheet." };
   if (keep.filter((c) => c.role === "key").length > 1) return { error: "Only one column can be the client code." };
+  if (purpose === "pairs") {
+    for (const r of PAIR_ROLES) if (keep.filter((c) => c.role === r).length > 1) return { error: "Each of the four add-on rule columns can only be chosen once." };
+    if (keep.some((c) => !PAIR_ROLES.includes(c.role))) return { error: "Add-on rules use only the four rule columns." };
+    if (!keep.some((c) => c.role === "has") || !keep.some((c) => c.role === "suggest")) return { error: "Add-on rules need a column for what the client has and a column for what to suggest." };
+  } else if (keep.some((c) => PAIR_ROLES.includes(c.role))) return { error: "Those column choices are only for add-on rules." };
   if (clientData && keep.filter((c) => c.role === "key").length !== 1) return { error: "Client data needs one column marked as the client code (the billing account code)." };
   const body = rows.map((r) => keep.map((c) => cleanCell(Array.isArray(r) ? r[c.i] : ""))).filter((r) => r.some(Boolean));
   if (!body.length) return { error: "No rows with data were found." };
@@ -174,7 +180,7 @@ export const sourceItems = (s) => {
     return (s.qa || []).map((q, i) => ({ id: `${id}-q${i}`, name: q.question, text: `Question: ${q.question} Approved answer: ${q.answer}`.slice(0, MAX_ITEM) }));
   }
   if (s.kind === "table") {
-    if (s.clientData) return []; // looked up by client code, never searched by words
+    if (s.clientData || s.purpose === "pairs") return []; // client data is looked up by client code; add-on rules are used by code. Neither is searched by words
     const cols = s.columns || [];
     const titleAt = cols.findIndex((c) => c.role === "title");
     return (s.rows || []).map((r, i) => {

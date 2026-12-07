@@ -2,6 +2,7 @@ import Agent from "../models/tools-agent.js";
 import AgentRun from "../models/tools-agent-run.js";
 import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
 import { buildBrief, statusMessage } from "../agents/07-agent-config.js";
+import { clientContext } from "../agents/10-client-lookup.js";
 import { runAgent } from "../agents/04-agent-runner.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -39,8 +40,19 @@ const askAgent = async (req, res) => {
     }
     const question = String(req.body.question || "");
     // Knowledge is only fetched for a sensible question; the runner repeats the basic checks.
-    const context = question.trim() && question.length <= brief.maxQuestionChars ? await knowledgeFor(agent.slug)(question) : [];
-    const result = await runAgent({ brief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
+    const sensible = question.trim() && question.length <= brief.maxQuestionChars;
+    let context = [];
+    let runBrief = brief;
+    // An agent that reads client data works on ONE client the rep names by client ID (agents/10-client-lookup.js).
+    // If it has approved client data it never searches the sheet by words; if the client cannot be found or is not the
+    // rep's, it hands over with a specific message and the model is not asked.
+    const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question, user: req.user }) : { mode: "none" };
+    if (client.mode === "ok") context = client.context;
+    else if (client.mode !== "none") {
+      const key = { "no-code": "needClient", "not-found": "notFound", many: "oneClient" }[client.mode];
+      runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } };
+    } else if (sensible) context = await knowledgeFor(agent.slug)(question);
+    const result = await runAgent({ brief: runBrief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
     const names = Object.fromEntries(context.map((c) => [c.id, c.name]));
     res.status(200).json({
       outcome: result.outcome,
