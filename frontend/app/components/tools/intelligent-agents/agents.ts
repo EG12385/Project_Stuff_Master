@@ -10,6 +10,19 @@ export const ICON_OPTIONS: { key: IconKey; label: string }[] = [
   { key: "chat", label: "Chat" }, { key: "bp", label: "Network" }, { key: "ticket", label: "Ticket" }, { key: "users", label: "People" },
 ];
 
+export type AgentStatus = "active" | "leave" | "sick" | "study" | "retired";
+
+/** The prompt boxes an Agent Creator fills in (only sent to people who can edit agents). */
+export interface AgentExample { question: string; answer: string; sources: string; handoff: boolean }
+export interface AgentConfig {
+  prompt: { role: string; knows: string; neverDo: string[]; howTo: string[]; examples: AgentExample[] };
+  /** "provider:model" from what is configured on the server; "" = the server's setting */
+  model: string;
+  tier: "fast" | "smart";
+  /** reads client data: local models only */
+  sensitive: boolean;
+}
+
 /** What the server sends for one agent. */
 export interface AgentRecord {
   id: string;
@@ -22,13 +35,32 @@ export interface AgentRecord {
   limitation: string;
   useWhen: string;
   hidden: boolean;
-  /** this person may change this agent (its creator, or an admin) */
+  /** this person has Agent Creator access (or is an admin) and may edit any agent */
   canEdit: boolean;
-  /** a real agent that answers questions (it has a brief on the server); the button reads "Let's roll, <name>!" */
+  /** a published agent that answers questions; the button reads "Let's roll, <name>!" (unless it is away, see status) */
   live?: boolean;
+  /** false = a Joiner: still being built and trained */
+  published?: boolean;
+  status?: AgentStatus;
+  statusLabel?: string;
+  /** shown instead of "Let's roll" when the agent is on leave, off sick or on study leave */
+  statusMessage?: string;
+  statusNote?: string;
+  retiredAt?: string | null;
+  retiredReason?: string;
   createdByName: string;
+  createdAt?: string;
   updatedAt: string;
+  config?: AgentConfig;
 }
+
+export const STATUS_OPTIONS: { key: AgentStatus; label: string; help: string }[] = [
+  { key: "active", label: "Active", help: "Working as normal." },
+  { key: "leave", label: "Temporarily on Leave…", help: "Switched off for now; the card says it is on leave." },
+  { key: "sick", label: "Off Sick, will be back soon…", help: "Something is wrong and is being fixed." },
+  { key: "study", label: "On Study Leave…", help: "Being trained on new knowledge or a new prompt." },
+  { key: "retired", label: "Retired", help: "Permanently removed. Moves to the Agents Academy." },
+];
 
 export interface Agent extends AgentRecord {
   color: string; // accent, from the palette

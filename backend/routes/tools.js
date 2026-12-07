@@ -8,8 +8,9 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent } from "../controllers/tools-agents.js";
+import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, getModels, createAgent, updateAgent } from "../controllers/tools-agents.js";
 import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
+import { STATUS_KEYS } from "../agents/07-agent-config.js";
 import { askAgent, getRuns } from "../controllers/tools-agent-chat.js";
 import { getSwot, addSwotNote, deleteSwotNote } from "../controllers/tools-agent-swot.js";
 import { getScenarios, createScenario, updateScenario, deleteScenario, logRequest, getRequests } from "../controllers/tools-solutions-architect.js";
@@ -144,7 +145,23 @@ const agentBody = z.object({
   limitation: text(300),
   useWhen: text(200),
   hidden: z.boolean().optional(),
+  // the agent builder (all optional, so older screens keep working)
+  prompt: z.object({
+    role: text(1500),
+    knows: text(1500),
+    neverDo: list(300, 12),
+    howTo: list(300, 12),
+    examples: z.array(z.object({ question: text(300), answer: text(800), sources: text(200), handoff: z.boolean() }).strict()).max(6),
+  }).strict().optional(),
+  model: text(80).regex(/^(|[a-z]+:[A-Za-z0-9._:/-]+)$/).optional(),
+  tier: z.enum(["fast", "smart"]).optional(),
+  sensitive: z.boolean().optional(),
+  published: z.boolean().optional(),
+  status: z.enum(STATUS_KEYS).optional(),
+  statusNote: text(120).optional(),
+  retiredReason: text(300).optional(),
 }).strict();
+router.get("/agents/models", ...staff, getModels);
 router.get("/agents", ...staff, getAgents);
 router.post("/agents", ...staff, validateRequest({ body: agentBody }), createAgent);
 router.put("/agents/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: agentBody }), updateAgent);

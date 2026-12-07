@@ -1,6 +1,7 @@
 import Agent from "../models/tools-agent.js";
 import AgentRun from "../models/tools-agent-run.js";
-import { LIVE_AGENTS } from "../agents/index.js";
+import { CODE_BRIEFS, knowledgeFor } from "../agents/index.js";
+import { buildBrief, statusMessage } from "../agents/07-agent-config.js";
 import { runAgent } from "../agents/04-agent-runner.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -23,16 +24,23 @@ const tooMany = (userId) => {
 
 const askAgent = async (req, res) => {
   try {
-    const entry = LIVE_AGENTS[req.params.slug];
-    const agent = entry && (await Agent.findOne({ slug: req.params.slug }).lean());
-    if (!entry || !agent || agent.hidden) return res.status(404).json({ message: "This agent is not live yet" });
+    const agent = await Agent.findOne({ slug: req.params.slug }).lean();
+    if (!agent || agent.hidden || !agent.published) return res.status(404).json({ message: "This agent is not live yet" });
+    // On leave, off sick, on study leave or retired: the server says so itself, so no other route reaches the agent.
+    if ((agent.status || "active") !== "active") {
+      return res.status(200).json({ outcome: "unavailable", message: statusMessage(agent.status, agent.statusNote), sources: [], runId: null });
+    }
+    const code = CODE_BRIEFS[agent.slug] || null;
+    // An agent not yet saved with its own prompt boxes (older records) keeps the prompt written in its code brief.
+    const hasBoxes = !!(agent.prompt?.role || "").trim();
+    const brief = { ...buildBrief(agent, code), ...(!hasBoxes && code?.systemPrompt ? { systemPrompt: code.systemPrompt } : {}) };
     if (tooMany(String(req.user._id))) {
       return res.status(429).json({ message: "That is a lot of questions in a short time. Please wait a few minutes and try again." });
     }
     const question = String(req.body.question || "");
     // Knowledge is only fetched for a sensible question; the runner repeats the basic checks.
-    const context = question.trim() && question.length <= entry.brief.maxQuestionChars ? await entry.loadContext(question) : [];
-    const result = await runAgent({ brief: entry.brief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
+    const context = question.trim() && question.length <= brief.maxQuestionChars ? await knowledgeFor(agent.slug)(question) : [];
+    const result = await runAgent({ brief, question, context, user: { id: req.user._id, name: req.user.name || "" } });
     const names = Object.fromEntries(context.map((c) => [c.id, c.name]));
     res.status(200).json({
       outcome: result.outcome,

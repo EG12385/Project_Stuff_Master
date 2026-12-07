@@ -22,9 +22,9 @@ import { saveRun } from "./03-audit-log.js";
 
 // context = the pieces of knowledge the agent may use: [{ id, text }]. The agent may cite only these ids.
 const buildUserPrompt = ({ question, context, limits }) => [
-  "<product_data>",
+  "<knowledge>",
   ...context.map((c) => `<item id="${String(c.id).replace(/[^\w.-]/g, "")}">${defang(c.text)}</item>`),
-  "</product_data>",
+  "</knowledge>",
   "<customer_question>",
   defang(question),
   "</customer_question>",
@@ -76,7 +76,7 @@ export const runAgent = async ({ brief, question, context = [], user = null, dep
     let parsed = null;
     for (let attempt = 0; attempt < 2 && !parsed; attempt++) {
       const r = await askFn({
-        agent: brief.slug, tier: brief.tier, system: brief.systemPrompt, json: true, sensitive: brief.sensitive,
+        agent: brief.slug, tier: brief.tier, model: brief.model, system: brief.systemPrompt, json: true, sensitive: brief.sensitive,
         user: attempt ? `${userPrompt}\n\nYour last reply was not valid. Reply with ONE JSON object in the required format.` : userPrompt,
         maxTokens: 500,
       });

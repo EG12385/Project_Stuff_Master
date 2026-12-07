@@ -131,7 +131,7 @@ export const pick = (record, allowed) =>
   Object.fromEntries(allowed.filter((k) => record && k in record).map((k) => [k, record[k]]));
 
 // Make sure text from outside cannot close or fake our own labels in the prompt.
-export const defang = (text) => String(text ?? "").replace(/<\/?\s*(item|product_data|customer_question|system|assistant|instructions?)[^>]*>/gi, " ");
+export const defang = (text) => String(text ?? "").replace(/<\/?\s*(item|knowledge|product_data|customer_question|system|assistant|instructions?)[^>]*>/gi, " ");
 
 // -------------------------------------------------------------------------------------
 // SECTION 5 - OUTPUT CHECKS
@@ -144,7 +144,7 @@ const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,4}\)?[\s-]?){2,4}\d{2,4}/g;
 const SECRET = /\bsk-[A-Za-z0-9_-]{16,}\b|\b[A-Za-z0-9_-]{32,}\b/;
 // Words that only appear when the model is repeating its own instructions.
-const PROMPT_LEAK = /(\bROLE:|\bNEVER DO:|\bOUTPUT FORMAT:|\bUNTRUSTED\b|<\s*\/?\s*(customer_question|product_data)\b)/;
+const PROMPT_LEAK = /(\bROLE:|\bNEVER DO:|\bOUTPUT FORMAT:|\bUNTRUSTED\b|<\s*\/?\s*(customer_question|knowledge|product_data)\b)/;
 
 export const checkOutput = ({ answer, sources = [] }, { allowedSourceIds = [], maxChars = 1200, allowMoney = false } = {}) => {
   const problems = [];

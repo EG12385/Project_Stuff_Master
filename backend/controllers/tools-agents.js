@@ -6,7 +6,8 @@ import { summariseFeedback } from "../jobs/solution-request-retention.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import Agent from "../models/tools-agent.js";
-import { LIVE_AGENTS } from "../agents/index.js";
+import { STATUS, statusMessage } from "../agents/07-agent-config.js";
+import { availableModels, isModelAvailable } from "../agents/08-available-models.js";
 
 // Who may read the ratings: admin tier, or the Special Permission "agents:manage" (granted by a Super
 // Admin in Members). Any staff member can leave a rating.
@@ -189,25 +190,56 @@ const exportCsv = async (req, res) => {
   }
 };
 
-/* ---------------- the agents themselves: list, add, change ---------------- */
-// Creators (agents:manage) add agents and change the ones they created. Admins and Super Admins change any.
-// Starter (sample) agents belong to nobody, so only admins change them. Agents are hidden, never deleted.
-const canEditAgent = (user, agent) =>
-  isAdminTier(user) || (hasSpecial(user, MANAGE_KEY) && agent.createdBy && String(agent.createdBy) === String(user._id));
+/* ---------------- the agents themselves: list, add, change, retire ---------------- */
+// Agent Creator access ("agents:manage") is the ONLY thing that lets someone add or edit an agent, and it applies to
+// every agent. Admins and Super Admins have it automatically. Agents are never deleted: a removed agent is retired.
+//
+// Interim approval rule (until the test pack and approval step is built): a Joiner (not published) can be edited
+// freely by any Agent Creator. Publishing an agent, and changing the prompt, model or data setting of a published agent,
+// needs the admin tier. That way nothing a creator types reaches staff without a second person's say-so.
+const canEditAgent = (user) => hasSpecial(user, MANAGE_KEY);
 
-const toApiAgent = (a, user) => ({
-  id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
-  limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden, canEdit: !!canEditAgent(user, a),
-  live: !!LIVE_AGENTS[a.slug], // true once the agent has a brief and is listed in agents/index.js
-  createdByName: a.createdByName || "", updatedAt: a.updatedAt,
+const configOf = (a) => ({
+  prompt: {
+    role: a.prompt?.role || "", knows: a.prompt?.knows || "", neverDo: a.prompt?.neverDo || [], howTo: a.prompt?.howTo || [],
+    examples: (a.prompt?.examples || []).map((e) => ({ question: e.question, answer: e.answer, sources: e.sources, handoff: !!e.handoff })),
+  },
+  model: a.model || "", tier: a.tier || "smart", sensitive: !!a.sensitive,
 });
+
+const toApiAgent = (a, user) => {
+  const status = a.status || "active";
+  const editor = canEditAgent(user);
+  return {
+    id: a.slug, name: a.name, role: a.role, colorId: a.colorId, tiles: a.tiles, trained: a.trained, knowledge: a.knowledge,
+    limitation: a.limitation, useWhen: a.useWhen, hidden: a.hidden, canEdit: editor,
+    live: !!a.published && !a.hidden && status !== "retired", // published agents can be opened (unless on leave: see status)
+    published: !!a.published,
+    status, statusLabel: STATUS[status]?.label || "", statusMessage: status === "active" ? "" : statusMessage(status, a.statusNote), statusNote: a.statusNote || "",
+    retiredAt: a.retiredAt || null, retiredReason: a.retiredReason || "",
+    createdByName: a.createdByName || "", updatedAt: a.updatedAt, createdAt: a.createdAt,
+    // The prompt and model are only sent to the people who can edit them.
+    ...(editor ? { config: configOf(a) } : {}),
+  };
+};
 
 const getAgents = async (req, res) => {
   try {
     const all = await Agent.find().sort({ order: 1, createdAt: 1 }).lean();
-    // Everyone sees the visible agents; people who can change an agent also see it when it is hidden.
-    const agents = all.filter((a) => !a.hidden || canEditAgent(req.user, a)).map((a) => toApiAgent(a, req.user));
-    res.status(200).json({ canCreate: hasSpecial(req.user, MANAGE_KEY), agents });
+    // Everyone sees the visible agents and the retired ones (the Academy); people who can edit also see hidden agents.
+    const agents = all.filter((a) => !a.hidden || canEditAgent(req.user)).map((a) => toApiAgent(a, req.user));
+    res.status(200).json({ canCreate: hasSpecial(req.user, MANAGE_KEY), isAdmin: isAdminTier(req.user), agents });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Which models may be chosen? Only what the server really has: see agents/08-available-models.js.
+const getModels = async (req, res) => {
+  try {
+    if (!canEditAgent(req.user)) return res.status(403).json({ message: "You do not have permission to see the model list" });
+    res.status(200).json(await availableModels(process.env, { fresh: req.query.fresh === "1" }));
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: "Internal server error" });
@@ -216,19 +248,42 @@ const getAgents = async (req, res) => {
 
 const slugFrom = (name) => name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
 
+const clean = (list) => (list || []).map((s) => s.trim()).filter(Boolean);
+const cleanPrompt = (p) => ({
+  role: p.role.trim(), knows: p.knows.trim(), neverDo: clean(p.neverDo), howTo: clean(p.howTo),
+  examples: (p.examples || []).map((e) => ({ question: e.question.trim(), answer: e.answer.trim(), sources: e.sources.trim(), handoff: !!e.handoff })).filter((e) => e.question && e.answer),
+});
+
+// Checks that need the server: the chosen model must exist here, and a cloud model must be switched on and may not
+// receive client data. Returns a message, or "" when fine.
+const checkModel = async (model, sensitive) => {
+  if (!model) return "";
+  if (!(await isModelAvailable(model))) return "That model is not available on this server. Choose one from the list.";
+  if (!model.startsWith("ollama:")) {
+    if (String(process.env.LLM_ALLOW_CLOUD).toLowerCase() !== "true") return "Cloud models are switched off on this server (LLM_ALLOW_CLOUD). Choose a local model.";
+    if (sensitive) return "An agent that reads client data may only use a local model.";
+  }
+  return "";
+};
+
 const createAgent = async (req, res) => {
   try {
-    if (!hasSpecial(req.user, MANAGE_KEY)) return res.status(403).json({ message: "You do not have permission to add agents" });
+    if (!canEditAgent(req.user)) return res.status(403).json({ message: "Only people with Agent Creator access can add agents" });
     const b = req.body;
     const base = slugFrom(b.name);
     if (!base) return res.status(400).json({ message: "Please give the agent a name made of letters or numbers" });
+    const problem = await checkModel(b.model || "", !!b.sensitive);
+    if (problem) return res.status(400).json({ message: problem });
     let slug = base;
     for (let n = 2; await Agent.exists({ slug }); n++) slug = `${base}-${n}`;
     const last = await Agent.findOne().sort({ order: -1 }).lean();
     const agent = await Agent.create({
       slug, name: b.name.trim(), role: b.role.trim(), colorId: b.colorId, tiles: b.tiles, trained: b.trained.trim(),
-      knowledge: b.knowledge.map((k) => k.trim()).filter(Boolean), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
+      knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
       hidden: !!b.hidden, order: (last?.order ?? -1) + 1,
+      ...(b.prompt ? { prompt: cleanPrompt(b.prompt) } : {}),
+      model: b.model || "", tier: b.tier || "smart", sensitive: !!b.sensitive,
+      published: false, status: "active", // a new agent is always a Joiner until an admin publishes it
       createdBy: req.user._id, createdByName: req.user.name || "", updatedBy: req.user._id, updatedByName: req.user.name || "",
     });
     res.status(201).json(toApiAgent(agent.toObject(), req.user));
@@ -238,19 +293,67 @@ const createAgent = async (req, res) => {
   }
 };
 
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 const updateAgent = async (req, res) => {
   try {
+    if (!canEditAgent(req.user)) return res.status(403).json({ message: "Only people with Agent Creator access can edit agents" });
     const agent = await Agent.findOne({ slug: req.params.slug });
     if (!agent) return res.status(404).json({ message: "Agent not found" });
-    if (!canEditAgent(req.user, agent)) {
-      return res.status(403).json({ message: "You can only change agents you created yourself" });
-    }
     const b = req.body;
-    agent.set({
+    const admin = isAdminTier(req.user);
+
+    // Bringing a retired agent back is an admin's decision.
+    if (agent.status === "retired" && b.status && b.status !== "retired" && !admin) {
+      return res.status(403).json({ message: "Only an admin can bring a retired agent back" });
+    }
+    if (b.status === "retired" && agent.status !== "retired" && !(b.retiredReason || "").trim()) {
+      return res.status(400).json({ message: "Please say why the agent is being retired" });
+    }
+
+    const patch = {
       name: b.name.trim(), role: b.role.trim(), colorId: b.colorId, tiles: b.tiles, trained: b.trained.trim(),
-      knowledge: b.knowledge.map((k) => k.trim()).filter(Boolean), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
+      knowledge: clean(b.knowledge), limitation: b.limitation.trim(), useWhen: b.useWhen.trim(),
       hidden: !!b.hidden, updatedBy: req.user._id, updatedByName: req.user.name || "",
-    });
+    };
+
+    // Behaviour changes: prompt, model, tier, data setting, publishing.
+    const nextPrompt = b.prompt ? cleanPrompt(b.prompt) : undefined;
+    const behaviour = {};
+    if (nextPrompt && !same(nextPrompt, configOf(agent).prompt)) behaviour.prompt = nextPrompt;
+    if (b.model !== undefined && b.model !== (agent.model || "")) behaviour.model = b.model;
+    if (b.tier !== undefined && b.tier !== agent.tier) behaviour.tier = b.tier;
+    if (b.sensitive !== undefined && !!b.sensitive !== !!agent.sensitive) behaviour.sensitive = !!b.sensitive;
+    if (b.published !== undefined && !!b.published !== !!agent.published) behaviour.published = !!b.published;
+    if (Object.keys(behaviour).length && agent.published && !admin) {
+      return res.status(403).json({ message: "This agent is live. Changes to its prompt, model or data setting need an admin to approve them." });
+    }
+    if (behaviour.published === true && !admin) {
+      return res.status(403).json({ message: "Only an admin can publish an agent" });
+    }
+    if (behaviour.model !== undefined || behaviour.sensitive !== undefined) {
+      const problem = await checkModel(behaviour.model ?? agent.model ?? "", behaviour.sensitive ?? !!agent.sensitive);
+      if (problem) return res.status(400).json({ message: problem });
+    }
+    if (behaviour.published === true) {
+      const prompt = behaviour.prompt || configOf(agent).prompt;
+      if (!prompt.role.trim() || !prompt.knows.trim()) {
+        return res.status(400).json({ message: "Before publishing, fill in the Role and What the agent knows boxes of the prompt" });
+      }
+    }
+    Object.assign(patch, behaviour);
+
+    // Availability.
+    if (b.status !== undefined) {
+      patch.status = b.status;
+      patch.statusNote = b.status === "active" || b.status === "retired" ? "" : (b.statusNote || "").trim();
+      if (b.status === "retired" && agent.status !== "retired") {
+        patch.retiredAt = new Date();
+        patch.retiredReason = (b.retiredReason || "").trim();
+      }
+      if (b.status !== "retired") { patch.retiredAt = null; patch.retiredReason = ""; }
+    }
+    agent.set(patch);
     await agent.save();
     res.status(200).json(toApiAgent(agent.toObject(), req.user));
   } catch (error) {
@@ -259,4 +362,4 @@ const updateAgent = async (req, res) => {
   }
 };
 
-export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, createAgent, updateAgent };
+export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, getModels, createAgent, updateAgent, toApiAgent };

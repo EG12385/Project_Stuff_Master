@@ -52,10 +52,11 @@ export const parseModel = (spec) => {
 };
 
 // Which model does this agent use? Order: the agent's own setting, then its tier, then the default.
-export const pickModel = ({ agent, tier = "fast" }, env = process.env) => {
+// "model" is the choice made in the agent builder (stored on the agent). It wins over everything else.
+export const pickModel = ({ agent, tier = "fast", model = "" }, env = process.env) => {
   const own = agent ? env[`LLM_AGENT_${String(agent).toUpperCase().replace(/[^A-Z0-9]/g, "_")}`] : "";
   const tierKey = tier === "smart" ? "LLM_SMART" : "LLM_FAST";
-  return parseModel(own || env[tierKey] || DEFAULTS[tier === "smart" ? "smart" : "fast"]);
+  return parseModel(model || own || env[tierKey] || DEFAULTS[tier === "smart" ? "smart" : "fast"]);
 };
 
 // -------------------------------------------------------------------------------------
@@ -177,6 +178,7 @@ export const readJson = (text) => {
 // -------------------------------------------------------------------------------------
 //   agent      the agent's id, e.g. "archie" (used for its own model setting and its call limit)
 //   tier       "fast" (default) or "smart"
+//   model      "provider:model" chosen in the agent builder; "" = use the settings above
 //   system     the agent's standing instructions
 //   user       this request
 //   json       true when the answer must be JSON (we then parse it into `data`)
@@ -186,7 +188,7 @@ export const readJson = (text) => {
 // Returns { ok, text, data, provider, model, ms, tokensIn, tokensOut, error }.
 // ask() never throws: a failure comes back as { ok:false, error } so the agent can fail safe.
 export const ask = async (opts, env = process.env) => {
-  const { agent = "", tier = "fast", system = "", user = "", json = false, sensitive = false,
+  const { agent = "", tier = "fast", model = "", system = "", user = "", json = false, sensitive = false,
     maxTokens = 600, temperature = 0, onCall } = opts;
   const started = Date.now();
   let chosen = { provider: "?", model: "?" };
@@ -198,7 +200,7 @@ export const ask = async (opts, env = process.env) => {
     return out;
   };
   try {
-    chosen = pickModel({ agent, tier }, env);
+    chosen = pickModel({ agent, tier, model }, env);
     checkBeforeCall({ agent, provider: chosen.provider, system, user, sensitive }, env);
     const r = await callProvider[chosen.provider]({ model: chosen.model, system, user, json, maxTokens, temperature }, env);
     const data = json ? readJson(r.text) : null;

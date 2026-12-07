@@ -2,7 +2,6 @@ import Agent from "../models/tools-agent.js";
 import AgentFeedback from "../models/tools-agent-feedback.js";
 import AgentRun from "../models/tools-agent-run.js";
 import AgentSwot from "../models/tools-agent-swot.js";
-import { LIVE_AGENTS } from "../agents/index.js";
 import { autoFacts, overallFacts, SWOT_RULES } from "../agents/06-swot.js";
 import { hasSpecial } from "../libs/special-permissions.js";
 
@@ -41,7 +40,7 @@ const getSwot = async (req, res) => {
     };
     const toNotes = (id) => notes.filter((n) => n.agentId === id).map((n) => ({ id: n._id, quadrant: n.quadrant, text: n.text, by: n.createdByName, at: n.createdAt }));
 
-    const list = agents.map((a) => ({ id: a.slug, name: a.name, role: a.role, live: !!LIVE_AGENTS[a.slug], stats: stats(a.slug) }));
+    const list = agents.map((a) => ({ id: a.slug, name: a.name, role: a.role, live: !!a.published, stats: stats(a.slug) }));
     res.status(200).json({
       windowDays: WINDOW_DAYS,
       all: { auto: overallFacts(list), notes: toNotes("all") },

@@ -1,14 +1,17 @@
 // =====================================================================================
-// SLiM AGENTS: WHICH AGENTS ARE LIVE
+// SLiM AGENTS: WHAT EACH AGENT BRINGS WITH IT
 // =====================================================================================
-// An agent on the Tools page shows "Planning in Progress!" until it is listed here. Listing it means:
-// it has a brief (its prompt and rules, agents/briefs/), a way to fetch its knowledge for a question,
-// and it has passed the safety checks (scripts/agent-safety-check.mjs).
-// To make the next agent live: write its brief, add its knowledge loader, add one line below.
+// Whether an agent is live is decided in SLiM, on the agent itself (published and active, see the agent builder).
+// This file only holds what is still written in code:
+//   CODE_BRIEFS  an agent's numbered safe rules and approved wording (briefs/<slug>.js). An agent without one starts
+//                with the generic rules in 07-agent-config.js. These move into the knowledge base in a later step.
+//   KNOWLEDGE    where an agent's knowledge comes from. Wheeler reads the Product Wheel. An agent without an entry has
+//                no knowledge yet, so it will hand over every question (safe, and visible in the questions log).
 
 import * as wheeler from "./briefs/wheeler.js";
 import { wheelerContext } from "./05-wheeler-knowledge.js";
 
-export const LIVE_AGENTS = {
-  wheeler: { brief: wheeler, loadContext: wheelerContext },
-};
+export const CODE_BRIEFS = { wheeler };
+const KNOWLEDGE = { wheeler: wheelerContext };
+
+export const knowledgeFor = (slug) => KNOWLEDGE[slug] || (async () => []);

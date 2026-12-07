@@ -1,12 +1,12 @@
 import { deleteData, fetchData, postData, updateData } from "@/lib/fetch-util";
-import { toAgent, type Agent, type AgentRecord } from "@/components/tools/intelligent-agents/agents";
+import { toAgent, type Agent, type AgentConfig, type AgentRecord, type AgentStatus } from "@/components/tools/intelligent-agents/agents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export interface AgentFeedbackEntry {
   id: string; agentId: string; path: string; rating: number; comment: string; by: string; at: string; source: "sample" | "live";
 }
 /* ---- asking a live agent a question ---- */
-export type AgentOutcome = "answered" | "limited" | "refused" | "handoff" | "blocked" | "unsure" | "error";
+export type AgentOutcome = "answered" | "limited" | "refused" | "handoff" | "blocked" | "unsure" | "error" | "unavailable";
 export interface AgentReply { outcome: AgentOutcome; message: string; sources: { id: string; name: string }[]; runId: string | null }
 export const useAskAgent = () =>
   useMutation({ mutationFn: ({ agentId, question }: { agentId: string; question: string }) => postData<AgentReply>(`/tools/agents/${agentId}/ask`, { question }) });
@@ -132,12 +132,21 @@ export const useDeleteAgentChange = () => {
 const AGENTS_KEY = ["tools", "agents", "catalog"];
 export interface AgentInput {
   name: string; role: string; colorId: string; tiles: string[]; trained: string; knowledge: string[]; limitation: string; useWhen: string; hidden: boolean;
+  // the agent builder (all optional)
+  prompt?: AgentConfig["prompt"]; model?: string; tier?: "fast" | "smart"; sensitive?: boolean; published?: boolean;
+  status?: AgentStatus; statusNote?: string; retiredReason?: string;
 }
 
+/* ---- which models can be chosen: only what is configured on the server (.env keys, Ollama installs) ---- */
+export interface ModelProvider { id: string; label: string; local: boolean; status: string; models: string[] }
+export interface AvailableModels { cloudAllowed: boolean; providers: ModelProvider[] }
+export const useAgentModels = (enabled: boolean) =>
+  useQuery<AvailableModels>({ queryKey: ["tools", "agents", "models"], queryFn: () => fetchData<AvailableModels>("/tools/agents/models"), enabled, retry: false, staleTime: 60_000 });
+
 export const useAgentCatalog = () => {
-  const q = useQuery<{ canCreate: boolean; agents: AgentRecord[] }>({ queryKey: AGENTS_KEY, queryFn: () => fetchData("/tools/agents") });
+  const q = useQuery<{ canCreate: boolean; isAdmin?: boolean; agents: AgentRecord[] }>({ queryKey: AGENTS_KEY, queryFn: () => fetchData("/tools/agents") });
   const agents: Agent[] = (q.data?.agents ?? []).map(toAgent);
-  return { agents, canCreate: q.data?.canCreate ?? false, isLoading: q.isLoading, loaded: !!q.data };
+  return { agents, canCreate: q.data?.canCreate ?? false, isAdmin: q.data?.isAdmin ?? false, isLoading: q.isLoading, loaded: !!q.data };
 };
 
 export const useSaveAgent = () => {

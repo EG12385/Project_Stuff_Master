@@ -17,6 +17,7 @@ const OUTCOME: Record<AgentOutcome, { label: string; cls: string }> = {
   blocked: { label: "Blocked (injection)", cls: "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200" },
   unsure: { label: "Failed a check", cls: "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200" },
   error: { label: "Error", cls: "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200" },
+  unavailable: { label: "Agent away", cls: "border-slate-300 bg-slate-50 text-slate-900 dark:bg-slate-950/30 dark:text-slate-200" },
 };
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const FEEDBACK_URL = "/tools?tool=intelligent-agents&view=feedback";
