@@ -84,19 +84,20 @@ export const compare = ({ pageText, billedText, catalogueItems }) => {
   return { onSite, have, gaps };
 };
 
-const blockOf = (host, cmp) => {
+const blockOf = (host, cmp, prospect = false) => {
   const list = (a) => a.map((f) => f.label).join(", ");
   const lines = [`Website reviewed: ${host} (public page, not verified)`];
   lines.push(cmp.onSite.length ? `The website mentions: ${list(cmp.onSite)}` : "The website does not mention any service type that matches the ICTGlobe catalogue.");
-  if (cmp.onSite.length) lines.push(cmp.have.length ? `ICTGlobe already bills this client for: ${list(cmp.have)}` : "ICTGlobe does not bill this client for any of those.");
-  if (cmp.gaps.length) { lines.push("Not yet billed by ICTGlobe (possible opportunities):"); cmp.gaps.forEach((g) => lines.push(`- ${g.product.name} (${g.product.category}), for the website's ${g.family.label}`)); }
+  if (prospect) lines.push("New prospect check: no client record was used, so nothing is billed by ICTGlobe yet.");
+  else if (cmp.onSite.length) lines.push(cmp.have.length ? `ICTGlobe already bills this client for: ${list(cmp.have)}` : "ICTGlobe does not bill this client for any of those.");
+  if (cmp.gaps.length) { lines.push(prospect ? "What ICTGlobe could offer them:" : "Not yet billed by ICTGlobe (possible opportunities):"); cmp.gaps.forEach((g) => lines.push(`- ${g.product.name} (${g.product.category}), for the website's ${g.family.label}`)); }
   else if (cmp.onSite.length) lines.push("No opportunities were found: this client is already billed for everything the website mentions.");
   return lines.join("\n");
 };
 
 // catalogue() returns ALL Product Wheel items; billedText = what ICTGlobe bills this client; deps lets the tests replace the network.
 // Result: { mode: "ok", host, items, block } | { mode: "blocked" } | { mode: "error", message }
-export const webContext = async ({ url, catalogue = async () => [], billedText = "", deps = {} }) => {
+export const webContext = async ({ url, catalogue = async () => [], billedText = "", prospect = false, deps = {} }) => {
   let page;
   try { page = await fetchPage(url, process.env, { ...deps, open: true }); } catch (e) { return { mode: "error", message: String(e.message || e) }; }
   if (scanForInjection(page.text).hit || page.text.split(/\n+/).some((p) => scanForInjection(p).hit)) return { mode: "blocked" };
@@ -109,9 +110,9 @@ export const webContext = async ({ url, catalogue = async () => [], billedText =
   const cmp = compare({ pageText: page.text, billedText, catalogueItems: cat });
   const gaps = cmp.gaps.slice(0, 4).map((g, i) => ({
     id: `gap-${i + 1}`, name: `Opportunity: ${g.product.name}`,
-    text: `Opportunity. The website offers ${g.family.label}, and ICTGlobe does not bill this client for it. ICTGlobe sells: ${g.product.text}`,
+    text: `Opportunity. The website offers ${g.family.label}, and ICTGlobe ${prospect ? "could offer this prospect" : "does not bill this client for it"}. ICTGlobe sells: ${g.product.text}`,
   }));
-  return { mode: "ok", host, items: [...web, ...gaps], block: blockOf(host, cmp) };
+  return { mode: "ok", host, items: [...web, ...gaps], block: blockOf(host, cmp, prospect) };
 };
 
 // -------------------------------------------------------------------------------------

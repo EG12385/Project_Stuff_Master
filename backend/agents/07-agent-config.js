@@ -127,7 +127,7 @@ const DEFAULT_BASE = {
     webBlocked: "I can't use that page. It contains text that tries to give me instructions, so I ignored it.",
     webLimit: "You have reviewed a lot of websites today. Please try again tomorrow.",
     noData: "I don't have any approved client data yet. An Agent Creator needs to approve the client sheet on my Knowledge page first.",
-    notFound: "I couldn't find that client ID, or it isn't one of your clients. Please check the code.",
+    notFound: "This client is not part of your client portfolio. Please check the client ID.",
     oneClient: "I can only review one client at a time. Please give me one client ID.",
   },
   outputSchema,

@@ -52,7 +52,18 @@ const askAgent = async (req, res) => {
     // A link is not a client ID: take it out before looking for the client code.
     const client = agent.sensitive && sensible ? await clientContext({ agentSlug: agent.slug, question: link.mode === "none" ? question : stripLinks(question), user: req.user }) : { mode: "none" };
     let webSite = "", webBlock = "";
-    if (client.mode === "ok") {
+    // A website link with no client ID = a NEW PROSPECT check. No client data is used (so no rep rule is needed); everything the
+    // website offers that ICTGlobe sells is an opportunity. A client ID that is wrong or not the rep's is still refused below.
+    const prospect = link.mode === "one" && ["none", "no-code", "no-data"].includes(client.mode);
+    if (prospect) {
+      const left = webAllowance(String(req.user._id));
+      const web = left ? await webContext({ url: link.url, catalogue: loadCatalogue, billedText: "", prospect: true }) : { mode: "limit" };
+      if (web.mode === "ok") { context = web.items; webSite = web.host; webBlock = web.block; }
+      else {
+        const key = { limit: "webLimit", blocked: "webBlocked", error: "webFailed" }[web.mode];
+        runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages[key] } };
+      }
+    } else if (client.mode === "ok") {
       context = client.context;
       // Web review: the rep gave ONE public link and a client. SLiM fetches the page; the model only reads the text.
       if (link.mode === "many") runBrief = { ...brief, messages: { ...brief.messages, handoff: brief.messages.oneLink } }, context = [];
@@ -75,8 +86,8 @@ const askAgent = async (req, res) => {
       outcome: result.outcome,
       // The client's name, priority and products are written by code (always right); the model's words follow.
       // Written by code: the client summary, then the website comparison, then the model's words.
-      message: client.mode === "ok" && client.summary && ["answered", "limited", "handoff", "unsure"].includes(result.outcome)
-        ? [client.summary, webBlock, webBlock && !["answered", "limited"].includes(result.outcome) ? "I couldn't write the reasons for these just now. The comparison above comes from our billing data and the website." : result.message].filter(Boolean).join("\n\n")
+      message: ((client.mode === "ok" && client.summary) || webBlock) && ["answered", "limited", "handoff", "unsure"].includes(result.outcome)
+        ? [client.mode === "ok" ? client.summary : "", webBlock, webBlock && !["answered", "limited"].includes(result.outcome) ? "I couldn't write the reasons for these just now. The comparison above is based on the website and the ICTGlobe catalogue." : result.message].filter(Boolean).join("\n\n")
         : result.message,
       sources: result.sources.map((id) => ({ id, name: names[id] || id })),
       runId: result.runId,

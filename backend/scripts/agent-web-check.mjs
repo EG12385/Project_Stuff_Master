@@ -70,6 +70,12 @@ const cmp3 = await run({ "https://www.acme.co.za/": { body: html("Acme Bakery ba
 check("W34", "a website with no matching service type says so and offers nothing", /does not mention any service type/.test(cmp3.block) && !cmp3.items.some((i) => i.id.startsWith("gap-")));
 check("W35", "with nothing billed, every service on the site is an opportunity", (await run({ "https://www.acme.co.za/": { body: PAGE2 } }, "https://www.acme.co.za/", "")).items.filter((i) => i.id.startsWith("gap-")).length === 3);
 
+// ---- a new prospect (a link with no client ID)
+const pro = await webContext({ url: "https://www.acme.co.za/", prospect: true, catalogue: async () => CATALOGUE, deps: { fetch: fakeFetch({ "https://www.acme.co.za/": { body: PAGE2 } }), lookup: pub } });
+check("W36", "a prospect check uses no client record and says so", /New prospect check: no client record was used/.test(pro.block) && !/already bills/.test(pro.block), pro.block);
+check("W37", "for a prospect, everything the site offers that ICTGlobe sells is an opportunity", /What ICTGlobe could offer them:\n- Business Fibre/.test(pro.block) && pro.items.filter((i) => i.id.startsWith("gap-")).length === 3);
+check("W38", "the prospect items tell the model there is nothing billed", pro.items.some((i) => /could offer this prospect/.test(i.text)));
+
 // ---- the allowance
 const now = new Date("2026-12-08T10:00:00Z");
 let allowed = 0; for (let i = 0; i < WEB_PER_DAY + 5; i++) if (webAllowance("u1", now)) allowed++;

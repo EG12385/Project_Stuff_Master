@@ -56,7 +56,7 @@ export const messages = {
   tooLong: "That question is a bit long. Please shorten it to one or two sentences.",
   empty: "Please start with a client ID (the billing account code), then your question.",
   needClient: "Please start with the client ID (the billing account code), for example ICHA027, then your question.",
-  notFound: "I couldn't find that client ID, or it isn't one of your clients. Please check the code.",
+  notFound: "This client is not part of your client portfolio. Please check the client ID.",
   oneClient: "I can only review one client at a time. Please give me one client ID.",
 };
 
