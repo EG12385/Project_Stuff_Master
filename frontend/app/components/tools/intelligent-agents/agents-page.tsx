@@ -29,7 +29,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
           </div>
           <div className="flex items-center gap-2">
             {a.hidden && <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Hidden</span>}
-            {a.live && away && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Away</span>}
+            {away && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Away</span>}
             {a.canEdit && <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=knowledge&agent=${a.id}`}><BookOpen className="size-3.5" />Knowledge</Link></Button>}
             {a.canEdit && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(a)}><Pencil className="size-3.5" />Edit</Button>}
           </div>
@@ -46,7 +46,7 @@ function AgentCard({ a, i, onStart, onChat, onEdit }: { a: Agent; i: number; onS
         {a.useWhen && <div><Label>Use when</Label><p className="text-sm">{a.useWhen}</p></div>}
         {/* A live agent answers real questions ("Let's roll"); a sample agent plays a scripted conversation ("Let's go");
             the others stay "Planning in Progress!" until they are built. */}
-        {a.live && away
+        {away
           ? <div className="mx-auto mt-auto w-full max-w-sm space-y-1 text-center">
               <Button variant="outline" disabled className="w-full">{a.statusLabel}</Button>
               {a.statusNote && <p className="text-xs text-muted-foreground">{a.statusNote}</p>}
