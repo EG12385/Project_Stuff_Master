@@ -91,8 +91,6 @@ export const daysLeft = (period, now = new Date()) => {
 // -------------------------------------------------------------------------------------
 // PART 3 - ONE BUILDER PER DIVISION
 // -------------------------------------------------------------------------------------
-export const OPS_UNITS = { Leo: "North (Leo)", Orion: "South (Orion)", MSP: "MSP" };
-
 export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.operations, now = new Date()) => {
   const all = (kpis || []).find((r) => r.unit === "All units");
   if (!all) return { status: "grey", metrics: [], attention: [], upcoming: [] };
@@ -107,11 +105,9 @@ export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.op
     { label: rules.noCel.label, count: n(all.no_cel), rule: rules.noCel },
   ]);
   const left = daysLeft(all.period, now);
-  // Metabase names the Operations units Orion and Leo; on SLiM Orion is Commercial South and Leo is Commercial North.
-  const unitBars = Object.entries(OPS_UNITS)
-    .map(([unit, label]) => ({ row: (kpis || []).find((r) => r.unit === unit), label }))
-    .filter((u) => u.row)
-    .map(({ row, label }) => ({ label, a: Math.max(0, n(row.in_pipeline) - n(row.delayed)), b: n(row.delayed) }));
+  // The four workflow stages, then the total of those orders (the unit split Orion / Leo / MSP belongs on the Performance page).
+  const stageBars = (stages || []).map((r) => ({ label: r.stage_label, a: Math.max(0, n(r.total) - n(r.delayed)), b: n(r.delayed) }));
+  if (stageBars.length) stageBars.push({ label: "Total", a: stageBars.reduce((x, y) => x + y.a, 0), b: stageBars.reduce((x, y) => x + y.b, 0) });
   return {
     status: statusOf(attention),
     metrics: [
@@ -119,9 +115,7 @@ export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.op
       { label: "Completed this period", value: n(all.completed_period), note: t.last_month_same_day != null ? `${n(t.last_month_same_day)} at this point last month` : undefined },
       { label: "Received today", value: n(all.received_today) },
     ],
-    chart: unitBars.length
-      ? { caption: "Open orders by unit", stacked: true, seriesA: "On time", seriesB: "Delayed", bars: unitBars }
-      : (stages || []).length ? { caption: "Open orders by stage", stacked: true, seriesA: "On time", seriesB: "Delayed", bars: stages.map((r) => ({ label: r.stage_label, a: Math.max(0, n(r.total) - n(r.delayed)), b: n(r.delayed) })) } : null,
+    chart: stageBars.length ? { caption: "Open orders by workflow", stacked: true, seriesA: "On time", seriesB: "Delayed", bars: stageBars } : null,
     attention,
     upcoming: [
       { label: "Ready for billing", count: n(all.ready_billing) },
