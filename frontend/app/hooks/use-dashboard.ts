@@ -6,13 +6,14 @@ export type FlagLevel = "red" | "amber";
 export interface DashboardFlag { label: string; count: number; unit?: string; level: FlagLevel; hint?: string }
 // A small chart on a card: counts or percentages only. tone colours one bar red or amber; stacked shows b (e.g. delayed) on top of a.
 export interface DashboardChart {
-  caption: string; stacked?: boolean; seriesA?: string; seriesB?: string; unit?: string; ref?: number;
+  caption: string; valueLabel?: string; stacked?: boolean; seriesA?: string; seriesB?: string; unit?: string; ref?: number;
   bars: { label: string; a: number; b?: number; tone?: FlagLevel | null }[];
 }
 export interface DashboardCard {
   key: string; title: string; view: string;
   chart?: DashboardChart | null;
   status: "green" | "amber" | "red" | "grey";
+  statusLabel?: string; // overrides the badge text, e.g. "No sales yet"
   metrics: { label: string; value: number | string; note?: string }[];
   attention: DashboardFlag[];
   upcoming: { label: string; count: number; unit?: string }[];

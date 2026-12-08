@@ -46,13 +46,13 @@ check("D15", "Finance shows counts, and no rand amount is anywhere on the card",
 check("D16", "Finance flags orders unbilled for more than 10 days and red tickets", fin.attention.some((a) => /more than 10 days/.test(a.label)) && fin.attention.some((a) => /Red tickets/.test(a.label)) && fin.status === "red");
 
 // ---- Commercial
-const com = { branches: [{ branch: "Northern", target: 200000, pct_target: 13.6, pct_pace: 52.8 }, { branch: "Enterprise", target: 25000, pct_target: 0, pct_pace: 0 }, { branch: "Other", target: null, pct_target: null, pct_pace: null }],
+const com = { branches: [{ branch: "Northern", target: 200000, new_mrc: 27226, total_mrc: 33844, pct_target: 13.6, pct_pace: 52.8 }, { branch: "Enterprise", target: 25000, pct_target: 0, pct_pace: 0 }, { branch: "Other", target: null, pct_target: null, pct_pace: null }],
   reps: [{ branch: "Northern", status: "UNDER", rep: "A B" }, { branch: "Northern", status: "OVER", rep: "C D" }, { branch: "Enterprise", status: "UNDER", rep: "E F" }],
   quotes: [{ branch: "Northern", age_days: 63, mrc: 301352 }, { branch: "Northern", age_days: 3, mrc: 10 }], pipelines: [{ pipeline: "Leo", open: 14, red: 2, stagnant: 0 }], sales: { days_in_month: 31, days_elapsed: 8 } };
 const north = buildCommercial(com, "Northern", "Leo");
 check("D17", "Commercial shows % of target, % of pace and open quotes, never rand", north.metrics.map((m) => m.value).join() === "13.6%,52.8%,2" && !/301|rand/i.test(JSON.stringify(north)));
 check("D18", "reps under pace are counted, never named", north.attention.some((a) => /Reps under pace/.test(a.label) && a.count === 1) && !/A B|C D/.test(JSON.stringify(north)));
-check("D19", "a pace of 0% still shows (Enterprise), as red, with its % unit", (() => { const e = buildCommercial(com, "Enterprise", "Enterprise"); return e.attention.some((a) => /monthly pace/.test(a.label) && a.level === "red" && a.unit === "%"); })());
+check("D19", "a branch with no sales yet (Enterprise) is grey and not flagged on pace; a real low pace stays red with its % unit", (() => { const e = buildCommercial(com, "Enterprise", "Enterprise"); const low = buildCommercial({ ...com, branches: [{ branch: "Northern", target: 200000, new_mrc: 5, total_mrc: 5, pct_target: 1, pct_pace: 0 }] }, "Northern", "Leo"); return e.status === "grey" && !e.attention.some((a) => /monthly pace/.test(a.label)) && low.attention.some((a) => /monthly pace/.test(a.label) && a.level === "red" && a.unit === "%"); })());
 check("D19b", "a branch with a single rep is not broken down into reps under pace", !buildCommercial(com, "Enterprise", "Enterprise").attention.some((a) => /Reps under pace/.test(a.label)));
 check("D20", "the Other branch has no card of its own on the Dashboard", buildDashboard({ 445: com.branches }, null).divisions.length === 8 && !buildDashboard({ 445: com.branches }, null).divisions.some((d) => d.key === "other"));
 check("D21", "days left in the month are shown", north.upcoming.some((u) => /Days left this month/.test(u.label) && u.count === 23));

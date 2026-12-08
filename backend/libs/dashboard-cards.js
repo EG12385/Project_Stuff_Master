@@ -115,7 +115,7 @@ export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.op
       { label: "Completed this period", value: n(all.completed_period), note: t.last_month_same_day != null ? `${n(t.last_month_same_day)} at this point last month` : undefined },
       { label: "Received today", value: n(all.received_today) },
     ],
-    chart: stageBars.length ? { caption: "Open orders by workflow", bars: stageBars } : null,
+    chart: stageBars.length ? { caption: "Open orders by workflow", valueLabel: "Open orders", bars: stageBars } : null,
     attention,
     upcoming: [
       { label: "Ready for billing", count: n(all.ready_billing) },
@@ -200,8 +200,9 @@ export const buildCommercial = ({ branches, reps, quotes, pipelines, sales }, br
   const old = open.filter((q) => n(q.age_days) > 30).length;
   const p = (pipelines || []).find((r) => r.pipeline === pipeline) || {};
   const hasTarget = b.target != null && n(b.target) > 0;
+  const noSales = n(b.new_mrc) === 0 && n(b.total_mrc) === 0; // no sales yet this month: grey, not red
   const attention = flag([
-    ...(hasTarget ? [{ label: rules.pace.label, count: Math.round(n(b.pct_pace)), unit: "%", rule: rules.pace, hint: `${n(b.pct_pace)}% of where the month should be` }] : []),
+    ...(hasTarget && !noSales ? [{ label: rules.pace.label, count: Math.round(n(b.pct_pace)), unit: "%", rule: rules.pace, hint: `${n(b.pct_pace)}% of where the month should be` }] : []),
     ...(mine.length > 1 ? [{ label: rules.repsUnder.label, count: under, rule: rules.repsUnder }] : []), // a branch with one rep is not broken down (it would name a person)
     { label: rules.quotes30.label, count: old, rule: rules.quotes30 },
     { label: rules.red.label, count: n(p.red), rule: rules.red },
@@ -209,13 +210,14 @@ export const buildCommercial = ({ branches, reps, quotes, pipelines, sales }, br
   ]);
   const left = sales ? Math.max(0, n(sales.days_in_month) - n(sales.days_elapsed)) : null;
   return {
-    status: statusOf(attention),
+    status: noSales && !attention.length ? "grey" : statusOf(attention),
+    statusLabel: noSales && !attention.length ? "No sales yet" : undefined,
     metrics: [
-      { label: "Of the monthly target", value: hasTarget ? `${n(b.pct_target)}%` : "No target" },
+      { label: "Of the monthly target", value: hasTarget ? `${n(b.pct_target)}%` : "No target", note: hasTarget && noSales ? "No sales yet this month" : undefined },
       { label: "Of the pace expected today", value: hasTarget ? `${n(b.pct_pace)}%` : "-" },
       { label: "Open quotes", value: open.length },
     ],
-    chart: hasTarget ? { caption: "Against target and pace (100% = on track)", unit: "%", ref: 100, bars: [{ label: "Of target", a: n(b.pct_target), tone: levelOf(n(b.pct_pace), rules.pace) }, { label: "Of pace", a: n(b.pct_pace), tone: levelOf(n(b.pct_pace), rules.pace) }] } : null,
+    chart: hasTarget ? { caption: "Against target and pace (100% = on track)", unit: "%", ref: 100, bars: [{ label: "Of target", a: n(b.pct_target), tone: noSales ? null : levelOf(n(b.pct_pace), rules.pace) }, { label: "Of pace", a: n(b.pct_pace), tone: noSales ? null : levelOf(n(b.pct_pace), rules.pace) }] } : null,
     attention,
     upcoming: [
       ...(left != null ? [{ label: "Days left this month", count: left }] : []),
@@ -280,10 +282,9 @@ export const buildDashboard = (data, slim, { rules = DEFAULT_RULES, now = new Da
     projects: buildProjects(slim, rules.projects),
   };
   const divisions = DIVISION_CARDS.map((c) => ({ ...c, ...bodies[c.key] }));
-  // Needs attention today: each division's worst flag, red before amber, in the division order. Every division with a flag is listed.
+  // Needs attention today: each division's worst flag, in the same order as the cards. Every division with a flag is listed.
   const today = divisions
     .filter((c) => c.attention.length)
-    .map((c) => ({ division: c.title, view: c.view, ...c.attention[0] }))
-    .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level]);
+    .map((c) => ({ division: c.title, view: c.view, ...c.attention[0] }));
   return { divisions, today };
 };

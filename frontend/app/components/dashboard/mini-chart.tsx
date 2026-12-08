@@ -22,9 +22,9 @@ export function MiniChart({ chart, colour }: { chart: DashboardChart; colour: st
       <div className="h-[84px] w-full">
         {mounted && (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart.bars} margin={{ top: 4, right: 4, left: -28, bottom: 0 }} barCategoryGap={many ? "12%" : "22%"}>
+            <BarChart data={chart.bars} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barCategoryGap={many ? "12%" : "22%"}>
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/70" axisLine={false} tickLine={false} interval={many ? 1 : 0} />
-              <YAxis tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/60" axisLine={false} tickLine={false} width={42} tickFormatter={(v) => `${v}${unit}`} allowDecimals={false} />
+              <YAxis tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/60" axisLine={false} tickLine={false} width={36} tickCount={3} domain={[0, "auto"]} tickFormatter={(v) => `${v}${unit}`} allowDecimals={false} />
               <Tooltip cursor={{ fill: "rgba(0,0,0,0.05)" }} contentStyle={{ borderRadius: 8, fontSize: 12 }} formatter={(v: number, name: string) => [`${v}${unit}`, name]} />
               {chart.ref != null && <ReferenceLine y={chart.ref} stroke="currentColor" strokeDasharray="3 3" className="text-foreground/40" />}
               {chart.stacked ? (
@@ -33,7 +33,7 @@ export function MiniChart({ chart, colour }: { chart: DashboardChart; colour: st
                   <Bar dataKey="b" name={chart.seriesB ?? "Flagged"} stackId="s" fill={RED} radius={[3, 3, 0, 0]} />
                 </>
               ) : (
-                <Bar dataKey="a" name={chart.caption} radius={[3, 3, 0, 0]}>
+                <Bar dataKey="a" name={chart.valueLabel ?? chart.caption} radius={[3, 3, 0, 0]}>
                   {chart.bars.map((b, i) => <Cell key={i} fill={toneColour(b.tone)} />)}
                 </Bar>
               )}

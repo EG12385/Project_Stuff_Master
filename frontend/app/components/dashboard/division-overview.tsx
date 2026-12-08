@@ -58,10 +58,10 @@ function DivisionCard({ d }: { d: DashboardCard }) {
     <Card className="flex flex-col overflow-hidden border-t-4 shadow-sm transition-shadow hover:shadow-md" style={{ borderTopColor: colour }}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
         <CardTitle className="text-lg font-extrabold text-[color:var(--dvd)] dark:text-[color:var(--dv)]" style={{ ["--dv" as string]: colour, ["--dvd" as string]: darken(colour) }}>{d.title}</CardTitle>
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}><s.Icon className="size-3" />{s.label}</span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}><s.Icon className="size-3" />{d.statusLabel ?? s.label}</span>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
-        {d.status === "grey" ? (
+        {d.status === "grey" && d.metrics.length === 0 ? (
           <p className="py-6 text-center text-sm italic text-foreground/70">No data yet for this division.</p>
         ) : (
           <>
