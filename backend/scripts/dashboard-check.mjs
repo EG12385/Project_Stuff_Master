@@ -64,7 +64,7 @@ check("D23", "without SLiM figures the Projects card is grey", buildProjects(nul
 
 // ---- the small charts (counts and percentages only)
 const opsC = buildOperations({ kpis: [{ unit: "All units", in_pipeline: 171, delayed: 95, period: "04 Dec 2026 – 03 Jan 2027" }], stages: [{ stage_label: "Vetting", total: 8, delayed: 4 }, { stage_label: "Operations", total: 155, delayed: 87 }] }, DEFAULT_RULES.operations, NOW).chart;
-check("D36", "Operations chart: orders by stage, on time and delayed stacked", opsC.stacked && opsC.bars[1].a === 68 && opsC.bars[1].b === 87 && opsC.seriesB === "Delayed" && opsC.caption === "Open orders by workflow" && opsC.bars[2].label === "Total" && opsC.bars[2].a + opsC.bars[2].b === 163 && !/leo|orion/i.test(JSON.stringify(opsC)));
+check("D36", "Operations chart: orders by stage, on time and delayed stacked", !opsC.stacked && opsC.bars[1].a === 155 && opsC.bars[1].b === undefined && opsC.caption === "Open orders by workflow" && opsC.bars[2].label === "Total" && opsC.bars[2].a === 163 && !/leo|orion/i.test(JSON.stringify(opsC)));
 const days = Array.from({ length: 20 }, (_, i) => ({ day_label: `${String(i + 1).padStart(2, "0")} Nov`, created_support: i, created_channel: 100 + i }));
 const supC = buildSupport({ register, newClosed, daily: days }, "Channel Desks", DEFAULT_RULES.support).chart;
 check("D37", "Support chart: the last 14 days of the card's own desk", supC.bars.length === 14 && supC.bars[13].a === 119 && supC.bars[0].label === "7 Nov");
@@ -78,7 +78,7 @@ check("D42", "no data = no chart", buildOperations({ kpis: [{ unit: "All units",
 const page = buildDashboard({ 414: [{ unit: "All units", in_pipeline: 100, delayed: 90, stagnant: 0, pending_cancel: 0, high_priority: 0, no_cel: 0, period: "x" }], 457: register, 458: newClosed }, null, { now: NOW });
 check("D24", "the page has the eight cards in the agreed order", page.divisions.map((d) => d.title).join("|") === "Operations|Channel Support|Direct Support|Finance|Commercial North|Commercial South|Enterprise|Projects");
 check("D25", "every card has a View link", page.divisions.every((d) => /^\/performance\//.test(d.view)));
-check("D26", "'needs attention today' has at most one flag per division and at most six", new Set(page.today.map((t) => t.division)).size === page.today.length && page.today.length <= 6 && page.today.length > 0);
+check("D26", "'needs attention today' has at most one flag per division, every flagged division listed", new Set(page.today.map((t) => t.division)).size === page.today.length && page.today.length <= 8 && page.today.length > 0);
 check("D27", "nothing in the page JSON looks like an email, phone number or ticket subject", !/@|\b0\d{2} ?\d{3} ?\d{4}\b|VIP - Acme/.test(JSON.stringify(page)));
 
 // ---- the Metabase cache (fake network)

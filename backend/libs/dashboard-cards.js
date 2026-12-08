@@ -28,8 +28,8 @@ export const DEFAULT_RULES = {
   support: { // used for BOTH support cards
     red: { label: "Red tickets", amber: 1, red: 5 },
     vip: { label: "VIP client tickets", amber: 1, red: 1 }, // any open VIP ticket is flagged; a red VIP ticket is shown red (see below)
-    slaOut: { label: "SLA breached", amber: 1, red: 5 },
-    mgmt: { label: "Escalated to management", amber: 1, red: 10 },
+    slaOut: { label: "SLA breached", amber: 1, red: 1 }, // critical: any breach is red
+    mgmt: { label: "Escalated to management", amber: 1, red: 1 }, // critical: any escalation is red
     stagnant: { label: "Stagnant tickets", amber: 1, red: 10 },
     unanswered: { label: "Reseller messages with no reply", amber: 1, red: 10 },
     projectsRed: { label: "Internal project tickets in red", amber: 1, red: 2 },
@@ -106,8 +106,8 @@ export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.op
   ]);
   const left = daysLeft(all.period, now);
   // The four workflow stages, then the total of those orders (the unit split Orion / Leo / MSP belongs on the Performance page).
-  const stageBars = (stages || []).map((r) => ({ label: r.stage_label, a: Math.max(0, n(r.total) - n(r.delayed)), b: n(r.delayed) }));
-  if (stageBars.length) stageBars.push({ label: "Total", a: stageBars.reduce((x, y) => x + y.a, 0), b: stageBars.reduce((x, y) => x + y.b, 0) });
+  const stageBars = (stages || []).map((r) => ({ label: r.stage_label, a: n(r.total) }));
+  if (stageBars.length) stageBars.push({ label: "Total", a: stageBars.reduce((x, y) => x + y.a, 0) });
   return {
     status: statusOf(attention),
     metrics: [
@@ -115,7 +115,7 @@ export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.op
       { label: "Completed this period", value: n(all.completed_period), note: t.last_month_same_day != null ? `${n(t.last_month_same_day)} at this point last month` : undefined },
       { label: "Received today", value: n(all.received_today) },
     ],
-    chart: stageBars.length ? { caption: "Open orders by workflow", stacked: true, seriesA: "On time", seriesB: "Delayed", bars: stageBars } : null,
+    chart: stageBars.length ? { caption: "Open orders by workflow", bars: stageBars } : null,
     attention,
     upcoming: [
       { label: "Ready for billing", count: n(all.ready_billing) },
@@ -280,11 +280,10 @@ export const buildDashboard = (data, slim, { rules = DEFAULT_RULES, now = new Da
     projects: buildProjects(slim, rules.projects),
   };
   const divisions = DIVISION_CARDS.map((c) => ({ ...c, ...bodies[c.key] }));
-  // Needs attention today: each division's worst flag (red before amber), at most six, in the division order.
+  // Needs attention today: each division's worst flag, red before amber, in the division order. Every division with a flag is listed.
   const today = divisions
     .filter((c) => c.attention.length)
     .map((c) => ({ division: c.title, view: c.view, ...c.attention[0] }))
-    .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level])
-    .slice(0, 6);
+    .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level]);
   return { divisions, today };
 };
