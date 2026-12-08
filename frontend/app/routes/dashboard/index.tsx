@@ -23,7 +23,7 @@ export default function DashboardRoute() {
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <LayoutDashboard className="size-6 text-primary" /> ICTGlobe Live Dashboard: {today()}
         </h1>
-        <p className="mt-0.5 text-sm text-foreground/70">A live overview of every division. Use View on a card to open that division.</p>
+        <p className="mt-0.5 text-sm text-foreground/70">A live overview of every division. To open a division use view on a card.</p>
       </div>
 
       {isLoading ? <Loader /> : isError || !data ? (

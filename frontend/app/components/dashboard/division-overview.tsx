@@ -128,12 +128,12 @@ export function DivisionOverview({ data }: { data: DashboardData }) {
 
       {data.today.length > 0 && (
         <Card className="border-l-4 border-l-red-500 shadow-sm">
-          <CardContent className="space-y-2 p-4">
-            <p className="flex items-center gap-1.5 text-sm font-bold"><AlertTriangle className="size-4 text-red-600" />Needs attention today</p>
-            <ul className="grid gap-x-6 gap-y-1 md:grid-cols-2">
+          <CardContent className="space-y-3 p-5">
+            <p className="flex items-center gap-2 text-lg font-bold"><AlertTriangle className="size-5 text-red-600" />Needs attention today</p>
+            <ul className="grid gap-x-8 gap-y-1.5 pt-1 md:grid-cols-2">
               {data.today.map((t) => (
-                <li key={t.division + t.label} className="flex items-start gap-2 text-sm">
-                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[t.level]}`} />
+                <li key={t.division + t.label} className="flex items-start gap-2 text-base">
+                  <span className={`mt-2 size-2.5 shrink-0 rounded-full ${DOT[t.level]}`} />
                   <span><Link to={t.view} className="font-semibold hover:underline">{t.division}</Link>: <b className="tabular-nums">{t.count}{t.unit ?? ""}</b> {t.label}</span>
                 </li>
               ))}

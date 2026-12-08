@@ -67,6 +67,8 @@ const opsC = buildOperations({ kpis: [{ unit: "All units", in_pipeline: 171, del
 check("D36", "Operations chart: orders by stage, on time and delayed stacked", opsC.stacked && opsC.bars[1].a === 68 && opsC.bars[1].b === 87 && opsC.seriesB === "Delayed");
 const days = Array.from({ length: 20 }, (_, i) => ({ day_label: `${String(i + 1).padStart(2, "0")} Nov`, created_support: i, created_channel: 100 + i }));
 const supC = buildSupport({ register, newClosed, daily: days }, "Channel Desks", DEFAULT_RULES.support).chart;
+const opsU = buildOperations({ kpis: [{ unit: "All units", in_pipeline: 172, delayed: 95, period: "x" }, { unit: "Leo", in_pipeline: 66, delayed: 39 }, { unit: "MSP", in_pipeline: 8, delayed: 0 }, { unit: "Orion", in_pipeline: 98, delayed: 56 }] }, DEFAULT_RULES.operations, NOW).chart;
+check("D43", "Operations chart by unit: Leo is North, Orion is South", opsU.bars.map((b) => b.label).join() === "North (Leo),South (Orion),MSP" && opsU.bars[1].a === 42 && opsU.bars[1].b === 56);
 check("D37", "Support chart: the last 14 days of the card's own desk", supC.bars.length === 14 && supC.bars[13].a === 119 && supC.bars[0].label === "7 Nov");
 const finC = buildFinance({ billing: [{ unit: "All units", period: "x" }], brief: [{ open: 1 }], toBill: [{ age_bucket: "0–2 days" }, { age_bucket: "More than 10 days" }, { age_bucket: "More than 10 days" }] }, DEFAULT_RULES.finance, NOW).chart;
 check("D38", "Finance chart: four age bands, the oldest in red, with no money in it", finC.bars.length === 4 && finC.bars[3].a === 2 && finC.bars[3].tone === "red" && finC.bars[3].label === "10+ days" && !/mrc|rand/i.test(JSON.stringify(finC)));
