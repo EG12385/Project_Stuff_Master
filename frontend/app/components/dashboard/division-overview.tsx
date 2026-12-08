@@ -1,0 +1,140 @@
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, CircleSlash, Info } from "lucide-react";
+import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DIVISION_VINTAGE } from "@/lib/divisions";
+import type { DashboardCard, DashboardData, FlagLevel } from "@/hooks/use-dashboard";
+
+/* The opening Dashboard: one card per division, in the same warm "vintage" style as the Global (KPI) page.
+   Each card = status, three headline numbers, what needs attention, what is coming up, and a View button.
+   Everything shown is a count, a percentage or a flag: no rand amounts and no names. */
+
+// The Dashboard cards use the shared division colours (lib/divisions.ts).
+const COLOUR: Record<string, string> = {
+  operations: DIVISION_VINTAGE.operations,
+  "channel-support": DIVISION_VINTAGE.support_resellers,
+  "direct-support": DIVISION_VINTAGE.support_service_edge,
+  finance: DIVISION_VINTAGE.finance,
+  "commercial-north": DIVISION_VINTAGE.commercial_north,
+  "commercial-south": DIVISION_VINTAGE.commercial_south,
+  enterprise: DIVISION_VINTAGE.enterprise,
+  projects: DIVISION_VINTAGE.projects,
+};
+
+const STATUS = {
+  green: { label: "On track", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300", Icon: CheckCircle2 },
+  amber: { label: "Needs attention", cls: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300", Icon: AlertTriangle },
+  red: { label: "Critical", cls: "bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300", Icon: AlertTriangle },
+  grey: { label: "No data", cls: "bg-muted text-muted-foreground", Icon: CircleSlash },
+} as const;
+
+const DOT: Record<FlagLevel, string> = { red: "bg-red-500", amber: "bg-amber-500" };
+const MAX_FLAGS = 4;
+
+const ago = (iso: string | null) => {
+  if (!iso) return "";
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return "just now";
+  if (m === 1) return "1 minute ago";
+  if (m < 60) return `${m} minutes ago`;
+  const h = Math.round(m / 60);
+  return `${h} hour${h === 1 ? "" : "s"} ago`;
+};
+
+function DivisionCard({ d }: { d: DashboardCard }) {
+  const colour = COLOUR[d.key] ?? "#8a6d3b";
+  const s = STATUS[d.status];
+  const shown = d.attention.slice(0, MAX_FLAGS);
+  const more = d.attention.length - shown.length;
+  return (
+    <Card className="flex flex-col overflow-hidden border-t-4 shadow-sm transition-shadow hover:shadow-md" style={{ borderTopColor: colour }}>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="text-base font-bold" style={{ color: colour }}>{d.title}</CardTitle>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}><s.Icon className="size-3" />{s.label}</span>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        {d.status === "grey" ? (
+          <p className="py-6 text-center text-sm italic text-foreground/50">No data yet for this division.</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {d.metrics.map((m) => (
+                <div key={m.label} className="min-w-0">
+                  <p className="text-2xl font-extrabold leading-none tabular-nums text-foreground">{m.value}</p>
+                  <p className="mt-1 text-[11px] leading-tight text-foreground/60">{m.label}</p>
+                  {m.note && <p className="text-[10px] leading-tight text-foreground/40">{m.note}</p>}
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5 border-t pt-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/50">Needs attention</p>
+              {shown.length === 0 ? (
+                <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-3.5" />Nothing flagged right now.</p>
+              ) : (
+                <ul className="space-y-1">
+                  {shown.map((a) => (
+                    <li key={a.label} className="flex items-start gap-2 text-sm">
+                      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[a.level]}`} aria-label={a.level} />
+                      <span className="min-w-0"><b className="tabular-nums">{a.count}{a.unit ?? ""}</b> {a.label}{a.hint && <span className="text-foreground/50"> ({a.hint})</span>}</span>
+                    </li>
+                  ))}
+                  {more > 0 && <li className="pl-4 text-xs text-foreground/50">and {more} more on the division page</li>}
+                </ul>
+              )}
+            </div>
+
+            {d.upcoming.length > 0 && (
+              <div className="space-y-1 border-t pt-2.5">
+                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-foreground/50"><CalendarClock className="size-3" />Coming up</p>
+                <ul className="space-y-0.5">
+                  {d.upcoming.map((u) => (
+                    <li key={u.label} className="flex items-baseline justify-between gap-2 text-sm text-foreground/80">
+                      <span>{u.label}</span><b className="tabular-nums">{u.count}{u.unit ?? ""}</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+        <div className="mt-auto pt-1">
+          <Button asChild variant="outline" size="sm" className="w-full gap-1.5"><Link to={d.view}>View<ArrowRight className="size-3.5" /></Link></Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function DivisionOverview({ data }: { data: DashboardData }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e6ddcd] bg-[#f4efe6] px-3 py-2 text-xs text-muted-foreground dark:border-[#332f28] dark:bg-[#211e1a]">
+        <span className="flex items-center gap-2"><Info className="size-4 shrink-0" style={{ color: "#8a6d3b" }} />
+          {data.live ? <>Live figures{data.period ? <> · billing period <b>{data.period}</b></> : null}</> : "Live data is not connected on this server."}
+        </span>
+        <span>{data.updatedAt ? `Updated ${ago(data.updatedAt)}${data.stale ? " (refreshing)" : ""}` : ""}{data.missing > 0 ? ` · ${data.missing} source${data.missing === 1 ? "" : "s"} unavailable` : ""}</span>
+      </div>
+
+      {data.today.length > 0 && (
+        <Card className="border-l-4 border-l-red-500 shadow-sm">
+          <CardContent className="space-y-2 p-4">
+            <p className="flex items-center gap-1.5 text-sm font-bold"><AlertTriangle className="size-4 text-red-600" />Needs attention today</p>
+            <ul className="grid gap-x-6 gap-y-1 md:grid-cols-2">
+              {data.today.map((t) => (
+                <li key={t.division + t.label} className="flex items-start gap-2 text-sm">
+                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[t.level]}`} />
+                  <span><Link to={t.view} className="font-semibold hover:underline">{t.division}</Link>: <b className="tabular-nums">{t.count}{t.unit ?? ""}</b> {t.label}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {data.divisions.map((d) => <DivisionCard key={d.key} d={d} />)}
+      </div>
+    </div>
+  );
+}

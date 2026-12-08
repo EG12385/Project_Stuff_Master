@@ -108,7 +108,7 @@ const Kpis = () => {
             <ArrowLeft className="size-4" /> Back
           </button>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Gauge className="size-6 text-emerald-600" /> Global
+            <Gauge className="size-6 text-emerald-600" /> ICTGlobe KPIs
           </h1>
           <p className="text-sm text-muted-foreground">
             Key performance indicators: division performance and the executive scorecard. Visible to Global members; edited per division from the EXCO page.

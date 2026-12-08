@@ -1,0 +1,26 @@
+import { fetchData } from "@/lib/fetch-util";
+import { useQuery } from "@tanstack/react-query";
+
+// The opening Dashboard: eight division cards of counts, percentages and flags (the server never sends rand amounts or names).
+export type FlagLevel = "red" | "amber";
+export interface DashboardFlag { label: string; count: number; unit?: string; level: FlagLevel; hint?: string }
+export interface DashboardCard {
+  key: string; title: string; view: string;
+  status: "green" | "amber" | "red" | "grey";
+  metrics: { label: string; value: number | string; note?: string }[];
+  attention: DashboardFlag[];
+  upcoming: { label: string; count: number; unit?: string }[];
+}
+export interface DashboardData {
+  divisions: DashboardCard[];
+  today: { division: string; view: string; label: string; count: number; unit?: string; level: FlagLevel; hint?: string }[];
+  live: boolean; period: string; updatedAt: string | null; stale: boolean; missing: number;
+}
+
+export const useDashboardQuery = () =>
+  useQuery<DashboardData>({
+    queryKey: ["dashboard-overview"],
+    queryFn: () => fetchData("/dashboard/overview"),
+    refetchInterval: 60_000, // the server keeps its own copy fresh; this just picks up the newest
+    staleTime: 30_000,
+  });

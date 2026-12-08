@@ -6,6 +6,7 @@ import morgan from "morgan"
 
 import routes from "./routes/index.js"
 import { runRetention } from "./jobs/solution-request-retention.js"
+import { startWarming } from "./libs/metabase.js"
 
 dotenv.config();
 
@@ -62,4 +63,5 @@ app.use((req, res)=> {
 
 app.listen(PORT,()=> {
     console.log(`Server running on port ${PORT}`);
+    startWarming(); // keeps the Dashboard figures fresh in the background (does nothing when Metabase is not set up)
 });
