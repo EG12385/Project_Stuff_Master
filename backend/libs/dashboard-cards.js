@@ -153,7 +153,7 @@ export const buildSupport = ({ register, newClosed, daily }, group, rules = DEFA
       { label: "New in the last 7 days", value: n(nc.new_in), note: `${n(nc.closed)} closed` },
       { label: "Waiting on a reply", value: count((r) => r.unanswered === true) },
     ],
-    chart: (daily || []).length ? { caption: "New tickets per day, last 14 days", bars: daily.slice(-14).map((r) => ({ label: String(r.day_label || "").replace(/^0/, ""), a: n(group === "Channel Desks" ? r.created_channel : r.created_support) })) } : null,
+    chart: (daily || []).length ? { caption: "New tickets per day, last 14 days", valueLabel: "New tickets", bars: daily.slice(-14).map((r) => ({ label: String(r.day_label || "").replace(/^0/, ""), a: n(group === "Channel Desks" ? r.created_channel : r.created_support) })) } : null,
     attention,
     upcoming: [
       { label: "SLA due soon", count: count((r) => r.sla_due === true) },
@@ -182,7 +182,7 @@ export const buildFinance = ({ billing, brief, toBill }, rules = DEFAULT_RULES.f
       { label: "Waiting to be billed", value: n(b?.to_be_billed) },
       { label: "Open finance tickets", value: n(f?.open) },
     ],
-    chart: (toBill || []).length ? { caption: "Waiting to be billed, by age", bars: AGE_BANDS.map(([label, tone]) => ({ label: label.replace("More than 10 days", "10+ days"), a: toBill.filter((r) => r.age_bucket === label).length, tone })) } : null,
+    chart: (toBill || []).length ? { caption: "Waiting to be billed, by age", bars: AGE_BANDS.map(([label, tone]) => ({ label: label.replace("More than 10 days", "10+ days"), hover: `Waiting ${label.replace("More than", "more than")}`, a: toBill.filter((r) => r.age_bucket === label).length, tone })) } : null,
     attention,
     upcoming: [
       ...(left != null ? [{ label: "Billing period closes in", count: left, unit: left === 1 ? " day" : " days" }] : []),
@@ -242,7 +242,7 @@ export const buildProjects = (slim, rules = DEFAULT_RULES.projects) => {
       { label: "Open tasks", value: slim.openTasks },
       { label: "Tasks complete", value: `${slim.donePct}%` },
     ],
-    chart: slim.byStatus ? { caption: "Tasks by status", bars: ["New", "In Progress", "Under Review", "Complete"].map((k) => ({ label: k === "In Progress" ? "Doing" : k === "Under Review" ? "Review" : k, a: n(slim.byStatus[k]) })) } : null,
+    chart: slim.byStatus ? { caption: "Tasks by status", bars: ["New", "In Progress", "Under Review", "Complete"].map((k) => ({ label: k === "In Progress" ? "Doing" : k === "Under Review" ? "Review" : k, hover: { New: "New tasks", "In Progress": "Tasks in progress", "Under Review": "Tasks under review", Complete: "Completed tasks" }[k], a: n(slim.byStatus[k]) })) } : null,
     attention,
     upcoming: [
       { label: "Milestones due in the next 14 days", count: slim.milestonesSoon },
@@ -285,6 +285,6 @@ export const buildDashboard = (data, slim, { rules = DEFAULT_RULES, now = new Da
   // Needs attention today: each division's worst flag, in the same order as the cards. Every division with a flag is listed.
   const today = divisions
     .filter((c) => c.attention.length)
-    .map((c) => ({ division: c.title, view: c.view, ...c.attention[0] }));
+    .map((c) => ({ key: c.key, division: c.title, view: c.view, ...c.attention[0] }));
   return { divisions, today };
 };

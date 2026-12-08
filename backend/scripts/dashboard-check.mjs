@@ -71,6 +71,8 @@ check("D37", "Support chart: the last 14 days of the card's own desk", supC.bars
 const finC = buildFinance({ billing: [{ unit: "All units", period: "x" }], brief: [{ open: 1 }], toBill: [{ age_bucket: "0–2 days" }, { age_bucket: "More than 10 days" }, { age_bucket: "More than 10 days" }] }, DEFAULT_RULES.finance, NOW).chart;
 check("D38", "Finance chart: four age bands, the oldest in red, with no money in it", finC.bars.length === 4 && finC.bars[3].a === 2 && finC.bars[3].tone === "red" && finC.bars[3].label === "10+ days" && !/mrc|rand/i.test(JSON.stringify(finC)));
 check("D39", "Commercial chart: target and pace against a 100% line, coloured by pace", north.chart.ref === 100 && north.chart.bars.length === 2 && north.chart.bars[0].tone === "amber");
+check("D44", "hover wording: finance 'Waiting 0–2 days', projects 'New tasks', support 'New tickets', Operations 'Open orders'", finC.bars[0].hover === "Waiting 0–2 days" && finC.bars[3].hover === "Waiting more than 10 days" && supC.valueLabel === "New tickets" && opsC.valueLabel === "Open orders");
+check("D45", "projects bars carry their own hover wording", buildProjects({ active: 1, openTasks: 1, overdueTasks: 0, tasksSoon: 0, criticalRisks: 0, milestonesSoon: 0, donePct: 0, highRisk: 0, pastDue: 0, byStatus: { New: 34 } }).chart.bars.map((b) => b.hover).join() === "New tasks,Tasks in progress,Tasks under review,Completed tasks");
 check("D41", "Projects chart is built from the SLiM counts", buildProjects({ active: 1, openTasks: 1, overdueTasks: 0, tasksSoon: 0, criticalRisks: 0, milestonesSoon: 0, donePct: 0, highRisk: 0, pastDue: 0, byStatus: { New: 3, "In Progress": 2, "Under Review": 1, Complete: 4, Cancelled: 9 } }).chart.bars.map((b) => b.a).join() === "3,2,1,4");
 check("D42", "no data = no chart", buildOperations({ kpis: [{ unit: "All units", in_pipeline: 1, period: "x" }], stages: [] }).chart === null);
 
@@ -79,6 +81,7 @@ const page = buildDashboard({ 414: [{ unit: "All units", in_pipeline: 100, delay
 check("D24", "the page has the eight cards in the agreed order", page.divisions.map((d) => d.title).join("|") === "Operations|Channel Support|Direct Support|Finance|Commercial North|Commercial South|Enterprise|Projects");
 check("D25", "every card has a View link", page.divisions.every((d) => /^\/performance\//.test(d.view)));
 check("D26", "'needs attention today' has at most one flag per division, every flagged division listed", new Set(page.today.map((t) => t.division)).size === page.today.length && page.today.length <= 8 && page.today.length > 0);
+check("D46", "'needs attention today' lines carry the card key (for the two columns)", page.today.every((x) => typeof x.key === "string" && x.key.length > 0));
 check("D27", "nothing in the page JSON looks like an email, phone number or ticket subject", !/@|\b0\d{2} ?\d{3} ?\d{4}\b|VIP - Acme/.test(JSON.stringify(page)));
 
 // ---- the Metabase cache (fake network)

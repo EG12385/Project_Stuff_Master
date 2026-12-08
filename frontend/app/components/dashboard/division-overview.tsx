@@ -116,6 +116,9 @@ function DivisionCard({ d }: { d: DashboardCard }) {
   );
 }
 
+// Needs attention today: left column = Operations and the support/finance cards, right column = Commercial and Projects.
+const LEFT_COLUMN = ["operations", "channel-support", "direct-support", "finance"];
+
 export function DivisionOverview({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-4">
@@ -130,14 +133,18 @@ export function DivisionOverview({ data }: { data: DashboardData }) {
         <Card className="border-l-4 border-l-red-500 shadow-sm">
           <CardContent className="space-y-3 p-5">
             <p className="flex items-center gap-2 text-lg font-bold"><AlertTriangle className="size-5 text-red-600" />Needs attention today</p>
-            <ul className="grid gap-x-8 gap-y-1.5 pt-1 md:grid-cols-2">
-              {data.today.map((t) => (
-                <li key={t.division + t.label} className="flex items-start gap-2 text-base">
-                  <span className={`mt-2 size-2.5 shrink-0 rounded-full ${DOT[t.level]}`} />
-                  <span><Link to={t.view} className="font-semibold hover:underline">{t.division}</Link>: <b className="tabular-nums">{t.count}{t.unit ?? ""}</b> {t.label}</span>
-                </li>
+            <div className="grid gap-x-8 gap-y-1.5 pt-1 md:grid-cols-2">
+              {[data.today.filter((t) => LEFT_COLUMN.includes(t.key)), data.today.filter((t) => !LEFT_COLUMN.includes(t.key))].map((col, i) => (
+                <ul key={i} className="space-y-1.5">
+                  {col.map((t) => (
+                    <li key={t.division + t.label} className="flex items-start gap-2 text-base">
+                      <span className={`mt-2 size-2.5 shrink-0 rounded-full ${DOT[t.level]}`} />
+                      <span><Link to={t.view} className="font-semibold hover:underline">{t.division}</Link>: <b className="tabular-nums">{t.count}{t.unit ?? ""}</b> {t.label}</span>
+                    </li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
           </CardContent>
         </Card>
       )}

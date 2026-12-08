@@ -7,7 +7,7 @@ export interface DashboardFlag { label: string; count: number; unit?: string; le
 // A small chart on a card: counts or percentages only. tone colours one bar red or amber; stacked shows b (e.g. delayed) on top of a.
 export interface DashboardChart {
   caption: string; valueLabel?: string; stacked?: boolean; seriesA?: string; seriesB?: string; unit?: string; ref?: number;
-  bars: { label: string; a: number; b?: number; tone?: FlagLevel | null }[];
+  bars: { label: string; a: number; b?: number; tone?: FlagLevel | null; hover?: string }[];
 }
 export interface DashboardCard {
   key: string; title: string; view: string;
@@ -20,7 +20,7 @@ export interface DashboardCard {
 }
 export interface DashboardData {
   divisions: DashboardCard[];
-  today: { division: string; view: string; label: string; count: number; unit?: string; level: FlagLevel; hint?: string }[];
+  today: { key: string; division: string; view: string; label: string; count: number; unit?: string; level: FlagLevel; hint?: string }[];
   live: boolean; period: string; updatedAt: string | null; stale: boolean; missing: number;
 }
 
