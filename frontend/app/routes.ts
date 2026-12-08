@@ -86,7 +86,7 @@ export default [
     route("vetting/new", "routes/dashboard/vetting-new.tsx"),
     route("vetting/:caseId", "routes/dashboard/vetting-case.tsx"),
     route("exco", "routes/dashboard/exco.tsx"),
-    route("kpi", "routes/dashboard/kpi.tsx"),
+    route("kpi", "routes/dashboard/kpi-redirect.tsx"), // old address: goes to Global
     route("performance", "routes/dashboard/performance.tsx"),
     route("performance/:division", "routes/dashboard/performance-division.tsx"),
     route("performance/:division/rep/:rep", "routes/dashboard/performance-rep.tsx"),
@@ -94,7 +94,7 @@ export default [
     route("resources", "routes/dashboard/resources.tsx"),
     route("services", "routes/dashboard/services.tsx"),
     route("tools", "routes/dashboard/tools.tsx"),
-    route("global", "routes/dashboard/global.tsx"),
+    route("global", "routes/dashboard/kpi.tsx"), // Global = the old KPI page (it will also hold the live dashboard)
   ]),
 
   route(

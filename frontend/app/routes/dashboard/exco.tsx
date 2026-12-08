@@ -364,7 +364,7 @@ const Exco = () => {
                 <div style={{ height: 150 }} />
               )}
             </div>
-            <Button variant="outline" size="sm" className="w-full" onClick={() => navigate("/kpi?view=division")}>
+            <Button variant="outline" size="sm" className="w-full" onClick={() => navigate("/global?view=division")}>
               View KPIs →
             </Button>
           </CardContent>

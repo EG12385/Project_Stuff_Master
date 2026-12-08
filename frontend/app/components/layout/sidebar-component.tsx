@@ -5,7 +5,6 @@ import { UseProjectQuery } from "@/hooks/use-project";
 import type { Workspace } from "@/types";
 import {
   ArrowLeft,
-  BarChart3,
   TrendingUp,
   ChevronsLeft,
   ChevronsRight,
@@ -48,12 +47,11 @@ const topNavItems = [
   { title: "Strategy", href: "/strategy", icon: Compass },
   { title: "Vetting", href: "/vetting", icon: ShieldCheck },
   { title: "EXCO", href: "/exco", icon: Landmark, module: "exco" },
-  { title: "KPIs", href: "/kpi", icon: BarChart3, anyModule: ["reporting", "global"] },
+  { title: "Global", href: "/global", icon: Globe, anyModule: ["reporting", "global"] },
   { title: "Performance", href: "/performance", icon: TrendingUp },
   { title: "Resources", href: "/resources", icon: Library },
   { title: "Services", href: "/services", icon: Handshake },
   { title: "Tools", href: "/tools", icon: Wrench, staffOnly: true },
-  { title: "Global", href: "/global", icon: Globe, module: "global" },
   { title: "Members", href: "/members", icon: Users, adminOnly: true },
 ] as { title: string; href: string; icon: any; module?: string; anyModule?: string[]; adminOnly?: boolean; staffOnly?: boolean }[];
 
