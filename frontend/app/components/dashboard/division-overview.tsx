@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DIVISION_VINTAGE } from "@/lib/divisions";
+import { MiniChart } from "./mini-chart";
 import type { DashboardCard, DashboardData, FlagLevel } from "@/hooks/use-dashboard";
 
 /* The opening Dashboard: one card per division, in the same warm "vintage" style as the Global (KPI) page.
@@ -73,6 +74,8 @@ function DivisionCard({ d }: { d: DashboardCard }) {
                 </div>
               ))}
             </div>
+
+            {d.chart && <div className="border-t pt-2.5"><MiniChart chart={d.chart} colour={colour} /></div>}
 
             <div className="space-y-1.5 border-t pt-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Needs attention</p>

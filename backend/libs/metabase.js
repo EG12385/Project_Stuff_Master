@@ -10,7 +10,9 @@
 // The saved questions the Dashboard may run (collection "ICTGlobe Live Dashboard"). Add an id here to allow another one.
 export const CARDS = {
   414: { name: "Ops - KPIs by unit", ttl: 5 },
+  415: { name: "Ops - Open orders by stage and unit", ttl: 5 },
   421: { name: "CEL - Team summary", ttl: 5 },
+  434: { name: "Billing - To be billed", ttl: 10 },
   427: { name: "Billing - KPIs by business unit", ttl: 5 },
   444: { name: "Commercial - Rep leaderboard", ttl: 5 },
   445: { name: "Commercial - Branch roll-up", ttl: 5 },
@@ -19,6 +21,7 @@ export const CARDS = {
   453: { name: "CCC - Pipeline summary", ttl: 15 }, // slow (about 17 s)
   457: { name: "SCC - Support ticket register", ttl: 10 },
   458: { name: "SCC - Support new and closed by period", ttl: 5 },
+  459: { name: "SCC - Support daily volume (30 days)", ttl: 10 },
   465: { name: "FCC - Daily finance brief", ttl: 15 }, // slow (about 7 s)
 };
 const TIMEOUT_MS = 120000;

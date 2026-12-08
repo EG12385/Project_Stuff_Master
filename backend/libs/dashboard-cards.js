@@ -59,6 +59,8 @@ export const DEFAULT_RULES = {
 // -------------------------------------------------------------------------------------
 // PART 2 - SMALL HELPERS
 // -------------------------------------------------------------------------------------
+// A small chart per card: { caption, bars: [{ label, a, b?, tone? }], stacked?, seriesA?, seriesB?, unit?, ref? }. Counts or percentages only.
+const AGE_BANDS = [["0–2 days", null], ["3–5 days", null], ["6–10 days", "amber"], ["More than 10 days", "red"]];
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const LEVEL_RANK = { red: 2, amber: 1 };
 
@@ -89,7 +91,7 @@ export const daysLeft = (period, now = new Date()) => {
 // -------------------------------------------------------------------------------------
 // PART 3 - ONE BUILDER PER DIVISION
 // -------------------------------------------------------------------------------------
-export const buildOperations = ({ kpis, team }, rules = DEFAULT_RULES.operations, now = new Date()) => {
+export const buildOperations = ({ kpis, team, stages }, rules = DEFAULT_RULES.operations, now = new Date()) => {
   const all = (kpis || []).find((r) => r.unit === "All units");
   if (!all) return { status: "grey", metrics: [], attention: [], upcoming: [] };
   const t = (team || [])[0] || {};
@@ -110,6 +112,7 @@ export const buildOperations = ({ kpis, team }, rules = DEFAULT_RULES.operations
       { label: "Completed this period", value: n(all.completed_period), note: t.last_month_same_day != null ? `${n(t.last_month_same_day)} at this point last month` : undefined },
       { label: "Received today", value: n(all.received_today) },
     ],
+    chart: (stages || []).length ? { caption: "Open orders by stage", stacked: true, seriesA: "On time", seriesB: "Delayed", bars: stages.map((r) => ({ label: r.stage_label, a: Math.max(0, n(r.total) - n(r.delayed)), b: n(r.delayed) })) } : null,
     attention,
     upcoming: [
       { label: "Ready for billing", count: n(all.ready_billing) },
@@ -121,7 +124,7 @@ export const buildOperations = ({ kpis, team }, rules = DEFAULT_RULES.operations
 
 // The ticket register has one row per OPEN ticket. `group` is "Support Desks" or "Channel Desks".
 // The internal project tickets ("Projects" group) are listed on the Direct Support card, as agreed.
-export const buildSupport = ({ register, newClosed }, group, rules = DEFAULT_RULES.support, { withProjects = false } = {}) => {
+export const buildSupport = ({ register, newClosed, daily }, group, rules = DEFAULT_RULES.support, { withProjects = false } = {}) => {
   const all = register || [];
   if (!all.length && !(newClosed || []).length) return { status: "grey", metrics: [], attention: [], upcoming: [] };
   const mine = all.filter((r) => r.queue_group === group);
@@ -147,6 +150,7 @@ export const buildSupport = ({ register, newClosed }, group, rules = DEFAULT_RUL
       { label: "New in the last 7 days", value: n(nc.new_in), note: `${n(nc.closed)} closed` },
       { label: "Waiting on a reply", value: count((r) => r.unanswered === true) },
     ],
+    chart: (daily || []).length ? { caption: "New tickets per day, last 14 days", bars: daily.slice(-14).map((r) => ({ label: String(r.day_label || "").replace(/^0/, ""), a: n(group === "Channel Desks" ? r.created_channel : r.created_support) })) } : null,
     attention,
     upcoming: [
       { label: "SLA due soon", count: count((r) => r.sla_due === true) },
@@ -156,7 +160,7 @@ export const buildSupport = ({ register, newClosed }, group, rules = DEFAULT_RUL
   };
 };
 
-export const buildFinance = ({ billing, brief }, rules = DEFAULT_RULES.finance, now = new Date()) => {
+export const buildFinance = ({ billing, brief, toBill }, rules = DEFAULT_RULES.finance, now = new Date()) => {
   const b = (billing || []).find((r) => r.unit === "All units");
   const f = (brief || [])[0];
   if (!b && !f) return { status: "grey", metrics: [], attention: [], upcoming: [] };
@@ -175,6 +179,7 @@ export const buildFinance = ({ billing, brief }, rules = DEFAULT_RULES.finance, 
       { label: "Waiting to be billed", value: n(b?.to_be_billed) },
       { label: "Open finance tickets", value: n(f?.open) },
     ],
+    chart: (toBill || []).length ? { caption: "Waiting to be billed, by age", bars: AGE_BANDS.map(([label, tone]) => ({ label: label.replace("More than 10 days", "10+ days"), a: toBill.filter((r) => r.age_bucket === label).length, tone })) } : null,
     attention,
     upcoming: [
       ...(left != null ? [{ label: "Billing period closes in", count: left, unit: left === 1 ? " day" : " days" }] : []),
@@ -207,6 +212,7 @@ export const buildCommercial = ({ branches, reps, quotes, pipelines, sales }, br
       { label: "Of the pace expected today", value: hasTarget ? `${n(b.pct_pace)}%` : "-" },
       { label: "Open quotes", value: open.length },
     ],
+    chart: hasTarget ? { caption: "Against target and pace (100% = on track)", unit: "%", ref: 100, bars: [{ label: "Of target", a: n(b.pct_target), tone: levelOf(n(b.pct_pace), rules.pace) }, { label: "Of pace", a: n(b.pct_pace), tone: levelOf(n(b.pct_pace), rules.pace) }] } : null,
     attention,
     upcoming: [
       ...(left != null ? [{ label: "Days left this month", count: left }] : []),
@@ -231,6 +237,7 @@ export const buildProjects = (slim, rules = DEFAULT_RULES.projects) => {
       { label: "Open tasks", value: slim.openTasks },
       { label: "Tasks complete", value: `${slim.donePct}%` },
     ],
+    chart: slim.byStatus ? { caption: "Tasks by status", bars: ["New", "In Progress", "Under Review", "Complete"].map((k) => ({ label: k === "In Progress" ? "Doing" : k === "Under Review" ? "Review" : k, a: n(slim.byStatus[k]) })) } : null,
     attention,
     upcoming: [
       { label: "Milestones due in the next 14 days", count: slim.milestonesSoon },
@@ -257,13 +264,13 @@ export const DIVISION_CARDS = [
 // data: { [cardId]: rows[] }, slim: project figures. Returns the eight cards plus the "needs attention today" list.
 export const buildDashboard = (data, slim, { rules = DEFAULT_RULES, now = new Date() } = {}) => {
   const d = (id) => data[id] || [];
-  const support = { register: d(457), newClosed: d(458) };
+  const support = { register: d(457), newClosed: d(458), daily: d(459) };
   const commercial = { branches: d(445), reps: d(444), quotes: d(449), pipelines: d(453), sales: d(443)?.[0] };
   const bodies = {
-    operations: buildOperations({ kpis: d(414), team: d(421) }, rules.operations, now),
+    operations: buildOperations({ kpis: d(414), team: d(421), stages: d(415) }, rules.operations, now),
     "channel-support": buildSupport(support, "Channel Desks", rules.support),
     "direct-support": buildSupport(support, "Support Desks", rules.support, { withProjects: true }),
-    finance: buildFinance({ billing: d(427), brief: d(465) }, rules.finance, now),
+    finance: buildFinance({ billing: d(427), brief: d(465), toBill: d(434) }, rules.finance, now),
     "commercial-north": buildCommercial(commercial, "Northern", "Leo", rules.commercial),
     "commercial-south": buildCommercial(commercial, "Winelands", "Winelands", rules.commercial),
     enterprise: buildCommercial(commercial, "Enterprise", "Enterprise", rules.commercial),

@@ -15,17 +15,18 @@ export const projectFigures = async (now = new Date()) => {
   const ids = projects.map((p) => p._id);
   const soon7 = new Date(now.getTime() + 7 * 86400000), soon14 = new Date(now.getTime() + 14 * 86400000);
   const open = { project: { $in: ids }, isArchived: { $ne: true }, status: { $nin: ["Complete", "Cancelled"] } };
-  const [openTasks, doneTasks, overdueTasks, tasksSoon, criticalRisks, milestonesSoon] = await Promise.all([
+  const [openTasks, doneTasks, overdueTasks, tasksSoon, criticalRisks, milestonesSoon, byStatusRows] = await Promise.all([
     Task.countDocuments(open),
     Task.countDocuments({ project: { $in: ids }, isArchived: { $ne: true }, status: "Complete" }),
     Task.countDocuments({ ...open, dueDate: { $lt: now } }),
     Task.countDocuments({ ...open, dueDate: { $gte: now, $lte: soon7 } }),
     Risk.countDocuments({ project: { $in: ids }, status: { $in: ["Open", "In Progress"] }, severity: { $in: ["High", "Critical"] } }),
     Milestone.countDocuments({ project: { $in: ids }, achieved: { $ne: true }, targetDate: { $gte: now, $lte: soon14 } }),
+    Task.aggregate([{ $match: { project: { $in: ids }, isArchived: { $ne: true } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);
   const donePct = openTasks + doneTasks ? Math.round((100 * doneTasks) / (openTasks + doneTasks)) : 0;
   return {
-    active: projects.length, openTasks, overdueTasks, tasksSoon, criticalRisks, milestonesSoon, donePct,
+    active: projects.length, openTasks, overdueTasks, tasksSoon, criticalRisks, milestonesSoon, donePct, byStatus: Object.fromEntries(byStatusRows.map((r) => [r._id, r.n])),
     highRisk: projects.filter((p) => p.status === "High Risk").length,
     pastDue: projects.filter((p) => p.dueDate && new Date(p.dueDate) < now).length,
   };

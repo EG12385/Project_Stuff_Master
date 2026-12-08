@@ -62,6 +62,18 @@ const pr = buildProjects({ active: 12, openTasks: 80, overdueTasks: 14, tasksSoo
 check("D22", "the Projects card is built from SLiM figures", pr.metrics.map((m) => m.value).join() === "12,80,41%" && pr.attention.some((a) => /Overdue tasks/.test(a.label) && a.level === "red") && pr.upcoming.length === 2);
 check("D23", "without SLiM figures the Projects card is grey", buildProjects(null).status === "grey");
 
+// ---- the small charts (counts and percentages only)
+const opsC = buildOperations({ kpis: [{ unit: "All units", in_pipeline: 171, delayed: 95, period: "04 Dec 2026 – 03 Jan 2027" }], stages: [{ stage_label: "Vetting", total: 8, delayed: 4 }, { stage_label: "Operations", total: 155, delayed: 87 }] }, DEFAULT_RULES.operations, NOW).chart;
+check("D36", "Operations chart: orders by stage, on time and delayed stacked", opsC.stacked && opsC.bars[1].a === 68 && opsC.bars[1].b === 87 && opsC.seriesB === "Delayed");
+const days = Array.from({ length: 20 }, (_, i) => ({ day_label: `${String(i + 1).padStart(2, "0")} Nov`, created_support: i, created_channel: 100 + i }));
+const supC = buildSupport({ register, newClosed, daily: days }, "Channel Desks", DEFAULT_RULES.support).chart;
+check("D37", "Support chart: the last 14 days of the card's own desk", supC.bars.length === 14 && supC.bars[13].a === 119 && supC.bars[0].label === "7 Nov");
+const finC = buildFinance({ billing: [{ unit: "All units", period: "x" }], brief: [{ open: 1 }], toBill: [{ age_bucket: "0–2 days" }, { age_bucket: "More than 10 days" }, { age_bucket: "More than 10 days" }] }, DEFAULT_RULES.finance, NOW).chart;
+check("D38", "Finance chart: four age bands, the oldest in red, with no money in it", finC.bars.length === 4 && finC.bars[3].a === 2 && finC.bars[3].tone === "red" && finC.bars[3].label === "10+ days" && !/mrc|rand/i.test(JSON.stringify(finC)));
+check("D39", "Commercial chart: target and pace against a 100% line, coloured by pace", north.chart.ref === 100 && north.chart.bars.length === 2 && north.chart.bars[0].tone === "amber");
+check("D41", "Projects chart is built from the SLiM counts", buildProjects({ active: 1, openTasks: 1, overdueTasks: 0, tasksSoon: 0, criticalRisks: 0, milestonesSoon: 0, donePct: 0, highRisk: 0, pastDue: 0, byStatus: { New: 3, "In Progress": 2, "Under Review": 1, Complete: 4, Cancelled: 9 } }).chart.bars.map((b) => b.a).join() === "3,2,1,4");
+check("D42", "no data = no chart", buildOperations({ kpis: [{ unit: "All units", in_pipeline: 1, period: "x" }], stages: [] }).chart === null);
+
 // ---- the whole page
 const page = buildDashboard({ 414: [{ unit: "All units", in_pipeline: 100, delayed: 90, stagnant: 0, pending_cancel: 0, high_priority: 0, no_cel: 0, period: "x" }], 457: register, 458: newClosed }, null, { now: NOW });
 check("D24", "the page has the eight cards in the agreed order", page.divisions.map((d) => d.title).join("|") === "Operations|Channel Support|Direct Support|Finance|Commercial North|Commercial South|Enterprise|Projects");
