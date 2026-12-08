@@ -31,6 +31,13 @@ const STATUS = {
 const DOT: Record<FlagLevel, string> = { red: "bg-red-500", amber: "bg-amber-500" };
 const MAX_FLAGS = 4;
 
+// A darker shade of the division colour for headings (readable on the light cards); dark mode keeps the original.
+const darken = (hex: string, keep = 0.62) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.round(v * keep).toString(16).padStart(2, "0");
+  return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`;
+};
+
 const ago = (iso: string | null) => {
   if (!iso) return "";
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -49,26 +56,26 @@ function DivisionCard({ d }: { d: DashboardCard }) {
   return (
     <Card className="flex flex-col overflow-hidden border-t-4 shadow-sm transition-shadow hover:shadow-md" style={{ borderTopColor: colour }}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-        <CardTitle className="text-base font-bold" style={{ color: colour }}>{d.title}</CardTitle>
+        <CardTitle className="text-lg font-extrabold text-[color:var(--dvd)] dark:text-[color:var(--dv)]" style={{ ["--dv" as string]: colour, ["--dvd" as string]: darken(colour) }}>{d.title}</CardTitle>
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}><s.Icon className="size-3" />{s.label}</span>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
         {d.status === "grey" ? (
-          <p className="py-6 text-center text-sm italic text-foreground/50">No data yet for this division.</p>
+          <p className="py-6 text-center text-sm italic text-foreground/70">No data yet for this division.</p>
         ) : (
           <>
             <div className="grid grid-cols-3 gap-2">
               {d.metrics.map((m) => (
                 <div key={m.label} className="min-w-0">
                   <p className="text-2xl font-extrabold leading-none tabular-nums text-foreground">{m.value}</p>
-                  <p className="mt-1 text-[11px] leading-tight text-foreground/60">{m.label}</p>
-                  {m.note && <p className="text-[10px] leading-tight text-foreground/40">{m.note}</p>}
+                  <p className="mt-1 text-[11px] leading-tight text-foreground/80">{m.label}</p>
+                  {m.note && <p className="text-[10px] leading-tight text-foreground/60">{m.note}</p>}
                 </div>
               ))}
             </div>
 
             <div className="space-y-1.5 border-t pt-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/50">Needs attention</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Needs attention</p>
               {shown.length === 0 ? (
                 <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-3.5" />Nothing flagged right now.</p>
               ) : (
@@ -76,20 +83,20 @@ function DivisionCard({ d }: { d: DashboardCard }) {
                   {shown.map((a) => (
                     <li key={a.label} className="flex items-start gap-2 text-sm">
                       <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[a.level]}`} aria-label={a.level} />
-                      <span className="min-w-0"><b className="tabular-nums">{a.count}{a.unit ?? ""}</b> {a.label}{a.hint && <span className="text-foreground/50"> ({a.hint})</span>}</span>
+                      <span className="min-w-0"><b className="tabular-nums">{a.count}{a.unit ?? ""}</b> {a.label}{a.hint && <span className="text-foreground/70"> ({a.hint})</span>}</span>
                     </li>
                   ))}
-                  {more > 0 && <li className="pl-4 text-xs text-foreground/50">and {more} more on the division page</li>}
+                  {more > 0 && <li className="pl-4 text-xs text-foreground/70">and {more} more on the division page</li>}
                 </ul>
               )}
             </div>
 
             {d.upcoming.length > 0 && (
               <div className="space-y-1 border-t pt-2.5">
-                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-foreground/50"><CalendarClock className="size-3" />Coming up</p>
+                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-foreground/70"><CalendarClock className="size-3" />Coming up</p>
                 <ul className="space-y-0.5">
                   {d.upcoming.map((u) => (
-                    <li key={u.label} className="flex items-baseline justify-between gap-2 text-sm text-foreground/80">
+                    <li key={u.label} className="flex items-baseline justify-between gap-2 text-sm text-foreground">
                       <span>{u.label}</span><b className="tabular-nums">{u.count}{u.unit ?? ""}</b>
                     </li>
                   ))}
@@ -109,7 +116,7 @@ function DivisionCard({ d }: { d: DashboardCard }) {
 export function DivisionOverview({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e6ddcd] bg-[#f4efe6] px-3 py-2 text-xs text-muted-foreground dark:border-[#332f28] dark:bg-[#211e1a]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e6ddcd] bg-[#f4efe6] px-3 py-2 text-xs text-foreground/80 dark:border-[#332f28] dark:bg-[#211e1a]">
         <span className="flex items-center gap-2"><Info className="size-4 shrink-0" style={{ color: "#8a6d3b" }} />
           {data.live ? <>Live figures{data.period ? <> · billing period <b>{data.period}</b></> : null}</> : "Live data is not connected on this server."}
         </span>
