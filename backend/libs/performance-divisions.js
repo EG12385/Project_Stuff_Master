@@ -1,4 +1,4 @@
-// The divisions shown in the Performance section (v1's eight division pages, in v1's order).
+// The divisions shown in the Performance section (the eight divisions, in the same order as the Dashboard cards).
 // kind "sales": has sales reps with client lists, built from Onboarding records and Vetting cases (branch = the
 //   Onboarding "branch" value). "brief": a short page for now; the monthly performance pack follows later.
 // `dept` / `region`: a person belongs to a division when their Members profile has that department (and region, where set).
@@ -7,6 +7,9 @@
 // workbook used by Commercial North and South). Who may import: Special Permission "performance:<division key>".
 // Who may view the pack: admins, the importers, and anyone with the module grant "performance".
 export const DIVISIONS = [
+  { key: "operations", name: "Operations", kind: "brief", dept: "Operations", description: "Orders, deployment and service levels." },
+  { key: "support", name: "Support", kind: "brief", dept: "Support", description: "Tickets, queues and service levels." },
+  { key: "service-edge", name: "Service Edge", kind: "brief", dept: "Service Edge", description: "Service Edge performance." },
   { key: "finance", name: "Finance", kind: "brief", dept: "Finance", description: "Debtors, billing and collections." },
   {
     key: "commercial-north", name: "Commercial North", kind: "sales", branch: "ICT North", pack: "commercial", dept: "Commercial", region: "North",
@@ -19,8 +22,5 @@ export const DIVISIONS = [
     reps: ["Eugene v d Walt", "Jason Myburgh", "Lauren Cornelius", "Phil Cronje"],
   },
   { key: "enterprise", name: "Enterprise", kind: "sales", branch: "Enterprise", dept: "Enterprise", description: "Enterprise sales and client portfolio.", reps: [] },
-  { key: "operations", name: "Operations", kind: "brief", dept: "Operations", description: "Orders, deployment and service levels." },
-  { key: "support", name: "Support", kind: "brief", dept: "Support", description: "Tickets, queues and service levels." },
-  { key: "service-edge", name: "Service Edge", kind: "brief", dept: "Service Edge", description: "Service Edge performance." },
   { key: "project-management", name: "Project Management", kind: "brief", dept: "Projects", description: "Delivery of internal and client projects." },
 ];

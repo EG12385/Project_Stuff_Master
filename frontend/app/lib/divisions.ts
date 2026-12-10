@@ -14,4 +14,5 @@ export const DIVISIONS = [
 
 export const DIVISION_LABEL: Record<string, string> = Object.fromEntries(DIVISIONS.map((d) => [d.key, d.label]));
 export const DIVISION_VINTAGE: Record<string, string> = Object.fromEntries(DIVISIONS.map((d) => [d.key, d.vintage]));
+export const DIVISION_COLOR: Record<string, string> = Object.fromEntries(DIVISIONS.map((d) => [d.key, d.color])); // the EXCO Divisional Updates colours
 export const DIVISION_ORDER: Record<string, number> = Object.fromEntries(DIVISIONS.map((d, i) => [d.key, i]));

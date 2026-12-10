@@ -1,6 +1,8 @@
 import { useAuth } from "@/provider/auth-context";
 import { Button } from "../ui/button";
-import { CircleHelp, Megaphone } from "lucide-react";
+import { CircleHelp, Megaphone, Moon, Sun } from "lucide-react";
+import { toast } from "sonner";
+import { usePkTheme } from "../performance/theme";
 import { NotificationBell } from "./notification-bell";
 import {
   DropdownMenu,
@@ -14,9 +16,10 @@ import { Avatar, AvatarImage, AvatarFallback } from "../ui/avatar";
 import { CartoonAvatar } from "../performance/avatars";
 import { useMyAvatar } from "@/hooks/use-performance";
 import { Link, useLocation } from "react-router";
+import { cn } from "@/lib/utils";
 import { useLayoutEffect, useRef, useState } from "react";
 
-const SLIM_BLUE = "#005AFC";
+const SLIM_BLUE = "var(--slim-blue, #005AFC)"; // a lighter blue is set on the header in dark mode (see Header)
 
 // SLiM = Strategic, Leadership, improved, Measures — v1's tagline. Each
 // initial (S, L, i, M) is enlarged and colored to echo the "SLiM" branding
@@ -53,9 +56,27 @@ const SECTION_TITLES: { prefix: string; title: string; subheader?: React.ReactNo
   { prefix: "/members", title: "SLiM Portal Members", subheader: <SLiMTagline /> },
 ];
 
+// The menu and header follow the switch everywhere. Pages that have a dark look so far (the Performance pages) follow it too;
+// on any other page the content stays light, and the switch says so when it turns dark.
+const THEMED = ["/performance", "/divisions"];
+const ThemeSwitch = ({ pathname }: { pathname: string }) => {
+  const { theme, toggle } = usePkTheme();
+  const supported = THEMED.some((p) => pathname.startsWith(p));
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <Button
+      variant="ghost" size="icon" title={`Switch to ${next} mode`} aria-label={`Switch to ${next} mode`}
+      onClick={() => { toggle(); if (next === "dark" && !supported) toast.info("The menu and header are now dark. This page's content is still light: dark mode is being added page by page."); }}
+    >
+      {theme === "dark" ? <Sun /> : <Moon />}
+    </Button>
+  );
+};
+
 export const Header = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { theme } = usePkTheme();
   // The avatar they chose on the Profile (clients have none): shown when there is no uploaded photo.
   const { data: mine } = useMyAvatar(!!user && user.role !== "client");
   const myAvatar = user?.profilePicture ? null : mine?.avatar || null;
@@ -82,7 +103,7 @@ export const Header = () => {
   }, [leadText]);
 
   return (
-    <div className="bg-background sticky top-0 z-40 border-b w-full">
+    <div className={cn("bg-background text-foreground sticky top-0 z-40 border-b w-full", theme === "dark" && "dark")} style={theme === "dark" ? ({ "--slim-blue": "#5B9BFF" } as React.CSSProperties) : undefined}>
       <div className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-center min-w-0">
           {section && (
@@ -116,6 +137,8 @@ export const Header = () => {
         <div className="flex items-center gap-1 sm:gap-2">
           {/* Bell — personal reminders / calendar events / chats (future) */}
           <NotificationBell />
+
+          <ThemeSwitch pathname={location.pathname} />
 
           {/* Notices — important announcements posted by super admins (future) */}
           <Button variant="ghost" size="icon" title="Notices">

@@ -11,7 +11,7 @@ export const newClientsSplit = (n: NewClients) =>
     .filter(([c]) => (c as number) > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`).join(" · ");
 
 export interface DivisionTotals { clients: number; active: number; new: number; inVetting: number; ready: number; newClients: NewClients }
-export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; totals?: DivisionTotals; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[]; /** the sales reps named for a sales division (the choices when transferring a client) */ repNames?: string[] }
+export interface DivisionMeta { key: string; name: string; kind: "sales" | "brief"; branch: string; description: string; /** false = this person may not open the division (their profile does not include it) */ canOpen?: boolean; totals?: DivisionTotals; /** headline counts for a division without client totals (Operations) */ headline?: { label: string; value: number; highlight?: boolean }[] | null; pack?: boolean; /** the reps named for this division, used to read the workbook */ packReps?: string[]; /** the sales reps named for a sales division (the choices when transferring a client) */ repNames?: string[] }
 
 // One row in a sales rep's client list: either an onboarded client or a customer on its way through vetting.
 export type ClientRow =
@@ -89,6 +89,7 @@ export const useDeletePack = (division: string) => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: packKey(division) });
       qc.invalidateQueries({ queryKey: ["performance", "division", division] });
+      qc.invalidateQueries({ queryKey: ["performance", "commercial"] }); // the live Commercial pages show the new target
     },
   });
 };
@@ -114,10 +115,19 @@ export interface RepPage {
 export const useRep = (division: string, rep: string) =>
   useQuery<RepPage>({ queryKey: ["performance", "rep", division, rep], queryFn: () => fetchData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}`), enabled: !!division && !!rep, retry: false });
 
+// A quarterly new MRC target of a Commercial division (rep empty) or of one rep; newMrc null goes back to the monthly target x 3.
+export const useSaveQuarterTarget = (division: string, rep = "") => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { fy: number; quarter: number; newMrc: number | null }) => updateData(`/performance/commercial/${division}/quarter-target`, { ...body, ...(rep ? { rep } : {}) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["performance", "commercial"] }),
+  });
+};
+
 export const useSaveTarget = (division: string, rep: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { newMrc: number; nrcGp: number }) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/target`, body),
+    mutationFn: (body: { newMrc: number; nrcGp?: number }) => updateData(`/performance/divisions/${division}/reps/${encodeURIComponent(rep)}/target`, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["performance", "rep", division, rep] });
       qc.invalidateQueries({ queryKey: ["performance", "division", division] });

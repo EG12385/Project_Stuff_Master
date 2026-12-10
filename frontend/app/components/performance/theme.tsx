@@ -1,14 +1,19 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
-// The dark / light switch for the Performance pages (the division dashboard and the sales rep page). It is local to these
-// pages and remembered in this browser, like the Product Wheel's own switch; the app-wide dark mode is still deferred.
+// The ONE light / dark choice for SLiM, remembered in this browser. The menu and the header always follow it; each page follows it
+// once it has a dark look (the Performance pages so far). Pages without a dark look keep a light content area inside the dark frame.
+// Light is the default. A choice made earlier on the Performance pages (the old key) is still respected.
 export type PkTheme = "dark" | "light";
-const KEY = "slim-performance-theme";
+const KEY = "slim-theme";
+const OLD_KEY = "slim-performance-theme";
 const listeners = new Set<() => void>();
 
 const read = (): PkTheme => {
-  try { return localStorage.getItem(KEY) === "light" ? "light" : "dark"; } catch { return "dark"; }
+  try {
+    const v = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
+    return v === "dark" ? "dark" : "light";
+  } catch { return "light"; }
 };
 const subscribe = (cb: () => void) => {
   listeners.add(cb);
@@ -17,7 +22,7 @@ const subscribe = (cb: () => void) => {
 };
 
 export function usePkTheme() {
-  const theme = useSyncExternalStore(subscribe, read, () => "dark" as PkTheme);
+  const theme = useSyncExternalStore(subscribe, read, () => "light" as PkTheme);
   const toggle = useCallback(() => {
     try { localStorage.setItem(KEY, read() === "dark" ? "light" : "dark"); } catch { /* private window: the switch just does not stick */ }
     listeners.forEach((l) => l());

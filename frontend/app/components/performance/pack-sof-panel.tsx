@@ -23,7 +23,10 @@ export function PackSofPanel({ sofs, title, total, asOf, source, accent, onClose
   const base = useMemo(() => { const d = new Date(asOf); return isNaN(d.getTime()) ? new Date() : d; }, [asOf]);
   const filtered = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return n ? sofs.filter((s) => s.ref.includes(n) || s.company.toLowerCase().includes(n)) : sofs;
+    const list = n ? sofs.filter((s) => s.ref.includes(n) || s.company.toLowerCase().includes(n)) : sofs;
+    // The ones about to expire come first: fewest months left at the top; a SOF with no term goes last.
+    const left = (s: PackSof) => (/^\d+$/.test(s.term) ? +s.term : Infinity);
+    return [...list].sort((a, b) => left(a) - left(b));
   }, [sofs, q]);
   const rows = filtered.slice(0, limit);
 

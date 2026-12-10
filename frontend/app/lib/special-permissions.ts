@@ -37,7 +37,7 @@ export const SPECIAL_PERMISSION_GROUPS: SpecialPermissionGroup[] = [
   {
     id: "performance",
     title: "Reporting: monthly import",
-    hint: "Who imports each division's monthly Excel workbook (this will come from the company systems later). Everyone in a division, and managers, can already view that division. To let someone view ALL divisions and the KPIs, give them the Reporting section access above. Admins can always do both.",
+    hint: "Who imports each division's monthly Excel workbook (this will come from the company systems later). People can open the divisions that match the department (and region) on their profile in Members; admins can open all. Ticking a division here also lets someone open that one division, as a one-off.",
     options: [
       { key: "performance:commercial-north", label: "Commercial North" },
       { key: "performance:commercial-south", label: "Commercial South" },

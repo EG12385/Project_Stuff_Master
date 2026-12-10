@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, CircleSlash, In
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DIVISION_VINTAGE } from "@/lib/divisions";
+import { DIVISION_COLOR } from "@/lib/divisions";
 import { MiniChart } from "./mini-chart";
 import type { DashboardCard, DashboardData, FlagLevel } from "@/hooks/use-dashboard";
 
@@ -10,16 +10,16 @@ import type { DashboardCard, DashboardData, FlagLevel } from "@/hooks/use-dashbo
    Each card = status, three headline numbers, what needs attention, what is coming up, and a View button.
    Everything shown is a count, a percentage or a flag: no rand amounts and no names. */
 
-// The Dashboard cards use the shared division colours (lib/divisions.ts).
+// The Dashboard cards use the same division colours as the EXCO Divisional Updates (lib/divisions.ts).
 const COLOUR: Record<string, string> = {
-  operations: DIVISION_VINTAGE.operations,
-  "channel-support": DIVISION_VINTAGE.support_resellers,
-  "direct-support": DIVISION_VINTAGE.support_service_edge,
-  finance: DIVISION_VINTAGE.finance,
-  "commercial-north": DIVISION_VINTAGE.commercial_north,
-  "commercial-south": DIVISION_VINTAGE.commercial_south,
-  enterprise: DIVISION_VINTAGE.enterprise,
-  projects: DIVISION_VINTAGE.projects,
+  operations: DIVISION_COLOR.operations,
+  "channel-support": DIVISION_COLOR.support_resellers,
+  "direct-support": DIVISION_COLOR.support_service_edge,
+  finance: DIVISION_COLOR.finance,
+  "commercial-north": DIVISION_COLOR.commercial_north,
+  "commercial-south": DIVISION_COLOR.commercial_south,
+  enterprise: DIVISION_COLOR.enterprise,
+  projects: DIVISION_COLOR.projects,
 };
 
 const STATUS = {
@@ -31,13 +31,6 @@ const STATUS = {
 
 const DOT: Record<FlagLevel, string> = { red: "bg-red-500", amber: "bg-amber-500" };
 const MAX_FLAGS = 4;
-
-// A darker shade of the division colour for headings (readable on the light cards); dark mode keeps the original.
-const darken = (hex: string, keep = 0.62) => {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v: number) => Math.round(v * keep).toString(16).padStart(2, "0");
-  return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`;
-};
 
 const ago = (iso: string | null) => {
   if (!iso) return "";
@@ -57,7 +50,7 @@ function DivisionCard({ d }: { d: DashboardCard }) {
   return (
     <Card className="flex flex-col overflow-hidden border-t-4 shadow-sm transition-shadow hover:shadow-md" style={{ borderTopColor: colour }}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-        <CardTitle className="text-lg font-extrabold text-[color:var(--dvd)] dark:text-[color:var(--dv)]" style={{ ["--dv" as string]: colour, ["--dvd" as string]: darken(colour) }}>{d.title}</CardTitle>
+        <CardTitle className="text-lg font-extrabold" style={{ color: colour }}>{d.title}</CardTitle>
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}><s.Icon className="size-3" />{d.statusLabel ?? s.label}</span>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">

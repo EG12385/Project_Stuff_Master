@@ -25,7 +25,7 @@ export const REQUESTABLE = [
     has: (u) => manager(u) || u.specialPermissions?.["vetting:manage"] === true || u.specialPermissions?.["vetting:director"] === true || u.modules?.onboarding === true },
   { key: "exco", kind: "module", group: "Sections", label: "EXCO", what: "The executive committee section: dates, actions, agenda and message board.",
     has: (u) => isAdminTier(u) || u.modules?.exco === true },
-  { key: "reporting", kind: "module", group: "Sections", label: "KPIs and all divisions", what: "The KPI scorecards and the Performance view of every division.",
+  { key: "reporting", kind: "module", group: "Sections", label: "KPIs", what: "The KPI scorecards. It does not open the Performance divisions: those follow the department and region on the person's profile.",
     has: (u) => isAdminTier(u) || u.modules?.reporting === true || u.modules?.global === true },
   { key: "global", kind: "module", group: "Sections", label: "Global", what: "The Global section.",
     has: (u) => isAdminTier(u) || u.modules?.global === true },

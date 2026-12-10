@@ -7,6 +7,8 @@ import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
+import { getCard } from "../libs/metabase.js";
+import { unitKey } from "../libs/operations.js";
 import { canManageRep, canOpenDivision, canViewRepPage, extraRepNames, findRepUser, isRepSelf } from "../libs/performance-access.js";
 import User from "../models/user.js";
 import { canCancel, canTransfer } from "./vetting.js";
@@ -139,13 +141,31 @@ const repPhotos = async (names) => {
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
 const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
 
-// Landing page: every division, with headline numbers for the sales divisions.
+// The three numbers on the Operations card (counts only, from the live Operations figures; empty when Metabase has no answer).
+const operationsHeadline = async () => {
+  try {
+    const card = await getCard(414);
+    const all = (card?.rows || []).find((r) => unitKey(r.unit) === "all");
+    if (!all) return null;
+    const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    return [
+      { label: "Received today", value: n(all.received_today) },
+      { label: "Ready for billing", value: n(all.ready_billing) },
+      { label: "Delayed", value: n(all.delayed), highlight: true },
+    ];
+  } catch { return null; }
+};
+
+// Landing page: every division, with headline numbers for the sales divisions and Operations.
 const listDivisions = async (req, res) => {
   try {
     const out = [];
     for (const d of DIVISIONS) {
-      const item = meta(d, d.reps, canOpenDivision(req.user, d));
+      const open = canOpenDivision(req.user, d);
+      const item = meta(d, open ? d.reps : [], open);
+      // Everyone sees the high-level numbers on the landing page; only the people who may open the division get past the card.
       if (d.kind === "sales") item.totals = (await buildSales(d, req.user)).totals;
+      if (d.key === "operations") item.headline = await operationsHeadline();
       out.push(item);
     }
     res.status(200).json({ divisions: out });
@@ -336,7 +356,7 @@ const saveTarget = async (req, res) => {
     if (!(await canManageRep(req.user, repName))) return fail(res, 403, "Only the rep's manager or an admin can change targets");
     const row = await PerformanceTarget.findOneAndUpdate(
       { division: d.key, rep: repName },
-      { $set: { newMrc: req.body.newMrc, nrcGp: req.body.nrcGp, updatedBy: req.user._id, updatedByName: req.user.name || "" } },
+      { $set: { newMrc: req.body.newMrc, ...(req.body.nrcGp !== undefined ? { nrcGp: req.body.nrcGp } : {}), updatedBy: req.user._id, updatedByName: req.user.name || "" } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     await recordActivity(req.user._id, "updated_performance", "Performance", row._id, {

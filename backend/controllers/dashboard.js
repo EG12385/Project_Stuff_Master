@@ -2,7 +2,7 @@ import Project from "../models/project.js";
 import Task from "../models/task.js";
 import Risk from "../models/risk.js";
 import Milestone from "../models/milestone.js";
-import { getCards, CARDS, metabaseConfig } from "../libs/metabase.js";
+import { getCards, DASHBOARD_IDS, metabaseConfig } from "../libs/metabase.js";
 import { buildDashboard } from "../libs/dashboard-cards.js";
 
 // The opening Dashboard: a high-level overview of the eight divisions, for ALL staff (clients are excluded).
@@ -35,7 +35,7 @@ export const projectFigures = async (now = new Date()) => {
 const getOverview = async (req, res) => {
   try {
     if (req.user?.role === "client") return res.status(403).json({ message: "The Dashboard is for staff" });
-    const ids = Object.keys(CARDS).map(Number);
+    const ids = DASHBOARD_IDS;
     const [cards, slim] = await Promise.all([getCards(ids), projectFigures().catch(() => null)]);
     const data = Object.fromEntries(ids.map((id) => [id, cards[id].rows]));
     const page = buildDashboard(data, slim);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BACK_CLASS, DESC_CLASS, TITLE_STYLE } from "@/components/performance/page-head";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Construction, FileSpreadsheet, Users } from "lucide-react";
 import { Loader } from "@/components/loader";
@@ -7,6 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PackImportDialog } from "@/components/performance/pack-import-dialog";
 import { PackDashboard } from "@/components/performance/pack-view";
 import { DivisionOnboarding } from "@/components/performance/division-onboarding";
+import { OperationsPage } from "@/components/performance/operations/operations-page";
+import { CommercialPage } from "@/components/performance/commercial/commercial-page";
+import { FinancePage } from "@/components/performance/finance/finance-page";
 import { usePkTheme } from "@/components/performance/theme";
 import { useDivision, usePack, usePackList } from "@/hooks/use-performance";
 import { useAuth } from "@/provider/auth-context";
@@ -57,13 +61,41 @@ export default function PerformanceDivision() {
 
   const d = data.division;
   const back = (
-    <Link to="/performance" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Performance</Link>
+    <Link to="/performance" className={BACK_CLASS}><ArrowLeft className="size-4" />Performance</Link>
   );
+
+  if (d.key === "operations") {
+    return (
+      <div className="space-y-4">
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
+        <OperationsPage />
+      </div>
+    );
+  }
+
+  if (d.key === "finance") {
+    return (
+      <div className="space-y-4">
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
+        <FinancePage />
+      </div>
+    );
+  }
+
+  // Sales divisions run on live data in the standard division layout (no more monthly imports).
+  if (d.kind === "sales") {
+    return (
+      <div className="space-y-4">
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
+        <CommercialPage divisionKey={d.key} />
+      </div>
+    );
+  }
 
   if (d.kind === "brief") {
     return (
       <div className="space-y-6">
-        <div>{back}<h1 className="text-2xl font-bold">{d.name}</h1><p className="text-sm text-muted-foreground">{d.description}</p></div>
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
         <Card className="shadow-sm">
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
             <Construction className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -87,7 +119,7 @@ export default function PerformanceDivision() {
   if (current) {
     return (
       <div className="space-y-6">
-        <div>{back}<h1 className="text-2xl font-bold">{d.name}</h1><p className="text-sm text-muted-foreground">{d.description}</p></div>
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
         <PackDashboard
           division={d} report={current.report} targets={data.targets}
           canEdit={canEdit} onImport={() => setImporting(true)}
@@ -102,7 +134,7 @@ export default function PerformanceDivision() {
   /* Headline numbers and the sales rep cards (no pack yet, or no access to it) */
   return (
     <div className="space-y-6">
-      <div>{back}<h1 className="text-2xl font-bold">{d.name}</h1><p className="text-sm text-muted-foreground">{d.description}</p></div>
+      <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile label="Clients" value={totals.clients} />

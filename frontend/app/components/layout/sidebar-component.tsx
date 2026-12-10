@@ -35,6 +35,7 @@ import { Link, useParams } from "react-router";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 import { SidebarNav } from "./sidebar-nav";
+import { usePkTheme } from "../performance/theme";
 
 // Top-tier modules — confirmed order, 13 Jul 2026. Sections with no build
 // yet still get a real route; they render an "Under Construction" page.
@@ -62,6 +63,7 @@ export const SidebarComponent = ({
 }) => {
   const { logout, user, isAdmin } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { theme } = usePkTheme();
 
   // A section is visible when it's ungated, the user is admin-tier, or the user
   // holds its explicit module grant.
@@ -113,24 +115,23 @@ export const SidebarComponent = ({
     : [];
 
   return (
+    // The "dark" class is only on the menu itself, so the menu follows the light/dark switch on every page
+    // while a page's own content keeps its look until that page has a dark version.
     <div
       className={cn(
-        "flex flex-col border-r bg-sidebar transition-all duration-300",
+        "flex flex-col border-r bg-sidebar text-sidebar-foreground transition-all duration-300",
+        theme === "dark" && "dark",
         isCollapsed ? "w-16 md:w[80px]" : "w-16 md:w-60"
       )}
     >
-      <div className="flex h-14 items-center border-b px-4 mb-4">
-        <Link to={isClient ? "/workspaces" : "/dashboard"} className="flex items-center">
-          {!isCollapsed && (
-            <div className="flex items-center gap-2">
-              <Wrench className="size-6 text-blue-600" />
-              <span className="font-semibold text-lg hidden md:block">
-                Project Stuff
-              </span>
-            </div>
-          )}
-
-          {isCollapsed && <Wrench className="size-6 text-blue-600" />}
+      <div className={cn("flex h-14 items-center border-b mb-4", isCollapsed ? "px-2" : "px-4")}>
+        {/* The ICTGlobe logo: opens the dashboard (clients: their projects). Collapsed, only the "ict" part shows.
+            Two versions of the logo, one for light and one for dark, ready for when dark mode reaches the menu. */}
+        <Link to={isClient ? "/workspaces" : "/dashboard"} className="flex items-center" aria-label="ICTGlobe, go to the dashboard" title="Go to the dashboard">
+          <span className={cn("block overflow-hidden", isCollapsed && "w-[26px]")}>
+            <img src="/product-wheel/logo-light.png" alt="ICTGlobe" className={cn("max-w-none dark:hidden", isCollapsed ? "h-[22px]" : "h-7")} />
+            <img src="/ictglobe-white.png" alt="" aria-hidden="true" className={cn("hidden max-w-none dark:block", isCollapsed ? "h-[22px]" : "h-7")} />
+          </span>
         </Link>
 
         <Button

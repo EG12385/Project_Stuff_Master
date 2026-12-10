@@ -3,6 +3,10 @@ import { z } from "zod";
 import { validateRequest } from "zod-express-middleware";
 import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
+import { getOperations, getCel, getSummary } from "../controllers/operations.js";
+import { getCommercial, getCommercialRep, saveQuarterTarget } from "../controllers/commercial.js";
+import { getClient, searchNinja, saveVoiceLink, lookupClient, findClients } from "../controllers/client.js";
+import { getFinance, getFinanceStaff } from "../controllers/finance.js";
 import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getDivisionOnboarding } from "../controllers/performance.js";
 
 const router = express.Router();
@@ -47,6 +51,25 @@ const reportBody = z.object({
   }).strict(),
 }).strict();
 
+router.get("/operations", ...staff, getOperations);
+router.get("/operations/summary", ...staff, getSummary);
+router.get("/operations/cel/:cel", ...staff, validateRequest({ params: z.object({ cel: z.string().min(2).max(80) }) }), getCel);
+router.get("/commercial/:key", ...staff, validateRequest({ params: z.object({ key }) }), getCommercial);
+router.get("/commercial/:key/rep/:rep", ...staff, validateRequest({ params: z.object({ key, rep: z.string().min(2).max(80) }) }), getCommercialRep);
+router.get("/commercial/:key/client/:account", ...staff, validateRequest({ params: z.object({ key, account: z.string().regex(/^[A-Za-z0-9-]{3,24}$/) }) }), getClient);
+const acct = z.string().regex(/^[A-Za-z0-9-]{3,24}$/);
+router.get("/commercial/:key/client-find", ...staff, validateRequest({ params: z.object({ key }), query: z.object({ q: z.string().min(2).max(60) }) }), findClients);
+router.get("/commercial/:key/client-lookup", ...staff, validateRequest({ params: z.object({ key }), query: z.object({ name: z.string().min(2).max(60) }) }), lookupClient);
+router.get("/commercial/:key/client/:account/ninja-search", ...staff, validateRequest({ params: z.object({ key, account: acct }), query: z.object({ q: z.string().max(60).optional() }) }), searchNinja);
+router.put("/commercial/:key/client/:account/voice-link", ...staff, validateRequest({ params: z.object({ key, account: acct }), body: z.object({ ninjaAccount: z.string().max(40), ninjaName: z.string().max(120).optional() }).strict() }), saveVoiceLink);
+router.put(
+  "/commercial/:key/quarter-target",
+  ...staff,
+  validateRequest({ params: z.object({ key }), body: z.object({ rep: z.string().max(80).optional(), fy: z.number().int().min(2020).max(2100), quarter: z.number().int().min(1).max(4), newMrc: num.min(0).max(1000000000).nullable() }).strict() }),
+  saveQuarterTarget
+);
+router.get("/finance", ...staff, getFinance);
+router.get("/finance/staff/:name", ...staff, validateRequest({ params: z.object({ name: z.string().min(2).max(80) }) }), getFinanceStaff);
 router.get("/divisions", ...staff, listDivisions);
 router.get("/divisions/:key/onboarding", ...staff, validateRequest({ params: z.object({ key }) }), getDivisionOnboarding);
 router.get("/divisions/:key", ...staff, validateRequest({ params: z.object({ key }) }), getDivision);
@@ -61,7 +84,7 @@ router.get("/divisions/:key/reps/:rep", ...staff, validateRequest({ params: z.ob
 router.put(
   "/divisions/:key/reps/:rep/target",
   ...staff,
-  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ newMrc: num.min(0).max(100000000), nrcGp: num.min(0).max(100000000) }).strict() }),
+  validateRequest({ params: z.object({ key, rep: repName }), body: z.object({ newMrc: num.min(0).max(100000000), nrcGp: num.min(0).max(100000000).optional() }).strict() }),
   saveTarget
 );
 

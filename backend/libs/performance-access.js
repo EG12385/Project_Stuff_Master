@@ -26,20 +26,23 @@ export const canViewRepPage = async (user, repName) => isRepSelf(user, repName) 
 export const MANAGER_TITLES = ["Executive", "Regional Head", "Manager"];
 export const REP_TITLES = ["Sales Representative", "Account Manager"];
 export const isDivisionManager = (user) => MANAGER_TITLES.includes(user?.title);
-// Section access "Reporting" (the older "performance" grant counts too): sees every division's figures.
-export const hasReporting = (user) => user?.modules?.reporting === true || user?.modules?.performance === true;
+// Who may ask for the Operations AI summary: admins and the Operations manager (a manager title with the Operations department).
+export const canWriteOpsSummary = (user) => isAdminTier(user) || (isDivisionManager(user) && (user?.departments || []).includes("Operations"));
+// Who may export a section to a workbook to share work out: admins and division managers.
+export const canExportDivision = (user) => isAdminTier(user) || isDivisionManager(user);
 
 // A person belongs to a division when their profile has its department (and region), or they are one of its named reps.
 const inDivisionProfile = (user, d) =>
   !!d.dept && (user?.departments || []).includes(d.dept) && (!d.region || (user?.regions || []).includes(d.region));
 export const isMemberOf = (user, d) => inDivisionProfile(user, d) || (d.reps || []).some((n) => isRepSelf(user, n));
 
-// Opening a division (its numbers, the monthly pack, the Onboarding list): admins, division managers, people with Reporting
-// access or the division's Reporting permission, and the people who belong to that division. A vetting officer does NOT
-// get every division: only their own.
+// Opening a division (its numbers, the monthly pack, the Onboarding list): admins, the people who belong to that division (their
+// Members profile has its department, and its region where the division has one; this is how a Regional Head or a Manager gets their
+// own divisions), and anyone given that division's Performance permission by hand. Nothing else opens a division: not a manager title
+// on its own, not the Reporting or Performance section access, not being a vetting officer (Estelle, 9 Dec 2026). The Performance
+// landing page itself, with the high-level numbers, is open to everyone.
 export const canOpenDivision = (user, d) =>
-  isAdminTier(user) || isDivisionManager(user) || hasReporting(user) || user?.specialPermissions?.[`performance:${d.key}`] === true
-  || isMemberOf(user, d);
+  isAdminTier(user) || user?.specialPermissions?.[`performance:${d.key}`] === true || isMemberOf(user, d);
 
 // The sales reps of a division: the ones named in v1 plus anyone whose profile puts them in it as a sales rep.
 export const extraRepNames = async (d) => {
@@ -49,4 +52,16 @@ export const extraRepNames = async (d) => {
   const users = await User.find(q, "name").lean();
   const have = new Set((d.reps || []).map(norm));
   return users.map((u) => u.name).filter((n) => n && !have.has(norm(n)));
+};
+
+// A CEL's own portfolio page (Performance → Operations → CEL): the CEL themselves, the person they report to (set in
+// Members), and admins. Matched by name, like the sales reps.
+export const canViewCel = async (user, celName) => isRepSelf(user, celName) || (await canManageRep(user, celName));
+
+// Which of these CEL names this person may open: everyone for admins, otherwise themselves and the people who report to them.
+export const viewableCelNames = async (user, celNames) => {
+  if (isAdminTier(user)) return celNames;
+  const reports = await User.find({ reportsTo: user._id, status: { $ne: "disabled" } }, "name").lean();
+  const ok = new Set([norm(user?.name), ...reports.map((r) => norm(r.name))]);
+  return celNames.filter((n) => ok.has(norm(n)));
 };

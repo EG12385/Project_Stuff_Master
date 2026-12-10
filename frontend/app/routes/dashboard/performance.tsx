@@ -2,19 +2,19 @@ import { Link } from "react-router";
 import { Building2, FolderKanban, Headset, LayoutGrid, Settings2, TrendingUp, Wallet, Waypoints, type LucideIcon } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { useDivisions, type DivisionMeta } from "@/hooks/use-performance";
-import { C } from "@/lib/palette";
+import { DIVISION_COLOR } from "@/lib/divisions";
 
-// Performance: one card per division (v1's eight, in v1's order). The sales divisions show their client numbers;
-// the others are short pages for now.
+// Performance: one card per division, in the same order and colours as the Dashboard (the colours are the EXCO Divisional
+// Updates colours). The sales divisions show their client numbers, Operations its live counts; the others are short pages for now.
 const LOOK: Record<string, { icon: LucideIcon; color: string }> = {
-  finance: { icon: Wallet, color: C.violet },
-  "commercial-north": { icon: TrendingUp, color: C.blue },
-  "commercial-south": { icon: TrendingUp, color: C.sky },
-  enterprise: { icon: Building2, color: C.teal },
-  operations: { icon: Settings2, color: C.orange },
-  support: { icon: Headset, color: C.green },
-  "service-edge": { icon: Waypoints, color: C.pink },
-  "project-management": { icon: FolderKanban, color: C.yellow },
+  operations: { icon: Settings2, color: DIVISION_COLOR.operations },
+  support: { icon: Headset, color: DIVISION_COLOR.support_resellers },
+  "service-edge": { icon: Waypoints, color: DIVISION_COLOR.support_service_edge },
+  finance: { icon: Wallet, color: DIVISION_COLOR.finance },
+  "commercial-north": { icon: TrendingUp, color: DIVISION_COLOR.commercial_north },
+  "commercial-south": { icon: TrendingUp, color: DIVISION_COLOR.commercial_south },
+  enterprise: { icon: Building2, color: DIVISION_COLOR.enterprise },
+  "project-management": { icon: FolderKanban, color: DIVISION_COLOR.projects },
 };
 
 const Stat = ({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) => (
@@ -25,13 +25,19 @@ const Stat = ({ label, value, highlight }: { label: string; value: number; highl
 );
 
 function DivisionCard({ d }: { d: DivisionMeta }) {
-  const look = LOOK[d.key] ?? { icon: LayoutGrid, color: C.slate };
+  const look = LOOK[d.key] ?? { icon: LayoutGrid, color: "#64748b" };
   const Icon = look.icon;
-  return (
+  const locked = d.canOpen === false;
+  const Wrap = ({ children }: { children: React.ReactNode }) => locked ? (
+    <div className="flex flex-col overflow-hidden rounded-xl border bg-card" aria-disabled="true" title="Your profile does not include this division">{children}</div>
+  ) : (
     <Link
       to={`/performance/${d.key}`}
       className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
+    >{children}</Link>
+  );
+  return (
+    <Wrap>
       <div className="h-1.5" style={{ background: look.color }} aria-hidden="true" />
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-center gap-3">
@@ -39,7 +45,7 @@ function DivisionCard({ d }: { d: DivisionMeta }) {
             <Icon className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-semibold leading-tight">{d.name}</h2>
+            <h2 className="text-lg font-extrabold leading-tight" style={{ color: look.color }}>{d.name}</h2>
             <p className="text-xs text-muted-foreground">{d.description}</p>
           </div>
         </div>
@@ -49,11 +55,18 @@ function DivisionCard({ d }: { d: DivisionMeta }) {
             <Stat label="Active" value={d.totals.active} />
             <Stat label="New clients" value={d.totals.newClients.total} highlight />
           </div>
+        ) : d.headline?.length ? (
+          <div className="grid grid-cols-3 gap-2 border-t pt-3">
+            {d.headline.map((h) => <Stat key={h.label} label={h.label} value={h.value} highlight={h.highlight} />)}
+          </div>
+        ) : locked ? (
+          <p className="border-t pt-3 text-xs text-muted-foreground">Overview only.</p>
         ) : (
           <p className="border-t pt-3 text-xs text-muted-foreground">Monthly performance pack coming.</p>
         )}
+        {locked ? <p className="text-xs text-muted-foreground">🔒 Not part of your profile, so it cannot be opened. Ask an administrator if you need access.</p> : null}
       </div>
-    </Link>
+    </Wrap>
   );
 }
 

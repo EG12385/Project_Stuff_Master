@@ -60,7 +60,7 @@ export const SidebarNav = ({
             variant={isActive ? "outline" : "ghost"}
             className={cn(
               "justify-start",
-              isActive && "bg-blue-800/20 text-blue-600 font-medium"
+              isActive && "bg-blue-800/20 text-blue-600 font-medium dark:bg-blue-400/20 dark:text-blue-300"
             )}
             onClick={handleClick}
           >

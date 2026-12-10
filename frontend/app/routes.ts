@@ -88,8 +88,10 @@ export default [
     route("exco", "routes/dashboard/exco.tsx"),
     route("kpi", "routes/dashboard/kpi-redirect.tsx"), // old address: goes to Global
     route("performance", "routes/dashboard/performance.tsx"),
+    route("performance/operations/cel/:cel", "routes/dashboard/performance-cel.tsx"),
     route("performance/:division", "routes/dashboard/performance-division.tsx"),
     route("performance/:division/rep/:rep", "routes/dashboard/performance-rep.tsx"),
+    route("performance/:division/client/:account", "routes/dashboard/performance-client.tsx"),
     route("divisions", "routes/dashboard/divisions.tsx"), // old address: goes to Performance
     route("resources", "routes/dashboard/resources.tsx"),
     route("services", "routes/dashboard/services.tsx"),

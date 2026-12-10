@@ -1,7 +1,9 @@
 import { Fragment, useMemo, useState, type CSSProperties } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { accountOf } from "@/lib/client-account";
+import { lookupClient } from "@/hooks/use-commercial";
 import type { ClientRow, RepSummary } from "@/hooks/use-performance";
 import { PackDrawer } from "./pack-drawer";
 import { RowPanel, type RowMode } from "./vetting-row-actions";
@@ -30,6 +32,18 @@ function statusPill(c: ClientRow): { text: string; cls: string } {
 export function PackClientsPanel({ rep, divisionKey, accent, isOfficer, onboardUrl, onClose }: {
   rep: RepSummary; divisionKey: string; accent: CSSProperties; isOfficer: boolean; onboardUrl?: string; onClose: () => void;
 }) {
+  const nav = useNavigate();
+  // A client from billing carries its account number in the name. Others (an onboarding record) are looked up by name in billing.
+  const openClient = async (name: string, account: string) => {
+    const go = (a: string) => nav(`/performance/${divisionKey}/client/${encodeURIComponent(a)}?rep=${encodeURIComponent(rep.name)}&from=clients`);
+    if (account) return go(account);
+    try {
+      const found = (await lookupClient(divisionKey, name)).matches;
+      if (found.length === 1) return go(found[0].account);
+      if (found.length > 1) { const mine = found.filter((f) => (f.crm || "").toLowerCase().includes(rep.name.toLowerCase())); if (mine.length === 1) return go(mine[0].account); toast.info(`${found.length} billing accounts match "${name}": ${found.slice(0, 4).map((f) => f.account).join(", ")}. Open one from the list of clients with an account number.`); return; }
+    } catch { /* falls through to the message below */ }
+    toast.info("This client is not in billing yet (no account number), so there is no client page to show.");
+  };
   const [tab, setTab] = useState("active");
   const [act, setAct] = useState<{ id: string; mode: RowMode } | null>(null); // the Cancel / Transfer panel open under a vetting row
   const [limit, setLimit] = useState(PAGE);
@@ -104,7 +118,7 @@ export function PackClientsPanel({ rep, divisionKey, accent, isOfficer, onboardU
                           {c.canCancel && <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} aria-expanded={act?.id === c.id && act.mode === "cancel"} onClick={() => setAct(act?.id === c.id && act.mode === "cancel" ? null : { id: c.id, mode: "cancel" })}>Cancel</button>}
                         </span>
                       )
-                      : <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} onClick={() => toast.info("Customer details: coming soon")}>View</button>}
+                      : <button type="button" className="rp-btn" style={{ padding: "3px 10px" }} onClick={() => openClient(c.name, c.kind === "billing" ? accountOf(c.name) : "")}>View</button>}
                   </span>
                 </div>
                 {c.kind === "vetting" && act?.id === c.id && <RowPanel id={c.id} name={c.name} mode={act.mode} divisionKey={divisionKey} repName={rep.name} onClose={() => setAct(null)} />}

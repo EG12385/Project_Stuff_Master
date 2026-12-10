@@ -1,11 +1,11 @@
 // Builds the Dashboard from the REAL Metabase and SLiM data and prints it (counts only). Usage (backend folder): node scripts/dashboard-live.mjs
 import "dotenv/config";
 import mongoose from "mongoose";
-import { getCards, CARDS } from "../libs/metabase.js";
+import { getCards, DASHBOARD_IDS } from "../libs/metabase.js";
 import { buildDashboard } from "../libs/dashboard-cards.js";
 import { projectFigures } from "../controllers/dashboard.js";
 await mongoose.connect(process.env.MONGODB_URI);
-const ids = Object.keys(CARDS).map(Number);
+const ids = DASHBOARD_IDS;
 const t = Date.now();
 const cards = await getCards(ids);
 console.log(`Metabase: ${Date.now() - t} ms;`, ids.map((i) => `${i}:${cards[i].ok ? cards[i].rows.length : "FAIL " + cards[i].error}`).join(" "));
