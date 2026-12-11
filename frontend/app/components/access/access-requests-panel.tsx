@@ -35,17 +35,17 @@ export const AccessRequestsPanel = () => {
   return (
     <Card id="access-requests" className="border-amber-300 shadow-md">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-lg"><KeyRound className="size-5 text-primary" />Access requests {pending.length > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">{pending.length}</span>}</CardTitle>
+        <CardTitle className="flex items-center gap-2 t-h3"><KeyRound className="size-5 text-primary" />Access requests {pending.length > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 t-small font-bold text-white">{pending.length}</span>}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {pending.length === 0 && <p className="text-sm text-muted-foreground">No requests waiting.</p>}
+        {pending.length === 0 && <p className="t-small text-muted-foreground">No requests waiting.</p>}
         {pending.map((r) => (
           <div key={r.id} className="space-y-2 rounded-md border p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold">{r.userName} asks for {r.label}</p>
-                <p className="text-xs text-muted-foreground">Asked on {when(r.createdAt)}</p>
-                <p className="mt-1 text-sm">{r.reason ? <>Reason: {r.reason}</> : <span className="text-muted-foreground">No reason given.</span>}</p>
+                <p className="t-small font-semibold">{r.userName} asks for {r.label}</p>
+                <p className="t-small text-muted-foreground">Asked on {when(r.createdAt)}</p>
+                <p className="mt-1 t-small">{r.reason ? <>Reason: {r.reason}</> : <span className="text-muted-foreground">No reason given.</span>}</p>
               </div>
               {declining !== r.id && (
                 <div className="flex gap-2">
@@ -72,11 +72,11 @@ export const AccessRequestsPanel = () => {
           </div>
         ))}
         {recent.length > 0 && (
-          <details className="text-sm">
+          <details className="t-small">
             <summary className="cursor-pointer font-medium text-muted-foreground">Recent decisions ({recent.length})</summary>
             <ul className="mt-2 space-y-1">
               {recent.map((r) => (
-                <li key={r.id} className="text-xs text-muted-foreground">
+                <li key={r.id} className="t-small text-muted-foreground">
                   {when(r.decidedAt)}: {r.userName}, {r.label}: <b className={r.status === "approved" ? "text-emerald-700" : "text-red-700"}>{r.status === "approved" ? "approved" : "declined"}</b>
                   {r.status === "declined" && ` (${r.declineLabel}${r.declineNote ? `. ${r.declineNote}` : ""})`} by {r.decidedByName}
                 </li>

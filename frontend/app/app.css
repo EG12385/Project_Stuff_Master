@@ -21,6 +21,15 @@ html {
   }
 }
 
+/* The ICTGlobe logo blue is SLiM's blue: every blue (and sky blue) class in the app is mapped to the brand colour #0137FB (RGB 1, 55, 251)
+   and its lighter / darker tints, so changing it here changes it everywhere. */
+@theme {
+  --color-blue-50: #eef2ff; --color-blue-100: #dde5ff; --color-blue-200: #bccbff; --color-blue-300: #8fa8ff; --color-blue-400: #5c7eff;
+  --color-blue-500: #0137fb; --color-blue-600: #0137fb; --color-blue-700: #012cc8; --color-blue-800: #01229b; --color-blue-900: #021a74; --color-blue-950: #020f45;
+  --color-sky-50: #eef2ff; --color-sky-100: #dde5ff; --color-sky-200: #bccbff; --color-sky-300: #8fa8ff; --color-sky-400: #5c7eff;
+  --color-sky-500: #0137fb; --color-sky-600: #0137fb; --color-sky-700: #012cc8; --color-sky-800: #01229b; --color-sky-900: #021a74; --color-sky-950: #020f45;
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -59,7 +68,11 @@ html {
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* THE TEXT SCALE of SLiM: six sizes, used by every page (change a size here and it changes everywhere it is used).
+   Header 1 page title, Header 2 section / card title, Header 3 sub-section title, Header 4 labels and column headers,
+   Standard Text, Small Text. Nothing in the app is smaller than Small Text (chart axis labels excepted). Classes: t-h1 .. t-h4, t-body, t-small. */
 :root {
+  --fs-h1: 1.5rem; --fs-h2: 1.25rem; --fs-h3: 1.125rem; --fs-h4: 1rem; --fs-body: 0.9375rem; --fs-sm: 0.875rem; --fs-xs: var(--fs-sm);
   --radius: 0.625rem;
   --background: oklch(87.846% 0.00327 15.538);
   --foreground: oklch(0.145 0 0);
@@ -118,7 +131,7 @@ html {
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: #1c1e22;
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -136,3 +149,34 @@ html {
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .t-h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.25; }
+  .t-h2 { font-size: var(--fs-h2); font-weight: 700; line-height: 1.3; }
+  .t-h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.35; }
+  .t-h4 { font-size: var(--fs-h4); font-weight: 600; line-height: 1.4; }
+  .t-body { font-size: var(--fs-body); line-height: 1.5; }
+  .t-small { font-size: var(--fs-sm); line-height: 1.45; }
+}
+
+/* Cards on the pages with the SLiM look (Dashboard, Performance, Onboarding, Vetting): a clearer shadow so the cards lift off the page. */
+.slim-look [data-slot="card"],
+.slim-look .shadow-md { box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14), 0 8px 20px rgba(15, 23, 42, 0.16); }
+.slim-look .hover\:shadow-lg:hover { box-shadow: 0 4px 8px rgba(15, 23, 42, 0.16), 0 14px 30px rgba(15, 23, 42, 0.2); }
+.dark .slim-look [data-slot="card"],
+.dark .slim-look .shadow-md { box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.45); }
+.dark .slim-look .hover\:shadow-lg:hover { box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5), 0 16px 34px rgba(0, 0, 0, 0.5); }
+
+/* On the SLiM look pages the grey text is plain black (light) or white (dark): the faded text-foreground/NN and grey utility classes follow the page text colour. */
+.slim-look [class*="text-foreground/"],
+.slim-look [class*="text-gray-"],
+.slim-look [class*="text-slate-"],
+.slim-look [class*="text-zinc-"],
+.slim-look [class*="text-neutral-"],
+.slim-look .text-muted-foreground { color: var(--foreground); }
+.slim-look .hover\:shadow-lg:hover { box-shadow: 0 6px 12px rgba(15, 23, 42, 0.24), 0 18px 36px rgba(15, 23, 42, 0.3); }
+.dark .slim-look .hover\:shadow-lg:hover { box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55), 0 18px 38px rgba(0, 0, 0, 0.6); }
+
+/* Chart pop-ups (recharts) follow the page look: card colour, text colour and border in light and dark. */
+.slim-look .recharts-default-tooltip { background-color: var(--card) !important; color: var(--foreground) !important; border-color: var(--border) !important; }
+.slim-look .recharts-tooltip-label, .slim-look .recharts-tooltip-item { color: var(--foreground) !important; }

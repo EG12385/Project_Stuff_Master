@@ -17,8 +17,8 @@ const SECTION_LABEL = {
   upcoming_agenda: "Upcoming Agenda", exco_recap: "Recap Summary",
   executive: "Executive", finance: "Finance", operations: "Operations",
   commercial_north: "Commercial [North]", commercial_south: "Commercial [South]",
-  enterprise: "Enterprise", support_resellers: "Support [Resellers]",
-  support_service_edge: "Support [Service Edge]", projects: "Projects",
+  enterprise: "Enterprise", support_resellers: "Channel Support",
+  support_service_edge: "Direct Support", projects: "Projects",
 };
 
 // A division ledger may be updated by an admin or by a member assigned to it.

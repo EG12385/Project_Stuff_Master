@@ -5,6 +5,7 @@ import {
   changePassword,
   getAllUsers,
   inviteUser,
+  resendInvite,
   adminUpdateUser,
   getUserProfile,
   updateUserProfile,
@@ -44,6 +45,14 @@ router.post(
     }),
   }),
   inviteUser
+);
+
+// SuperAdmin-only: send a new set-password link to a member who has not accepted yet.
+router.post(
+  "/:id/resend-invite",
+  authenticateUser,
+  requireRole("superadmin"),
+  resendInvite
 );
 
 router.get("/profile", authenticateUser, getUserProfile);

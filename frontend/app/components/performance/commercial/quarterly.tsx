@@ -61,7 +61,7 @@ export function Quarterly({ monthly, target, who, division, rep = "", quarterTar
             head={["Quarter", "Months", "New MRC", "Target", "Of target"]}
             rows={quarters.map((x) => [`Q${x.q} (${QUARTER_RANGE[x.q]})`, x.n ? `${x.n} of 3` : "none yet", rand(x.sum), x.goal > 0 ? <span key="t">{rand(x.goal)}{x.set !== undefined ? " ✎" : ""}</span> : "–", <Badge key="p" tone={x.n ? tone(x.sum, x.goal) : "n"}>{x.n ? pct(x.sum, x.goal) : "–"}</Badge>])}
           />
-          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>✎ marks a quarter target set in SLiM. Other quarters use the monthly target times the months so far.</div>
+          <div className="muted" style={{ fontSize: "var(--fs-sm)", marginTop: 6 }}>✎ marks a quarter target set in SLiM. Other quarters use the monthly target times the months so far.</div>
         </div>
       </div>
       {editing ? <QuarterTargetDialog division={division} rep={rep} fy={fy} who={who} monthlyTarget={target} current={quarterTargets} onClose={() => setEditing(false)} /> : null}

@@ -33,19 +33,19 @@ export function usePkTheme() {
 // Colours for the charts, which draw SVG and so cannot use the CSS variables.
 export const chartTheme = (theme: PkTheme) => {
   const dark = theme === "dark";
-  const ink = dark ? "255,255,255" : "15,30,46";
+  const ink = dark ? "255,255,255" : "0,0,0";
   return {
-    TICK: { fill: `rgba(${ink},${dark ? 0.85 : 0.8})`, fontSize: 12 },
+    TICK: { fill: `rgb(${ink})`, fontSize: 13 },
     GRID: `rgba(${ink},${dark ? 0.07 : 0.1})`,
     TIP: {
-      contentStyle: { background: dark ? "#0f1e2e" : "#ffffff", border: `1px solid rgba(${ink},.2)`, borderRadius: 6, color: dark ? "#fff" : "#0f1e2e", fontSize: 13 },
+      contentStyle: { background: dark ? "#1C1E22" : "#ffffff", border: `1px solid rgba(${ink},.2)`, borderRadius: 6, color: dark ? "#fff" : "#0f1e2e", fontSize: 13 },
       itemStyle: { color: dark ? "#fff" : "#0f1e2e" }, labelStyle: { color: dark ? "#fff" : "#0f1e2e" },
     } as const,
-    LEGEND: { fontSize: 12, color: dark ? "#fff" : "#0f1e2e" },
-    SEP: dark ? "rgba(12,22,40,.7)" : "rgba(255,255,255,.9)",
+    LEGEND: { fontSize: 13, color: dark ? "#fff" : "#0f1e2e" },
+    SEP: dark ? "rgba(28,30,34,.7)" : "rgba(255,255,255,.9)",
     CURSOR: { fill: `rgba(${ink},.05)` },
     ink: dark ? "#ffffff" : "#0f1e2e",
-    gaugeCore: dark ? ["#16294a", "#0c1628"] : ["#ffffff", "#e5ecf5"],
+    gaugeCore: dark ? ["#2A2D33", "#1C1E22"] : ["#ffffff", "#e5ecf5"],
     gaugeOff: `rgba(${ink},.12)`,
   };
 };
@@ -59,3 +59,12 @@ export function ThemeToggle({ className = "pk-theme-btn" }: { className?: string
     </button>
   );
 }
+
+// In dark mode the division colours (some are dark greens, purples and reds) are mixed with white so a title can be read on a dark card.
+export const lighten = (hex: string, amount: number) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => mix(c).toString(16).padStart(2, "0")).join("")}`;
+};

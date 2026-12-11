@@ -32,8 +32,8 @@ const getFinance = async (req, res) => {
     const built = buildFinance(data);
     res.status(200).json({
       ...built, ...meta,
-      canExport: canExportDivision(req.user),
-      canSummarise: canExportDivision(req.user),
+      canExport: canExportDivision(req.user, division),
+      canSummarise: canExportDivision(req.user, division),
       viewableStaff: await viewableCelNames(req.user, built.staff.map((s) => s.name)),
     });
   } catch (error) {

@@ -102,11 +102,11 @@ function RatingBox({ agent, path }: { agent: Agent; path: Path }) {
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
   if (sent) {
-    return <p className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><Check className="size-4" />Thank you. Your rating helps us know when to check or change {agent.name}.</p>;
+    return <p className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 t-small text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><Check className="size-4" />Thank you. Your rating helps us know when to check or change {agent.name}.</p>;
   }
   return (
     <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-      <p className="text-sm font-medium">How helpful was {agent.name}?</p>
+      <p className="t-small font-medium">How helpful was {agent.name}?</p>
       <div className="flex gap-1" role="radiogroup" aria-label="Rating out of 5">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} out of 5`} onClick={() => setStars(n)}
@@ -256,15 +256,15 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
           <div className="grid md:grid-cols-[340px_1fr]">
             <div className="flex flex-col items-center justify-center gap-2 p-4" style={{ background: ART_BG }}>
               <div className="aspect-[16/10] w-full max-w-[340px]"><AgentAvatar agent={agent} mood={mood} gesture={gesture} index={1} /></div>
-              <p className="text-sm font-semibold text-white">{agent.name}</p>
-              <p className="min-h-7 text-xs text-white/70" aria-live="polite">
+              <p className="t-small font-semibold text-white">{agent.name}</p>
+              <p className="min-h-7 t-small text-white/70" aria-live="polite">
                 {mood === "cheer" && gesture === "thumbs" ? "Let’s go!" : mood === "thinking" ? "Thinking…" : mood === "talking" ? "Answering…" : agent.role}
               </p>
             </div>
 
             <div className="flex min-h-[600px] flex-col">
               <DialogHeader className="border-b p-4 text-left">
-                <DialogTitle className="text-2xl">Let&apos;s go, {agent.name}!</DialogTitle>
+                <DialogTitle className="t-h1">Let&apos;s go, {agent.name}!</DialogTitle>
                 <DialogDescription>
                   <span className="font-semibold tracking-wide text-amber-700 dark:text-amber-300">SAMPLE CONVERSATION.</span> Scripted to show how an agent will feel to use. It is not live AI, and nothing is sent unless you open the draft email and send it yourself.
                 </DialogDescription>
@@ -273,22 +273,22 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
               <div className="max-h-[56vh] flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
                 {msgs.map((m, i) => (
                   <div key={i} className={m.from === "user" ? "flex justify-end" : "flex justify-start"}>
-                    <div className={`max-w-[94%] space-y-3 rounded-2xl px-5 py-3 text-[15px] leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted"}`}>
+                    <div className={`max-w-[94%] space-y-3 rounded-2xl px-5 py-3 t-body leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted"}`}>
                       {m.text && <p>{m.text}</p>}
                       {m.rec && (
                         <div className="space-y-3 text-left">
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.coreTitle ?? "Core"}</p>
+                            <p className="t-small font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.coreTitle ?? "Core"}</p>
                             {m.rec.core.map((p) => <p key={p.name}><span className="font-medium">{p.name}.</span> <span className="text-muted-foreground">{p.why}</span></p>)}
                           </div>
                           {m.rec.optional.length > 0 && (
                             <div className="space-y-1.5">
-                              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Optional add-on</p>
+                              <p className="t-small font-semibold uppercase tracking-wide text-muted-foreground">Optional add-on</p>
                               {m.rec.optional.map((p) => <p key={p.name}><span className="font-medium">{p.name}.</span> <span className="text-muted-foreground">{p.why}</span></p>)}
                             </div>
                           )}
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.checksTitle ?? "Check before quoting"}</p>
+                            <p className="t-small font-semibold uppercase tracking-wide text-muted-foreground">{m.rec.checksTitle ?? "Check before quoting"}</p>
                             <ul className="list-disc space-y-1 pl-5">{m.rec.checks.map((c) => <li key={c}>{c}</li>)}</ul>
                           </div>
                           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
@@ -298,7 +298,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
                       )}
                       {m.draft && (
                         <div className="space-y-2 text-left">
-                          <div className="space-y-1 rounded-lg border bg-background p-3 text-sm">
+                          <div className="space-y-1 rounded-lg border bg-background p-3 t-small">
                             <p><span className="font-medium">Subject:</span> {m.draft.subject}</p>
                             <p className="whitespace-pre-line text-muted-foreground">{m.draft.body}</p>
                           </div>
@@ -322,7 +322,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
               <div className="space-y-3 border-t p-4">
                 {choices && (
                   <>
-                    <p className="text-xs text-muted-foreground">Choose a sample reply</p>
+                    <p className="t-small text-muted-foreground">Choose a sample reply</p>
                     <div className="flex flex-wrap gap-2">
                       {choices.map((c) => <Button key={c} variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => pick(c)}>{c}</Button>)}
                     </div>
@@ -332,7 +332,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
                   <>
                     <RatingBox key={`${agent.id}-${path}-${msgs.length}`} agent={agent} path={path} />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs text-muted-foreground">End of the sample.</p>
+                      <p className="t-small text-muted-foreground">End of the sample.</p>
                       <div className="flex gap-2">
                         <Button variant="outline" size="sm" className="gap-1.5" onClick={start}><RotateCcw className="size-4" />Start again</Button>
                         <Button size="sm" onClick={onClose}>Close</Button>
@@ -340,7 +340,7 @@ export function AgentDemo({ agent, onClose }: { agent: Agent | null; onClose: ()
                     </div>
                   </>
                 )}
-                {!choices && !finished && <p className="text-xs text-muted-foreground">{agent.name} is replying…</p>}
+                {!choices && !finished && <p className="t-small text-muted-foreground">{agent.name} is replying…</p>}
               </div>
             </div>
           </div>

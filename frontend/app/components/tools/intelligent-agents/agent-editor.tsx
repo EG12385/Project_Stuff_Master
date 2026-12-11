@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Check, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,14 +50,14 @@ const lines = (t: string) => t.split("\n").map((k) => k.trim()).filter(Boolean);
 
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">
-    <Label className="text-sm font-medium">{label}</Label>
+    <Label className="t-small font-medium">{label}</Label>
     {children}
-    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    {hint && <p className="t-small text-muted-foreground">{hint}</p>}
   </div>
 );
 
 const Note = ({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "warn" }) => (
-  <p className={`rounded-lg border px-3 py-2 text-sm ${tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : "bg-muted/50 text-muted-foreground"}`}>{children}</p>
+  <p className={`rounded-lg border px-3 py-2 t-small ${tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" : "bg-muted/50 text-muted-foreground"}`}>{children}</p>
 );
 
 export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolean; agent: Agent | null; usedColors: string[]; onClose: () => void }) {
@@ -167,7 +168,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                 <Textarea rows={2} maxLength={300} value={f.checkLine} onChange={(e) => set("checkLine", e.target.value)} placeholder="If you are uncertain, check with your manager before you talk to the client." />
               </Field>
 
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2 t-small">
                 <Checkbox checked={f.hidden} onCheckedChange={(v) => set("hidden", v === true)} className="mt-0.5" />
                 <span><span className="font-medium">Hide this agent.</span> <span className="text-muted-foreground">Staff will not see it; Agent Creators and admins still do. To take an agent away for good, retire it on the Availability tab.</span></span>
               </label>
@@ -193,12 +194,12 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium">Example answers</Label>
+                  <Label className="t-small font-medium">Example answers</Label>
                   <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={f.examples.length >= 6} onClick={() => set("examples", [...f.examples, { question: "", answer: "", sources: "", handoff: false }])}>
                     <Plus className="size-3.5" />Add example
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Sample questions with the answer you approve. Small models copy the style of good examples. Include one where the agent hands over, and one that tries to trick it.</p>
+                <p className="t-small text-muted-foreground">Sample questions with the answer you approve. Small models copy the style of good examples. Include one where the agent hands over, and one that tries to trick it.</p>
                 {f.examples.map((e, i) => (
                   <div key={i} className="space-y-2 rounded-lg border p-3">
                     <div className="flex items-start gap-2">
@@ -208,7 +209,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                     <Textarea aria-label={`Example ${i + 1} answer`} rows={2} maxLength={800} value={e.answer} onChange={(ev) => setExample(i, { answer: ev.target.value })} placeholder="The answer you approve" />
                     <div className="flex flex-wrap items-center gap-3">
                       <Input aria-label={`Example ${i + 1} sources`} className="max-w-xs" maxLength={200} value={e.sources} onChange={(ev) => setExample(i, { sources: ev.target.value })} placeholder="Source ids, comma separated" />
-                      <label className="flex items-center gap-2 text-sm"><Checkbox checked={e.handoff} onCheckedChange={(v) => setExample(i, { handoff: v === true })} />Hands over to a person</label>
+                      <label className="flex items-center gap-2 t-small"><Checkbox checked={e.handoff} onCheckedChange={(v) => setExample(i, { handoff: v === true })} />Hands over to a person</label>
                     </div>
                   </div>
                 ))}
@@ -230,7 +231,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                   </SelectContent>
                 </Select>
               </Field>
-              <div className="rounded-lg border p-3 text-sm">
+              <div className="rounded-lg border p-3 t-small">
                 <p className="mb-1 font-medium">What this server has</p>
                 {models.isLoading && <p className="text-muted-foreground">Checking...</p>}
                 {models.isError && <p className="text-muted-foreground">Could not read the model list.</p>}
@@ -249,15 +250,24 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                   <SelectContent><SelectItem value="smart">Stronger (writing answers)</SelectItem><SelectItem value="fast">Quick (sorting, checking)</SelectItem></SelectContent>
                 </Select>
               </Field>
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2 t-small">
                 <Checkbox checked={f.sensitive} onCheckedChange={(v) => set("sensitive", v === true)} className="mt-0.5" />
                 <span><span className="font-medium">This agent reads client data.</span> <span className="text-muted-foreground">It will then only ever use a local model, so client details never leave the server.</span></span>
               </label>
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2 t-small">
                 <Checkbox checked={f.webReview} onCheckedChange={(v) => set("webReview", v === true)} className="mt-0.5" />
                 <span><span className="font-medium">This agent can review a website a rep gives it.</span> <span className="text-muted-foreground">Public websites only, one link at a time, together with a client ID. SLiM opens the page, not the model; the page is checked for hidden instructions and is never added to the Knowledge base.</span></span>
               </label>
-              <Note>Agents never connect to Metabase or Aluxium themselves. Their knowledge is a copy that is brought into SLiM and checked first (the Knowledge step, coming next).</Note>
+              <Note>Agents never connect to Metabase or Aluxium themselves. Their knowledge is a copy that is brought into SLiM and checked first.</Note>
+              <div className="rounded-lg border p-3">
+                <p className="t-h3">Knowledge base: workbooks, documents and web pages</p>
+                <p className="mt-1 t-small text-muted-foreground">Sheets (Excel or CSV), approved questions and answers, and web pages are added on the agent's Knowledge page. Each one starts as a Draft and only counts once an Agent Creator approves it.</p>
+                {agent ? (
+                  <Button asChild variant="outline" size="sm" className="mt-3 gap-1.5"><Link to={`/tools?tool=intelligent-agents&view=knowledge&agent=${agent.id}`} onClick={onClose}><BookOpen className="size-3.5" />Open {agent.name}'s Knowledge page</Link></Button>
+                ) : (
+                  <p className="mt-2 t-small font-medium">Save the agent first. Then use the Knowledge button on its card.</p>
+                )}
+              </div>
             </TabsContent>
 
             {/* ---------- AVAILABILITY ---------- */}
@@ -270,7 +280,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                         <button
                           key={s.key} type="button" role="radio" aria-checked={f.status === s.key}
                           onClick={() => set("status", s.key)}
-                          className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors ${f.status === s.key ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
+                          className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left t-small transition-colors ${f.status === s.key ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                         >
                           <span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${f.status === s.key ? "border-primary bg-primary" : ""}`}>{f.status === s.key && <Check className="size-3 text-primary-foreground" strokeWidth={3} />}</span>
                           <span><span className="font-medium">{s.label}</span><span className="block text-muted-foreground">{s.help}</span></span>
@@ -292,7 +302,7 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
                 {wasRetired && <Note>Retired {agent.retiredAt ? new Date(agent.retiredAt).toLocaleDateString("en-ZA") : ""}{agent.retiredReason ? `: ${agent.retiredReason}` : ""}. To bring it back, choose a different status.</Note>}
 
                 <div className="border-t pt-4">
-                  <label className="flex items-start gap-2 text-sm">
+                  <label className="flex items-start gap-2 t-small">
                     <Checkbox checked={f.published} onCheckedChange={(v) => set("published", v === true)} className="mt-0.5" />
                     <span><span className="font-medium">Published: staff can ask this agent.</span> <span className="text-muted-foreground">Untick to take it back to training (a Joiner). Role and What the agent knows must be filled in first.</span></span>
                   </label>
@@ -302,15 +312,15 @@ export function AgentEditor({ open, agent, usedColors, onClose }: { open: boolea
           </Tabs>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
+            <p className="t-small font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
             <div className="overflow-hidden rounded-lg border">
               <div className="aspect-[16/10]" style={{ background: ART_BG }} aria-hidden="true"><AgentAvatar agent={preview} index={0} /></div>
               <div className="p-3">
                 <p className="font-semibold">{preview.name}</p>
-                <p className="text-sm text-muted-foreground">{preview.role}</p>
+                <p className="t-small text-muted-foreground">{preview.role}</p>
               </div>
             </div>
-            {!agent && <p className="text-xs text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Building in Progress!&rdquo; until an Agent Creator publishes it.</p>}
+            {!agent && <p className="t-small text-muted-foreground">A new agent is a Joiner: it shows &ldquo;Building in Progress!&rdquo; until an Agent Creator publishes it.</p>}
           </div>
         </div>
 

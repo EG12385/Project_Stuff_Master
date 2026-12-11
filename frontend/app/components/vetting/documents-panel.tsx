@@ -46,23 +46,23 @@ function Row({ c, r, canEdit, canReview }: { c: VettingCase; r: VettingRequireme
       <div className="flex flex-wrap items-start gap-3">
         <Icon className={cn("mt-0.5 size-5 shrink-0", tone)} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">
+          <p className="t-small font-medium">
             {r.label}
-            <span className={cn("ml-2 rounded px-1.5 py-0.5 text-[11px] font-medium", r.required ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "bg-muted text-muted-foreground")}>{r.required ? "Required" : "Optional"}</span>
+            <span className={cn("ml-2 rounded px-1.5 py-0.5 t-small font-medium", r.required ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "bg-muted text-muted-foreground")}>{r.required ? "Required" : "Optional"}</span>
           </p>
-          {r.hint && <p className="text-xs text-muted-foreground">{r.hint}</p>}
+          {r.hint && <p className="t-small text-muted-foreground">{r.hint}</p>}
           {r.template && (
-            <button type="button" className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={() => downloadTemplate(r.template!, TEMPLATE_NAME[r.template!] ?? "form").catch(() => toast.error("Could not download the form."))}>
+            <button type="button" className="mt-1 inline-flex items-center gap-1 t-small text-primary hover:underline" onClick={() => downloadTemplate(r.template!, TEMPLATE_NAME[r.template!] ?? "form").catch(() => toast.error("Could not download the form."))}>
               <Download className="size-3" />Download the blank form
             </button>
           )}
           {d && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 t-small text-muted-foreground">
               {d.fileName} · {size(d.size)} · uploaded {when(d.uploadedAt)}{d.uploadedByName ? ` by ${d.uploadedByName}` : ""}
             </p>
           )}
-          {d && state === "ok" && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">Accepted by {d.review.byName}</p>}
-          {d && state === "issue" && <p className="mt-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">Flagged by {d.review.byName}: {d.review.note}</p>}
+          {d && state === "ok" && <p className="mt-1 t-small text-emerald-700 dark:text-emerald-400">Accepted by {d.review.byName}</p>}
+          {d && state === "issue" && <p className="mt-1 rounded border border-red-200 bg-red-50 px-2 py-1 t-small text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">Flagged by {d.review.byName}: {d.review.note}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

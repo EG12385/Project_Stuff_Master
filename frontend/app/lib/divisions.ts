@@ -7,8 +7,8 @@ export const DIVISIONS = [
   { key: "commercial_north", label: "Commercial [North]", color: "#266210", vintage: "#7D8C6E" },
   { key: "commercial_south", label: "Commercial [South]", color: "#266210", vintage: "#566B52" },
   { key: "enterprise", label: "Enterprise", color: "#499A13", vintage: "#A98467" },
-  { key: "support_resellers", label: "Support [Resellers]", color: "#1B4EF5", vintage: "#607B8B" },
-  { key: "support_service_edge", label: "Support [Service Edge]", color: "#1B4EF5", vintage: "#7A8CA0" },
+  { key: "support_resellers", label: "Channel Support", color: "#0137FB", vintage: "#607B8B" },
+  { key: "support_service_edge", label: "Direct Support", color: "#0137FB", vintage: "#7A8CA0" },
   { key: "projects", label: "Projects", color: "#C13383", vintage: "#9B7A8C" },
 ];
 

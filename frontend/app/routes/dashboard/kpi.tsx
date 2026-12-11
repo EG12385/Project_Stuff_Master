@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { lighten, usePkTheme } from "@/components/performance/theme";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   ComposedChart, Area, Line, BarChart, Bar, PieChart, Pie, Cell,
@@ -17,7 +18,7 @@ const S = { blue: "#2563eb", teal: "#0d9488", amber: "#f59e0b", violet: "#7c3aed
 const SHORT: Record<string, string> = {
   executive: "Exec", finance: "Finance", operations: "Ops",
   commercial_north: "Comm N", commercial_south: "Comm S", enterprise: "Enterprise",
-  support_resellers: "Sup R", support_service_edge: "Sup SE", projects: "Projects",
+  support_resellers: "Chan Sup", support_service_edge: "Dir Sup", projects: "Projects",
 };
 
 const fmtVal = (k: Kpi) => {
@@ -74,6 +75,8 @@ const TILES = [
 ];
 
 const Kpis = () => {
+  const { theme: pkTheme } = usePkTheme();
+  const tint = (c: string) => (pkTheme === "dark" ? lighten(c, 0.5) : c); // division colours are lightened in dark mode so they stay readable
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "all" ? "all" : "division";
@@ -107,9 +110,7 @@ const Kpis = () => {
           <button onClick={() => navigate(-1)} className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" /> Back
           </button>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Gauge className="size-6 text-emerald-600" /> ICTGlobe KPIs
-          </h1>
+          <h1 className="t-h1">ICTGlobe KPIs</h1>
           <p className="text-sm text-muted-foreground">
             Key performance indicators: division performance and the executive scorecard. Visible to Global members; edited per division from the EXCO page.
           </p>
@@ -138,7 +139,7 @@ const Kpis = () => {
             const chip = attainChip(pct);
             return (
               <Card key={d.key} className="shadow-sm overflow-hidden border-t-4 hover:shadow-md transition-shadow" style={{ borderTopColor: d.vintage }}>
-                <CardHeader className="pb-2"><CardTitle className="text-base font-bold" style={{ color: d.vintage }}>{d.label}</CardTitle></CardHeader>
+                <CardHeader className="pb-2"><CardTitle className="text-base font-bold" style={{ color: tint(d.vintage) }}>{d.label}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   {h ? (
                     <>
@@ -155,7 +156,7 @@ const Kpis = () => {
                         </div>
                         <div className="flex items-center justify-between mt-1.5">
                           <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${chip.cls}`}>{chip.label}</span>
-                          <span className="text-sm font-bold tabular-nums" style={{ color: d.vintage }}>{pct}%</span>
+                          <span className="text-sm font-bold tabular-nums" style={{ color: tint(d.vintage) }}>{pct}%</span>
                         </div>
                       </div>
                       {h.updatedBy && <p className="text-[11px] text-foreground/50 pt-1 border-t">Updated by {h.updatedBy.name}</p>}
@@ -197,7 +198,7 @@ const Kpis = () => {
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border,#e6ddcd)" vertical={false} />
                       <XAxis dataKey="m" tick={{ fontSize: 11, fill: "currentColor" }} className="text-foreground/60" />
                       <YAxis tick={{ fontSize: 11, fill: "currentColor" }} className="text-foreground/60" />
-                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)" }} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Area type="monotone" dataKey="actual" name="Actual" stroke={S.blue} strokeWidth={2.5} fill="url(#rev)" />
                       <Line type="monotone" dataKey="target" name="Target" stroke={S.amber} strokeWidth={2} strokeDasharray="5 4" dot={false} />
@@ -233,7 +234,7 @@ const Kpis = () => {
                         <Pie data={PRODUCTS} dataKey="value" nameKey="name" innerRadius={38} outerRadius={62} paddingAngle={2} stroke="none">
                           {PRODUCTS.map((p) => <Cell key={p.name} fill={p.color} />)}
                         </Pie>
-                        <Tooltip formatter={(v: any, n: any) => [`${v}%`, n]} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                        <Tooltip formatter={(v: any, n: any) => [`${v}%`, n]} contentStyle={{ borderRadius: 8, fontSize: 12, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)" }} />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="flex-1 space-y-1 text-xs text-muted-foreground">
@@ -258,7 +259,7 @@ const Kpis = () => {
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border,#e6ddcd)" vertical={false} />
                       <XAxis dataKey="dept" tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/60" interval={0} />
                       <YAxis tick={{ fontSize: 11, fill: "currentColor" }} className="text-foreground/60" />
-                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(37,99,235,0.06)" }} />
+                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)" }} cursor={{ fill: "rgba(37,99,235,0.06)" }} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Bar dataKey="budget" name="Budget" fill={S.violet} radius={[3, 3, 0, 0]} maxBarSize={22} />
                       <Bar dataKey="actual" name="Actual" fill={S.teal} radius={[3, 3, 0, 0]} maxBarSize={22} />
@@ -297,7 +298,7 @@ const Kpis = () => {
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border,#e6ddcd)" vertical={false} />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} className="text-foreground/70" interval={0} angle={-15} textAnchor="end" height={46} />
                     <YAxis tick={{ fontSize: 11, fill: "currentColor" }} className="text-foreground/70" unit="%" />
-                    <Tooltip formatter={(v: any) => [`${v}%`, "Attainment"]} contentStyle={{ borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(138,109,59,0.08)" }} />
+                    <Tooltip formatter={(v: any) => [`${v}%`, "Attainment"]} contentStyle={{ borderRadius: 8, fontSize: 12, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)" }} cursor={{ fill: "rgba(138,109,59,0.08)" }} />
                     <ReferenceLine y={100} stroke="#8a6d3b" strokeDasharray="4 4" />
                     <Bar dataKey="attain" radius={[4, 4, 0, 0]} maxBarSize={50}>
                       {divisionAttain.map((c) => <Cell key={c.key} fill={c.color} />)}

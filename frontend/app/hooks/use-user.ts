@@ -57,6 +57,14 @@ export const useInviteUser = () => {
   });
 };
 
+export const useResendInvite = () => {
+  const qc = useQueryClient();
+  return useMutation<{ inviteLink: string; emailed: boolean }, any, string>({
+    mutationFn: (id) => postData(`/users/${id}/resend-invite`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
+  });
+};
+
 export const useChangePassword = () => {
   return useMutation({
     mutationFn: (data: ChangePasswordFormData) =>

@@ -76,6 +76,10 @@ export const CARDS = {
   487: { name: "CEL - Orders completed by earlier period", ttl: 30 }, // only fetched for a CEL page
   // Created 2026-12-10 for the Commercial pages (SQL in backend/data/metabase/): the Aluxium lead of each open quote. Takes the quote numbers as its `refs` setting.
   490: { name: "Commercial - Quote links to Aluxium", ttl: 10, text: "refs" },
+  // Created 2026-12-10 (SQL in backend/data/metabase/): the clients of each sales rep from billing (libs/commercial-clients.js).
+  553: { name: "Commercial - Clients by CRM", ttl: 30 },
+  554: { name: "Commercial - Clients of a CRM", ttl: 30, text: "name" },
+  555: { name: "Commercial - Active SOFs of a CRM", ttl: 30, text: "name" },
   // Created 2026-12-10 (SQL in backend/data/metabase/): new MRC per rep for each of the last 14 months, for the quarterly view.
   491: { name: "Commercial - New MRC by month by rep", ttl: 30 },
   // The client page (libs/client.js). They live in the collection "SLiM Data Collections" and take one text setting: {{account}} (a billing

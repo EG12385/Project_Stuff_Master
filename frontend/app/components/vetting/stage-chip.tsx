@@ -25,7 +25,7 @@ export const STAGE_STYLE: Record<VettingStage, string> = {
 };
 
 export function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold", className)}>{children}</span>;
+  return <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 t-small font-semibold", className)}>{children}</span>;
 }
 
 export function StageChip({ stage }: { stage: VettingStage }) {

@@ -25,23 +25,23 @@ function Preview({ s }: { s: KnowledgeSource }) {
   if (s.kind === "table" && p.columns && p.rows) {
     return (
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-xs">
+        <table className="w-full t-small">
           <thead><tr className="border-b bg-muted/50 text-left">{p.columns.map((c) => <th key={c.name} className="p-2 font-medium">{c.name}{c.role === "key" ? " (client code)" : ["has", "missing", "suggest", "why", "code", "name"].includes(c.role) ? ` (${c.role})` : ""}</th>)}</tr></thead>
           <tbody>{p.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-b last:border-0">{r.map((c, j) => <td key={j} className="max-w-[220px] truncate p-2">{c}</td>)}</tr>)}</tbody>
         </table>
-        {s.rowCount > 5 && <p className="p-2 text-xs text-muted-foreground">Showing 5 of {s.rowCount} rows.</p>}
+        {s.rowCount > 5 && <p className="p-2 t-small text-muted-foreground">Showing 5 of {s.rowCount} rows.</p>}
       </div>
     );
   }
   if (s.kind === "qa" && p.qa) {
     return (
       <div className="space-y-2">
-        {p.qa.slice(0, 5).map((q, i) => <div key={i} className="rounded-lg border p-2 text-sm"><p className="font-medium">{q.question}</p><p className="text-muted-foreground">{q.answer}</p></div>)}
-        {s.qaCount > 5 && <p className="text-xs text-muted-foreground">Showing 5 of {s.qaCount} questions.</p>}
+        {p.qa.slice(0, 5).map((q, i) => <div key={i} className="rounded-lg border p-2 t-small"><p className="font-medium">{q.question}</p><p className="text-muted-foreground">{q.answer}</p></div>)}
+        {s.qaCount > 5 && <p className="t-small text-muted-foreground">Showing 5 of {s.qaCount} questions.</p>}
       </div>
     );
   }
-  return <p className="max-h-48 overflow-y-auto whitespace-pre-line rounded-lg border p-3 text-sm text-muted-foreground">{p.text}{s.textChars > 1500 ? " ..." : ""}</p>;
+  return <p className="max-h-48 overflow-y-auto whitespace-pre-line rounded-lg border p-3 t-small text-muted-foreground">{p.text}{s.textChars > 1500 ? " ..." : ""}</p>;
 }
 
 function SourceCard({ slug, s, onEdit, onOpen }: { slug: string; s: KnowledgeSource; onEdit: (s: KnowledgeSource) => void; onOpen: (s: KnowledgeSource) => void }) {
@@ -62,33 +62,33 @@ function SourceCard({ slug, s, onEdit, onOpen }: { slug: string; s: KnowledgeSou
         <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{s.name}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="t-small text-muted-foreground">
             {label}{s.fileName ? `, from ${s.fileName}` : ""} · {counts} · added {when(s.createdAt)}{s.createdByName ? ` by ${s.createdByName}` : ""}
           </p>
-          {s.kind === "link" && <p className="truncate text-xs text-muted-foreground">{s.url} · copied {when(s.fetchedAt)}</p>}
+          {s.kind === "link" && <p className="truncate t-small text-muted-foreground">{s.url} · copied {when(s.fetchedAt)}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {s.clientData && <span className="rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs text-violet-900">Client data</span>}
-          {s.purpose === "pairs" && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-900">Add-on rules</span>}
-          {s.purpose === "names" && <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">Product names</span>}
+          {s.clientData && <span className="rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 t-small text-violet-900">Client data</span>}
+          {s.purpose === "pairs" && <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 t-small text-sky-900">Add-on rules</span>}
+          {s.purpose === "names" && <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 t-small text-emerald-900">Product names</span>}
           {approved
-            ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900"><CheckCircle2 className="size-3" />Approved{s.approvedBy ? ` by ${s.approvedBy}` : ""}</span>
-            : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Draft, not used yet</span>}
+            ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 t-small text-emerald-900"><CheckCircle2 className="size-3" />Approved{s.approvedBy ? ` by ${s.approvedBy}` : ""}</span>
+            : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 t-small text-amber-900">Draft, not used yet</span>}
         </div>
       </div>
 
       {flagged && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 t-small text-rose-900">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>Text that looks like instructions to the agent was found ({s.flags.slice(0, 3).map((f) => f.where).join("; ")}{s.flags.length > 3 ? "; ..." : ""}). This source cannot be approved. Remove that text and add it again.</span>
         </p>
       )}
       {s.changedSinceApproved && !approved && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">The page changed since it was approved, so it is back in Draft. Look at the new text, then approve it again.</p>
+        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 t-small text-amber-900">The page changed since it was approved, so it is back in Draft. Look at the new text, then approve it again.</p>
       )}
-      {s.purpose === "names" && <p className="text-xs text-muted-foreground">Product names turn billing item codes into plain names in the agent's answers. A code with no name shows as "Unnamed product". They are applied by SLiM, not searched by words. Use View and edit to fill in the blank names.</p>}
-      {s.purpose === "pairs" && <p className="text-xs text-muted-foreground">Add-on rules are applied by SLiM to one client at a time to find opportunities. They are not searched by words, so the agent can only suggest what an approved rule says.</p>}
-      {s.clientData && <p className="text-xs text-muted-foreground">Client data is never searched by words. It is looked up by client code, and only by agents that read client data.</p>}
+      {s.purpose === "names" && <p className="t-small text-muted-foreground">Product names turn billing item codes into plain names in the agent's answers. A code with no name shows as "Unnamed product". They are applied by SLiM, not searched by words. Use View and edit to fill in the blank names.</p>}
+      {s.purpose === "pairs" && <p className="t-small text-muted-foreground">Add-on rules are applied by SLiM to one client at a time to find opportunities. They are not searched by words, so the agent can only suggest what an approved rule says.</p>}
+      {s.clientData && <p className="t-small text-muted-foreground">Client data is never searched by words. It is looked up by client code, and only by agents that read client data.</p>}
 
       {open && <Preview s={s} />}
 
@@ -127,7 +127,7 @@ export function KnowledgePage({ agentId }: { agentId: string | null }) {
   const [link, setLink] = useState(false);
   const [viewing, setViewing] = useState<KnowledgeSource | null>(null);
 
-  if (!isLoading && !canCreate) return <p className="text-sm text-muted-foreground">Only people with Agent Creator access can use the knowledge base.</p>;
+  if (!isLoading && !canCreate) return <p className="t-small text-muted-foreground">Only people with Agent Creator access can use the knowledge base.</p>;
 
   // No agent chosen yet: pick one.
   if (!agentId) {
@@ -135,12 +135,12 @@ export function KnowledgePage({ agentId }: { agentId: string | null }) {
     return (
       <div className="space-y-4">
         <Button asChild variant="outline" className="gap-2"><Link to="/tools?tool=intelligent-agents"><ArrowLeft className="size-4" />Back to the agents</Link></Button>
-        <p className="text-sm text-muted-foreground">Choose the agent whose knowledge you want to look after.</p>
+        <p className="t-small text-muted-foreground">Choose the agent whose knowledge you want to look after.</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((a) => (
             <Link key={a.id} to={`/tools?tool=intelligent-agents&view=knowledge&agent=${a.id}`} className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50">
               <span className="size-10 shrink-0 rounded-full" style={{ background: a.color }} aria-hidden="true" />
-              <span><span className="block font-semibold">{a.name}</span><span className="text-sm text-muted-foreground">{a.role}</span></span>
+              <span><span className="block font-semibold">{a.name}</span><span className="t-small text-muted-foreground">{a.role}</span></span>
             </Link>
           ))}
         </div>
@@ -162,18 +162,18 @@ export function KnowledgePage({ agentId }: { agentId: string | null }) {
       </div>
 
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><BookOpen className="size-5 text-primary" />{d ? `${d.agent.name}'s knowledge` : "Knowledge"}</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="flex items-center gap-2 t-h2 font-semibold"><BookOpen className="size-5 text-primary" />{d ? `${d.agent.name}'s knowledge` : "Knowledge"}</h2>
+        <p className="t-small text-muted-foreground">
           The agent only reads the copies kept here, never Metabase, Aluxium or a website itself. Everything starts as a Draft; an Agent Creator approves it, and only approved sources are used.
           {d && ` ${approvedCount} of ${d.sources.length} approved.`}
         </p>
-        {d?.agent.sensitive && <p className="mt-1 text-sm text-violet-800">{d.agent.name} reads client data, so it only ever uses a local model.</p>}
+        {d?.agent.sensitive && <p className="mt-1 t-small text-violet-800">{d.agent.name} reads client data, so it only ever uses a local model.</p>}
       </div>
 
-      {q.isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-      {q.isError && <p className="text-sm text-rose-700">The knowledge base could not be loaded.</p>}
+      {q.isLoading && <p className="t-small text-muted-foreground">Loading...</p>}
+      {q.isError && <p className="t-small text-rose-700">The knowledge base could not be loaded.</p>}
       {d && d.sources.length === 0 && (
-        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-8 text-center t-small text-muted-foreground">
           Nothing here yet. Write some questions and answers, upload a sheet or add a web page to start.
         </div>
       )}

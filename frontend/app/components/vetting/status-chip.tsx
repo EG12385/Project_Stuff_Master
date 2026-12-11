@@ -20,5 +20,5 @@ const STYLE: Record<VettingStatus, string> = {
 };
 
 export function StatusChip({ status, className }: { status: VettingStatus; className?: string }) {
-  return <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold", STYLE[status], className)}>{STATUS_LABEL[status]}</span>;
+  return <span className={cn("inline-block whitespace-nowrap rounded px-2 py-0.5 t-small font-semibold", STYLE[status], className)}>{STATUS_LABEL[status]}</span>;
 }

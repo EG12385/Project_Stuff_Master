@@ -249,7 +249,7 @@ export function PackDashboard(p: PackDashboardProps) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={services.rows.map((r) => ({ service: r.service, ...r.mrc }))} margin={{ top: 12, left: 0, right: 14 }}>
                   <CartesianGrid stroke={GRID} vertical={false} />
-                  <XAxis dataKey="service" tick={{ ...TICK, fontSize: 11 }} interval={0} />
+                  <XAxis dataKey="service" tick={{ ...TICK, fontSize: 13 }} interval={0} />
                   <YAxis tickFormatter={kTick} tick={TICK} width={42} />
                   <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={CURSOR} />
                   <Legend wrapperStyle={LEGEND} />
@@ -278,7 +278,7 @@ export function PackDashboard(p: PackDashboardProps) {
               <BarChart data={dealData} layout="vertical" margin={{ left: 20, right: 22, top: 10 }}>
                 <CartesianGrid stroke={GRID} horizontal={false} />
                 <XAxis type="number" tickFormatter={kTick} tick={TICK} />
-                <YAxis type="category" dataKey="label" tick={{ ...TICK, fontSize: 12 }} width={120} />
+                <YAxis type="category" dataKey="label" tick={{ ...TICK, fontSize: 13 }} width={120} />
                 <Tooltip {...TIP} formatter={(v: number) => fmtR(v)} cursor={CURSOR} />
                 <Bar dataKey="val" name="MRC" fill={dealRep === "__all__" ? C.sky : color(dealRep)} shape={<Bar3D />} />
               </BarChart>

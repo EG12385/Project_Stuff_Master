@@ -42,9 +42,9 @@ const toInput = (d: Draft): ScenarioInput => ({
 
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">
-    <Label className="text-sm font-medium">{label}</Label>
+    <Label className="t-small font-medium">{label}</Label>
     {children}
-    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    {hint && <p className="t-small text-muted-foreground">{hint}</p>}
   </div>
 );
 
@@ -148,14 +148,14 @@ export function SolutionsEditor({
           <TabsTrigger value="scenarios">Scenarios ({data.scenarios.length})</TabsTrigger>
           <TabsTrigger value="log" className="gap-2">
             Questions log
-            {flagged.size > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{flagged.size}</span>}
+            {flagged.size > 0 && <span className="rounded-full bg-rose-600 px-1.5 t-small font-medium text-white">{flagged.size}</span>}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="scenarios" className="space-y-3 pt-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold">Scenarios ({data.scenarios.length})</h3>
-          <p className="text-xs text-muted-foreground">Change a scenario, remove one that no longer applies, or add a new one when you spot it.</p>
+          <p className="t-small text-muted-foreground">Change a scenario, remove one that no longer applies, or add a new one when you spot it.</p>
         </div>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { setAdding(true); setOpen(null); }} disabled={adding}><Plus className="size-4" />Add scenario</Button>
       </div>
@@ -177,7 +177,7 @@ export function SolutionsEditor({
           <div key={s.id} className="rounded-lg border bg-card">
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left" onClick={() => setOpen(isOpen ? null : s.id)}>
               {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-              <span className="flex-1"><span className="block font-medium">{s.title}</span><span className="block text-xs text-muted-foreground">{updatedText(s)}</span></span>
+              <span className="flex-1"><span className="block font-medium">{s.title}</span><span className="block t-small text-muted-foreground">{updatedText(s)}</span></span>
               {flagged.has(s.id) && <TrainingBadge>Asked {flagged.get(s.id)!.asks}× in {requests.data?.windowDays} days: training suggested</TrainingBadge>}
               <StatusBadge status={s.status} />
             </button>

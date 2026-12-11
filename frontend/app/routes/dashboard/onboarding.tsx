@@ -198,10 +198,8 @@ const OnboardingPage = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <GraduationCap className="size-6 text-primary" /> Onboarding
-          </h1>
-          <p className="text-sm text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
+          <h1 className="t-h1">Onboarding</h1>
+          <p className="t-body text-muted-foreground">SLiM — Activity Tracker · client onboarding pipeline</p>
         </div>
       </div>
 
@@ -212,7 +210,7 @@ const OnboardingPage = () => {
             <CardContent className="pt-6">
               <div className="flex items-center gap-2">
                 <span className={`size-2.5 rounded-full ${k.dot}`} />
-                <p className="text-sm font-medium text-foreground/70">{k.label}</p>
+                <p className="t-small font-medium text-foreground/90">{k.label}</p>
               </div>
               <p className="text-3xl font-bold text-foreground mt-1">{all.filter(k.test).length}</p>
             </CardContent>
@@ -232,7 +230,7 @@ const OnboardingPage = () => {
             <RotateCcw className="size-4 mr-1.5" /> Reset
           </Button>
         )}
-        <span className="text-sm text-muted-foreground ml-auto">{rows.length} of {all.length}</span>
+        <span className="t-small text-muted-foreground ml-auto">{rows.length} of {all.length}</span>
       </div>
 
       {/* Action buttons — below the filters */}
@@ -250,10 +248,10 @@ const OnboardingPage = () => {
             <>
               <div className="fixed inset-0 z-10" onClick={() => setExportOpen(false)} />
               <div className="absolute left-0 z-20 mt-1 w-60 rounded-md border bg-card shadow-lg py-1">
-                <button onClick={exportCSV} className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted">
+                <button onClick={exportCSV} className="flex w-full items-center gap-2 px-3 py-2 t-small hover:bg-muted">
                   <FileSpreadsheet className="size-4 text-emerald-600" /> Download as Excel (CSV)
                 </button>
-                <button onClick={exportPDF} className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted">
+                <button onClick={exportPDF} className="flex w-full items-center gap-2 px-3 py-2 t-small hover:bg-muted">
                   <FileText className="size-4 text-red-600" /> Save / Print as PDF
                 </button>
               </div>
@@ -272,24 +270,24 @@ const OnboardingPage = () => {
           return (
             <Card key={b} className="shadow-md cursor-pointer transition hover:ring-2 hover:ring-primary/30" onClick={() => setBreakdown(b)}>
               <CardContent className="p-7 space-y-4 min-h-[248px] flex flex-col">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-2xl font-bold text-foreground">{BRANCH_LABEL[b]}</h2>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h2 className="t-h2 text-foreground">{BRANCH_LABEL[b]}</h2>
+                  <span className="t-small font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
                     {list.length} Accounts
                   </span>
                 </div>
-                <p className="text-sm font-bold uppercase tracking-wide text-foreground">{monthLabel}</p>
+                <p className="t-small font-bold uppercase tracking-wide text-foreground">{monthLabel}</p>
                 {[
                   { label: "New Accounts Pending", value: pending, color: "text-blue-600 dark:text-blue-400" },
                   { label: "Active Deployments", value: active, color: "text-emerald-600 dark:text-emerald-400" },
                   { label: "Inactive / Suspended", value: inactive, color: "text-red-600 dark:text-red-400" },
                 ].map((r) => (
                   <div key={r.label} className="flex items-center justify-between border-b border-dashed border-border pb-2.5 last:border-0">
-                    <span className="text-sm text-foreground/70">{r.label}:</span>
-                    <span className={`text-lg font-bold ${r.color}`}>{r.value}</span>
+                    <span className="t-small text-foreground/90">{r.label}:</span>
+                    <span className={`t-h3 font-bold ${r.color}`}>{r.value}</span>
                   </div>
                 ))}
-                <p className="mt-auto text-right text-sm font-semibold text-primary">Tap to view breakdown →</p>
+                <p className="mt-auto text-right t-small font-semibold text-primary">Tap to view breakdown →</p>
               </CardContent>
             </Card>
           );
@@ -299,15 +297,15 @@ const OnboardingPage = () => {
       {/* Recent Activity (change log) — latest at top */}
       <Card className="shadow-md">
         <CardContent className="pt-6 overflow-x-auto">
-          <h2 className="text-lg font-bold flex items-center gap-2 mb-3">
+          <h2 className="t-h2 flex items-center gap-2 mb-3">
             <History className="size-5 text-primary" /> Recent Activity
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground/70">{activities.length}</span>
+            <span className="t-small font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground/90">{activities.length}</span>
           </h2>
-          <table className="w-full text-[15px] min-w-[820px]">
+          <table className="w-full t-body min-w-[820px]">
             <thead>
               <tr className="text-left bg-[#0b2147] text-white">
                 {["Date & Time", "Action", "By", "Subject", "Branch"].map((h) => (
-                  <th key={h} className="py-2 px-3 text-sm font-semibold first:rounded-l last:rounded-r">{h}</th>
+                  <th key={h} className="py-2 px-3 t-small font-semibold first:rounded-l last:rounded-r">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -317,15 +315,15 @@ const OnboardingPage = () => {
               ) : (
                 activities.map((a) => (
                   <tr key={a._id} className="hover:bg-muted/40">
-                    <td className="py-2.5 px-3 text-foreground/80 whitespace-nowrap">{fmtDT(a.createdAt)}</td>
+                    <td className="py-2.5 px-3 text-foreground/90 whitespace-nowrap">{fmtDT(a.createdAt)}</td>
                     <td className="py-2.5 px-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${ACTION_BADGE[a.details?.action ?? ""] ?? "bg-muted text-foreground/70"}`}>
+                      <span className={`t-small font-semibold px-2 py-0.5 rounded ${ACTION_BADGE[a.details?.action ?? ""] ?? "bg-muted text-foreground/90"}`}>
                         {a.details?.action ?? a.action}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-foreground/80">{a.user?.name ?? "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground/90">{a.user?.name ?? "—"}</td>
                     <td className="py-2.5 px-3 font-medium text-foreground">{a.details?.subject ?? "—"}</td>
-                    <td className="py-2.5 px-3 text-foreground/70">{a.details?.branch ? (BRANCH_LABEL[a.details.branch] ?? a.details.branch) : "—"}</td>
+                    <td className="py-2.5 px-3 text-foreground/90">{a.details?.branch ? (BRANCH_LABEL[a.details.branch] ?? a.details.branch) : "—"}</td>
                   </tr>
                 ))
               )}
@@ -338,42 +336,42 @@ const OnboardingPage = () => {
       <Dialog open={!!breakdown} onOpenChange={(o) => !o && setBreakdown(null)}>
         <DialogContent className="sm:max-w-[1080px] max-h-[85vh] overflow-y-auto bg-card">
           <DialogHeader>
-            <DialogTitle className="text-2xl">{breakdown ? BRANCH_LABEL[breakdown] : ""} — breakdown</DialogTitle>
+            <DialogTitle className="t-h1">{breakdown ? BRANCH_LABEL[breakdown] : ""} — breakdown</DialogTitle>
           </DialogHeader>
           <div className="overflow-x-auto">
             {monthGroups.length === 0 ? (
               <p className="py-6 text-center text-muted-foreground">No accounts in this branch.</p>
             ) : (
-              <table className="w-full text-[15px] min-w-[820px]">
+              <table className="w-full t-body min-w-[820px]">
                 <thead>
                   <tr className="text-left text-foreground border-b">
                     {["Customer", "Account ID", "Type", "Active Date", "Sales Rep", "Customers", "Total", "Status"].map((h) => (
-                      <th key={h} className="py-2 pr-6 text-sm font-semibold">{h}</th>
+                      <th key={h} className="py-2 pr-6 t-small font-semibold">{h}</th>
                     ))}
-                    <th className="py-2 text-sm font-semibold text-center">Actions</th>
+                    <th className="py-2 t-small font-semibold text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {monthGroups.map((g) => (
                     <Fragment key={g.month}>
                       <tr className="bg-muted/60">
-                        <td colSpan={breakdownCols} className="py-1.5 pr-3 text-sm font-bold text-foreground/80">
+                        <td colSpan={breakdownCols} className="py-1.5 pr-3 t-small font-bold text-foreground/90">
                           {g.month} <span className="font-normal text-muted-foreground">({g.items.length})</span>
                         </td>
                       </tr>
                       {g.items.map((o) => (
                         <tr key={o._id} className="hover:bg-muted/40">
                           <td className="py-2.5 pr-6 font-medium text-foreground">{o.name}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80">{o.accountId || "—"}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80">{o.type || "—"}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80">{fmtDate(o.activeDate)}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80">{o.salesRep || "—"}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80 tabular-nums">{o.numClients ?? "—"}</td>
-                          <td className="py-2.5 pr-6 text-foreground/80 tabular-nums">{fmtR(o.totalValue)}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90">{o.accountId || "—"}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90">{o.type || "—"}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90">{fmtDate(o.activeDate)}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90">{o.salesRep || "—"}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90 tabular-nums">{o.numClients ?? "—"}</td>
+                          <td className="py-2.5 pr-6 text-foreground/90 tabular-nums">{fmtR(o.totalValue)}</td>
                           <td className="py-2.5 pr-6">
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded ${STATUS_BADGE[o.status]}`}>{o.status}</span>
+                            <span className={`t-small font-semibold px-2 py-0.5 rounded ${STATUS_BADGE[o.status]}`}>{o.status}</span>
                             {setupDone(o) < SETUP_SECTIONS.length && (
-                              <span className="ml-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300" title="Commission, rebate and billing still to be confirmed">
+                              <span className="ml-1.5 t-small font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300" title="Commission, rebate and billing still to be confirmed">
                                 Set-up {setupDone(o)}/{SETUP_SECTIONS.length}
                               </span>
                             )}
@@ -489,10 +487,10 @@ const OnboardingEditor = ({
   };
   // The bar under each section: who confirmed it and when, or the button to confirm it (saved customers only).
   const ConfirmBar = ({ section }: { section: SetupSection }) => {
-    if (!onboarding) return <p className="text-xs text-muted-foreground">Save the customer first, then confirm this section.</p>;
+    if (!onboarding) return <p className="t-small text-muted-foreground">Save the customer first, then confirm this section.</p>;
     const st = onboarding.setup?.[section];
     return (
-      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${st?.at ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 t-small ${st?.at ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"}`}>
         <span className="flex items-center gap-1.5">
           {st?.at ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
           {st?.at ? `Confirmed by ${st.byName || "the vetting officer"} on ${new Date(st.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Not confirmed yet"}
@@ -518,7 +516,7 @@ const OnboardingEditor = ({
 
   const Sel = ({ k, label, options, placeholder }: { k: keyof OnboardingInput; label: string; options: string[]; placeholder?: string }) => (
     <div className="space-y-1">
-      <label className="text-sm font-medium">{label}</label>
+      <label className="t-small font-medium">{label}</label>
       <Select value={(form[k] as string) || ""} onValueChange={(v) => set(k, v)} disabled={readOnly}>
         <SelectTrigger className="w-full" disabled={readOnly}><SelectValue placeholder={placeholder ?? "Select…"} /></SelectTrigger>
         <SelectContent>{options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
@@ -528,9 +526,9 @@ const OnboardingEditor = ({
 
   const PctRow = ({ k, label, tag }: { k: keyof Commission; label: string; tag?: string }) => (
     <div className="flex items-center justify-between gap-2 px-3 py-2 border-b last:border-0">
-      <span className="text-sm text-foreground">
+      <span className="t-small text-foreground">
         {label}{" "}
-        {tag && <span className="text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded">{tag}</span>}
+        {tag && <span className="t-small font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded">{tag}</span>}
       </span>
       <Input className="h-8 w-24" placeholder="%" disabled={readOnly} value={(comm[k] as string) ?? ""} onChange={(e) => setComm(k, e.target.value)} />
     </div>
@@ -545,7 +543,7 @@ const OnboardingEditor = ({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[820px] max-h-[88vh] overflow-y-auto bg-card">
         <DialogHeader>
-          <DialogTitle className="text-2xl">{title}{onboarding ? ` — ${onboarding.name}` : ""}</DialogTitle>
+          <DialogTitle className="t-h1">{title}{onboarding ? ` — ${onboarding.name}` : ""}</DialogTitle>
         </DialogHeader>
 
         {/* Section shortcuts — jump to Overview / Commission Schedule / Notes */}
@@ -555,7 +553,7 @@ const OnboardingEditor = ({
               key={it.id}
               type="button"
               onClick={() => scrollToSection(it.id)}
-              className="text-xs font-semibold px-3 py-1.5 rounded-full border hover:bg-muted flex items-center gap-1.5 text-foreground"
+              className="t-small font-semibold px-3 py-1.5 rounded-full border hover:bg-muted flex items-center gap-1.5 text-foreground"
             >
               {it.icon}{it.label}
             </button>
@@ -565,10 +563,10 @@ const OnboardingEditor = ({
         {/* Set-up checklist: commission, rebate and billing are confirmed by the vetting officer */}
         {onboarding && (
           <div className="rounded-lg border bg-muted/30 p-3">
-            <p className="text-sm font-semibold">Set-up checklist <span className="font-normal text-muted-foreground">({setupDone(onboarding)} of {SETUP_SECTIONS.length} confirmed)</span></p>
+            <p className="t-small font-semibold">Set-up checklist <span className="font-normal text-muted-foreground">({setupDone(onboarding)} of {SETUP_SECTIONS.length} confirmed)</span></p>
             <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
               {SETUP_SECTIONS.map((s) => (
-                <button key={s} type="button" onClick={() => scrollToSection(s === "commission" ? "ob-commission" : s === "rebate" ? "ob-rebate" : "ob-billing")} className="flex items-center gap-1.5 text-sm hover:underline">
+                <button key={s} type="button" onClick={() => scrollToSection(s === "commission" ? "ob-commission" : s === "rebate" ? "ob-rebate" : "ob-billing")} className="flex items-center gap-1.5 t-small hover:underline">
                   {onboarding.setup?.[s]?.at ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Circle className="size-4 text-amber-600" />}
                   {SECTION_LABEL[s]}
                 </button>
@@ -581,19 +579,19 @@ const OnboardingEditor = ({
         <div id="ob-overview" className="scroll-mt-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-sm font-medium">Client / Company Name *</label>
+              <label className="t-small font-medium">Client / Company Name *</label>
               <Input value={form.name ?? ""} disabled={readOnly} onChange={(e) => set("name", e.target.value)} placeholder="e.g. ABC Connect (Pty) Ltd" />
               {(onboarding?.contact?.cell || onboarding?.contact?.email) && (
-                <p className="text-xs text-muted-foreground">Contact from vetting: {[onboarding.contact.cell, onboarding.contact.email].filter(Boolean).join(" · ")}</p>
+                <p className="t-small text-muted-foreground">Contact from vetting: {[onboarding.contact.cell, onboarding.contact.email].filter(Boolean).join(" · ")}</p>
               )}
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium">Account ID</label>
+              <label className="t-small font-medium">Account ID</label>
               <Input value={form.accountId ?? ""} disabled={readOnly} onChange={(e) => set("accountId", e.target.value)} placeholder="e.g. ABC-00421" />
             </div>
             <Sel k="type" label="Relationship / Type" options={TYPES} />
             <div className="space-y-1">
-              <label className="text-sm font-medium">Effective Active Date</label>
+              <label className="t-small font-medium">Effective Active Date</label>
               <Input type="date" value={form.activeDate ?? ""} disabled={readOnly} onChange={(e) => set("activeDate", e.target.value)} />
             </div>
             <Sel k="salesRep" label="Sales Rep" options={SALES_REPS} placeholder="Select sales rep…" />
@@ -605,30 +603,30 @@ const OnboardingEditor = ({
             <Sel k="nrc" label="Signed NRC" options={SIGNED} />
             <Sel k="nda" label="Signed NDA" options={SIGNED} />
             <div className="space-y-1">
-              <label className="text-sm font-medium">Total Value (R)</label>
+              <label className="t-small font-medium">Total Value (R)</label>
               <Input type="number" value={form.totalValue ?? 0} disabled={readOnly} onChange={(e) => set("totalValue", Number(e.target.value))} placeholder="0.00" />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium">Customers</label>
+              <label className="t-small font-medium">Customers</label>
               <Input type="number" value={form.numClients ?? 0} disabled={readOnly} onChange={(e) => set("numClients", Number(e.target.value))} placeholder="0" />
-              <p className="text-[11px] text-muted-foreground">Client's own onboarded customers — synced from external app (coming soon).</p>
+              <p className="t-small text-muted-foreground">Client's own onboarded customers — synced from external app (coming soon).</p>
             </div>
           </div>
         </div>
 
         {/* Commission Schedule (was "Additional Information") */}
         <div id="ob-commission" className="mt-2 space-y-4 scroll-mt-16">
-          <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">
+          <p className="text-center t-small font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">
             Commission Schedule
           </p>
 
           {/* GP from Equipment Sales + tier */}
           <div className="rounded-lg border p-3 space-y-3">
-            <p className="text-center text-sm font-bold">
+            <p className="text-center t-small font-bold">
               GP from Equipment Sales <span className="font-normal text-muted-foreground">(excl. VAT — per sale)</span>
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">R</span>
+              <span className="t-small font-semibold">R</span>
               <Input type="number" placeholder="Enter GP amount" disabled={readOnly} value={comm.gpAmount ?? ""} onChange={(e) => setGp(e.target.value)} />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -640,8 +638,8 @@ const OnboardingEditor = ({
                   onClick={() => setComm("tier", t.key)}
                   className={`rounded-lg border p-2 text-center transition ${comm.tier === t.key ? "border-primary bg-primary/10" : "hover:bg-muted"} ${readOnly ? "cursor-default" : ""}`}
                 >
-                  <span className="block text-sm font-bold">{t.key}</span>
-                  <span className="block text-xs text-muted-foreground">{t.range}</span>
+                  <span className="block t-small font-bold">{t.key}</span>
+                  <span className="block t-small text-muted-foreground">{t.range}</span>
                 </button>
               ))}
             </div>
@@ -649,12 +647,12 @@ const OnboardingEditor = ({
 
           {/* Monthly Recurring Charges — MRC */}
           <div className="rounded-lg border overflow-hidden">
-            <div className="bg-[#0b2147] text-white text-center text-sm font-bold py-1.5">Monthly Recurring Charges (MRC)</div>
-            <div className="grid grid-cols-[1fr_90px_90px] gap-2 items-center px-3 py-2 text-xs font-bold text-primary">
+            <div className="bg-[#0b2147] text-white text-center t-small font-bold py-1.5">Monthly Recurring Charges (MRC)</div>
+            <div className="grid grid-cols-[1fr_90px_90px] gap-2 items-center px-3 py-2 t-small font-bold text-primary">
               <span>Recurring Service Charges</span><span className="text-center">1st Term</span><span className="text-center">Renewal</span>
             </div>
             <div className="grid grid-cols-[1fr_90px_90px] gap-2 items-center px-3 py-2 border-t">
-              <span className="text-sm">MRC — Recurring Service Charges</span>
+              <span className="t-small">MRC — Recurring Service Charges</span>
               <Input className="h-8" placeholder="%" disabled={readOnly} value={comm.mrc1 ?? ""} onChange={(e) => setComm("mrc1", e.target.value)} />
               <Input className="h-8" placeholder="%" disabled={readOnly} value={comm.mrc2 ?? ""} onChange={(e) => setComm("mrc2", e.target.value)} />
             </div>
@@ -662,7 +660,7 @@ const OnboardingEditor = ({
 
           {/* GP Commission % — Equipment Sales */}
           <div className="rounded-lg border overflow-hidden">
-            <div className="bg-[#0b2147] text-white text-center text-sm font-bold py-1.5">GP Commission % — Equipment Sales</div>
+            <div className="bg-[#0b2147] text-white text-center t-small font-bold py-1.5">GP Commission % — Equipment Sales</div>
             <PctRow k="eq1" label="Revenue — Tier 1" tag="<R25k" />
             <PctRow k="eq2" label="Revenue — Tier 2" tag="R26k–50k" />
             <PctRow k="eq3" label="Revenue — Tier 3" tag=">R51k" />
@@ -670,12 +668,12 @@ const OnboardingEditor = ({
 
           {/* Commission % — Fibre Projects */}
           <div className="rounded-lg border overflow-hidden">
-            <div className="bg-[#0b2147] text-white text-center text-sm font-bold py-1.5">Commission % — Fibre Projects</div>
+            <div className="bg-[#0b2147] text-white text-center t-small font-bold py-1.5">Commission % — Fibre Projects</div>
             <PctRow k="fttb" label="FTTB" />
             <PctRow k="ftth" label="FTTH" />
             <PctRow k="oocf" label="OOCF" />
             <div className="flex items-center justify-between gap-2 px-3 py-2">
-              <span className="text-sm text-foreground">Fixed Monthly</span>
+              <span className="t-small text-foreground">Fixed Monthly</span>
               <Input className="h-8 w-24" placeholder="R" disabled={readOnly} value={comm.fixedMonthly ?? ""} onChange={(e) => setComm("fixedMonthly", e.target.value)} />
             </div>
           </div>
@@ -684,18 +682,18 @@ const OnboardingEditor = ({
 
         {/* Rebate */}
         <div id="ob-rebate" className="mt-2 space-y-3 scroll-mt-16">
-          <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Rebate</p>
+          <p className="text-center t-small font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Rebate</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-sm font-medium">Rebate (%)</label>
+              <label className="t-small font-medium">Rebate (%)</label>
               <Input type="number" step="0.01" placeholder="e.g. 5" disabled={readOnly || !!form.rebate?.none} value={form.rebate?.percent ?? ""} onChange={(e) => setRebate("percent", e.target.value === "" ? null : Number(e.target.value))} />
             </div>
-            <label className="flex items-center gap-2 text-sm sm:mt-6">
+            <label className="flex items-center gap-2 t-small sm:mt-6">
               <Checkbox disabled={readOnly} checked={!!form.rebate?.none} onCheckedChange={(v) => setForm((f) => ({ ...f, rebate: { ...(f.rebate ?? {}), none: v === true, percent: v === true ? null : f.rebate?.percent } }))} />
               No rebate for this customer
             </label>
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-sm font-medium">Rebate terms and conditions</label>
+              <label className="t-small font-medium">Rebate terms and conditions</label>
               <Textarea rows={2} disabled={readOnly} value={form.rebate?.notes ?? ""} onChange={(e) => setRebate("notes", e.target.value)} placeholder="What the rebate is calculated on, when it is paid, any thresholds…" />
             </div>
           </div>
@@ -704,13 +702,13 @@ const OnboardingEditor = ({
 
         {/* Billing */}
         <div id="ob-billing" className="mt-2 space-y-3 scroll-mt-16">
-          <p className="text-center text-sm font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Billing arrangements</p>
-          <label className="flex items-center gap-2 text-sm">
+          <p className="text-center t-small font-bold text-primary uppercase tracking-wide bg-primary/10 py-1.5 rounded">Billing arrangements</p>
+          <label className="flex items-center gap-2 t-small">
             <Checkbox disabled={readOnly} checked={!!form.billing?.standard} onCheckedChange={(v) => setBilling("standard", v === true)} />
             Standard billing, no special arrangements
           </label>
           <div className="space-y-1">
-            <label className="text-sm font-medium">Special billing arrangements</label>
+            <label className="t-small font-medium">Special billing arrangements</label>
             <Textarea rows={3} disabled={readOnly} value={form.billing?.arrangements ?? ""} onChange={(e) => setBilling("arrangements", e.target.value)} placeholder="Billing date, consolidated invoices, purchase order numbers, payment terms, who receives the invoice…" />
           </div>
           <ConfirmBar section="billing" />
@@ -724,7 +722,7 @@ const OnboardingEditor = ({
 
         {/* Notes — at the bottom */}
         <div id="ob-notes" className="mt-2 space-y-1 scroll-mt-16">
-          <label className="text-sm font-medium flex items-center gap-1.5">
+          <label className="t-small font-medium flex items-center gap-1.5">
             <StickyNote className="size-4 text-primary" /> Notes / Comments
           </label>
           <Textarea rows={3} value={form.notes ?? ""} disabled={readOnly} onChange={(e) => set("notes", e.target.value)} placeholder="Any additional notes…" />

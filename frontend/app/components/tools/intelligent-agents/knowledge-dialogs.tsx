@@ -13,9 +13,9 @@ import { useAddKnowledge, useUpdateKnowledge, type ColumnRole, type KnowledgeDat
 
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">
-    <Label className="text-sm font-medium">{label}</Label>
+    <Label className="t-small font-medium">{label}</Label>
     {children}
-    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    {hint && <p className="t-small text-muted-foreground">{hint}</p>}
   </div>
 );
 const fail = (e: any) => toast.error(e?.response?.data?.message || "Could not save. Please try again.");
@@ -50,7 +50,7 @@ export function QaDialog({ slug, open, source, onClose }: { slug: string; open: 
           <DialogTitle>{source ? "Edit questions and answers" : "Write questions and answers"}</DialogTitle>
           <DialogDescription>The answers you approve here are the wording the agent leans on. Keep them short and exact. Prices, emails and phone numbers are masked when saved.</DialogDescription>
         </DialogHeader>
-        {tooBig && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">This set has {source?.qaCount} questions, too many to edit here. Change the sheet and upload it again instead.</p>}
+        {tooBig && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 t-small text-amber-900">This set has {source?.qaCount} questions, too many to edit here. Change the sheet and upload it again instead.</p>}
         <Field label="Name of this set"><Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Product FAQ" /></Field>
         <div className="space-y-3">
           {rows.map((r, i) => (
@@ -228,9 +228,9 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
 
         {!parsed ? (
           <div className="space-y-3">
-            <input type="file" accept=".xlsx,.xls,.csv" aria-label="Choose a sheet" onChange={(e) => onFile(e.target.files?.[0])} className="block w-full cursor-pointer rounded-lg border border-dashed p-6 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground" />
-            {reading && <p className="text-sm text-muted-foreground">Reading the file...</p>}
-            <p className="text-xs text-muted-foreground">The first row must hold the column headings. Up to {data?.limits.rows ?? 5000} rows and {data?.limits.columns ?? 30} columns.</p>
+            <input type="file" accept=".xlsx,.xls,.csv" aria-label="Choose a sheet" onChange={(e) => onFile(e.target.files?.[0])} className="block w-full cursor-pointer rounded-lg border border-dashed p-6 t-small file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground" />
+            {reading && <p className="t-small text-muted-foreground">Reading the file...</p>}
+            <p className="t-small text-muted-foreground">The first row must hold the column headings. Up to {data?.limits.rows ?? 5000} rows and {data?.limits.columns ?? 30} columns.</p>
           </div>
         ) : (
           <div className="space-y-5">
@@ -256,13 +256,13 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
                   ["names", "Product names", "Turns billing item codes into plain product names in the agent's answers."],
                 ] as [Mode, string, string][]).map(([m, title, help]) => (
                   <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                    className={`rounded-lg border p-3 text-left text-sm transition-colors ${mode === m ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
-                    <span className="font-medium">{title}</span><span className="block text-xs text-muted-foreground">{help}</span>
+                    className={`rounded-lg border p-3 text-left t-small transition-colors ${mode === m ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+                    <span className="font-medium">{title}</span><span className="block t-small text-muted-foreground">{help}</span>
                   </button>
                 ))}
               </div>
             </Field>
-            {clientBlocked && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{data?.agent.name} is not marked as reading client data. Tick that on its Model &amp; data tab first, so it is limited to a local model.</p>}
+            {clientBlocked && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 t-small text-amber-900">{data?.agent.name} is not marked as reading client data. Tick that on its Model &amp; data tab first, so it is limited to a local model.</p>}
 
             {mode === "names" ? (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -301,7 +301,7 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
             ) : (
               <Field label="Columns" hint={(mode === "client" ? "Mark the billing account code as the client code. " : "") + "Columns that look personal or like money (emails, phone numbers, amounts) start as Do not import. Switch on only what the agent really needs."}>
                 <div className="overflow-x-auto rounded-lg border">
-                  <table className="w-full text-sm">
+                  <table className="w-full t-small">
                     <thead><tr className="border-b bg-muted/50 text-left"><th className="p-2 font-medium">Column</th><th className="p-2 font-medium">Example</th><th className="p-2 font-medium">What to do</th></tr></thead>
                     <tbody>
                       {headers.map((h, i) => h && (
@@ -323,7 +323,7 @@ export function UploadDialog({ slug, open, data, onClose }: { slug: string; open
                 </div>
               </Field>
             )}
-            <p className="text-xs text-muted-foreground">{body.length} rows found.</p>
+            <p className="t-small text-muted-foreground">{body.length} rows found.</p>
           </div>
         )}
 

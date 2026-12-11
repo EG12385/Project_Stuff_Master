@@ -40,7 +40,7 @@ export const StakeholderSummaryCard = ({
 
   return (
     <Card className="shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="text-lg font-semibold flex items-center gap-2">
           <Users className="size-5 text-primary" /> Stakeholder Overview
         </CardTitle>

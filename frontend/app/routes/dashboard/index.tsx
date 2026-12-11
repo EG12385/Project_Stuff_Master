@@ -1,4 +1,3 @@
-import { LayoutDashboard } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { DivisionOverview } from "@/components/dashboard/division-overview";
 import { useDashboardQuery } from "@/hooks/use-dashboard";
@@ -19,15 +18,15 @@ export default function DashboardRoute() {
   return (
     <div className="space-y-6">
       {/* Page title, in the same place and style as the Tools page. */}
-      <div className="border-b pb-3">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <LayoutDashboard className="size-6 text-primary" /> ICTGlobe Live Dashboard: {today()}
+      <div className="pb-1">
+        <h1 className="t-h1">
+          ICTGlobe Live Dashboard: {today()}
         </h1>
-        <p className="mt-0.5 text-sm text-foreground/70">A live overview of every division. To open a division use view on a card.</p>
+        <p className="mt-0.5 t-body text-muted-foreground">A live overview of every division. To open a division use view on a card.</p>
       </div>
 
       {isLoading ? <Loader /> : isError || !data ? (
-        <div className="text-foreground/70">The Dashboard could not be loaded. Please try again in a moment.</div>
+        <div className="t-body text-foreground">The Dashboard could not be loaded. Please try again in a moment.</div>
       ) : (
         <DivisionOverview data={data} />
       )}

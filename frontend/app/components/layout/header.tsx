@@ -19,7 +19,9 @@ import { Link, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
 import { useLayoutEffect, useRef, useState } from "react";
 
-const SLIM_BLUE = "var(--slim-blue, #005AFC)"; // a lighter blue is set on the header in dark mode (see Header)
+const SLIM_BLUE = "#072CB6"; // the same blue in light and dark mode
+// The header strip: light grey in light mode, a very dark grey (not black) in dark mode. The page background behind it is set elsewhere.
+const HEADER_BG = { light: "#F0F0F0", dark: "#1C1E22" };
 
 // SLiM = Strategic, Leadership, improved, Measures — v1's tagline. Each
 // initial (S, L, i, M) is enlarged and colored to echo the "SLiM" branding
@@ -58,7 +60,7 @@ const SECTION_TITLES: { prefix: string; title: string; subheader?: React.ReactNo
 
 // The menu and header follow the switch everywhere. Pages that have a dark look so far (the Performance pages) follow it too;
 // on any other page the content stays light, and the switch says so when it turns dark.
-const THEMED = ["/performance", "/divisions"];
+const THEMED = ["/performance", "/divisions", "/dashboard", "/onboarding", "/vetting", "/tools", "/members", "/exco", "/global", "/workspaces", "/user/profile"];
 const ThemeSwitch = ({ pathname }: { pathname: string }) => {
   const { theme, toggle } = usePkTheme();
   const supported = THEMED.some((p) => pathname.startsWith(p));
@@ -103,12 +105,12 @@ export const Header = () => {
   }, [leadText]);
 
   return (
-    <div className={cn("bg-background text-foreground sticky top-0 z-40 border-b w-full", theme === "dark" && "dark")} style={theme === "dark" ? ({ "--slim-blue": "#5B9BFF" } as React.CSSProperties) : undefined}>
-      <div className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className={cn("bg-background text-foreground sticky top-0 z-40 w-full", theme === "dark" && "dark")} style={{ backgroundColor: HEADER_BG[theme === "dark" ? "dark" : "light"] }}>
+      <div className="flex h-16 sm:h-20 items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-center min-w-0">
           {section && (
             <h1
-              className="text-2xl font-bold leading-tight w-fit"
+              className="text-sm sm:text-2xl font-bold leading-tight w-fit max-w-full truncate"
               style={{ color: SLIM_BLUE }}
             >
               {section.title}
@@ -125,7 +127,7 @@ export const Header = () => {
           </span>
           {section?.subheader && (
             <p
-              className="text-sm text-muted-foreground leading-tight"
+              className={cn("hidden sm:block text-sm leading-tight", theme === "dark" ? "text-white" : "text-black")}
               style={{ marginLeft: subheaderOffset }}
             >
               {section.subheader}
@@ -134,26 +136,27 @@ export const Header = () => {
         </div>
 
         {/* Right-side actions */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-0 sm:gap-2">
           {/* Bell — personal reminders / calendar events / chats (future) */}
           <NotificationBell />
 
-          <ThemeSwitch pathname={location.pathname} />
-
           {/* Notices — important announcements posted by super admins (future) */}
-          <Button variant="ghost" size="icon" title="Notices">
+          <Button variant="ghost" size="icon" title="Notices" className="hidden sm:inline-flex">
             <Megaphone />
           </Button>
 
           {/* Help — page/section-specific FAQ (future) */}
-          <Button variant="ghost" size="icon" title="Help">
+          <Button variant="ghost" size="icon" title="Help" className="hidden sm:inline-flex">
             <CircleHelp />
           </Button>
+
+          {/* Dark / light mode: next to Help, just before the profile picture */}
+          <ThemeSwitch pathname={location.pathname} />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ml-1">
-                <Avatar className="size-12 border">
+                <Avatar className="size-9 sm:size-12 border">
                   <AvatarImage src={user?.profilePicture} alt={user?.name} />
                   <AvatarFallback className="bg-primary text-lg text-primary-foreground">
                     {myAvatar ? <CartoonAvatar id={myAvatar} size="100%" round /> : user?.name?.charAt(0).toUpperCase()}

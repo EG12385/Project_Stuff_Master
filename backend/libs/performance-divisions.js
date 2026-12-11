@@ -8,8 +8,8 @@
 // Who may view the pack: admins, the importers, and anyone with the module grant "performance".
 export const DIVISIONS = [
   { key: "operations", name: "Operations", kind: "brief", dept: "Operations", description: "Orders, deployment and service levels." },
-  { key: "support", name: "Support", kind: "brief", dept: "Support", description: "Tickets, queues and service levels." },
-  { key: "service-edge", name: "Service Edge", kind: "brief", dept: "Service Edge", description: "Service Edge performance." },
+  { key: "support", name: "Channel Support", kind: "brief", dept: "Support", description: "Tickets, queues and service levels." },
+  { key: "service-edge", name: "Direct Support", kind: "brief", dept: "Service Edge", description: "Direct Support performance." },
   { key: "finance", name: "Finance", kind: "brief", dept: "Finance", description: "Debtors, billing and collections." },
   {
     key: "commercial-north", name: "Commercial North", kind: "sales", branch: "ICT North", pack: "commercial", dept: "Commercial", region: "North",

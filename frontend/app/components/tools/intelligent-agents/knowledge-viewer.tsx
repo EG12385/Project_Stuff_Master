@@ -62,8 +62,8 @@ export function KnowledgeViewer({ slug, source, onClose }: { slug: string; sourc
           </DialogDescription>
         </DialogHeader>
 
-        {full.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {full.isError && <p className="text-sm text-destructive">Could not load this source. Please try again.</p>}
+        {full.isLoading && <p className="t-small text-muted-foreground">Loading…</p>}
+        {full.isError && <p className="t-small text-destructive">Could not load this source. Please try again.</p>}
 
         {d && source?.kind === "table" && (
           <div className="space-y-3">
@@ -75,7 +75,7 @@ export function KnowledgeViewer({ slug, source, onClose }: { slug: string; sourc
               <Button variant="outline" size="sm" className="gap-1.5" onClick={addRow}><Plus className="size-3.5" />Add row</Button>
             </div>
             <div className="max-h-[56vh] overflow-auto rounded-lg border">
-              <table className="w-full text-xs">
+              <table className="w-full t-small">
                 <thead className="sticky top-0 z-10 bg-muted"><tr className="border-b text-left">
                   <th className="w-8 p-2" />
                   {d.columns.map((c) => <th key={c.name} className="min-w-[140px] p-2 font-medium">{c.name}{roleNote(c.role)}</th>)}
@@ -84,14 +84,14 @@ export function KnowledgeViewer({ slug, source, onClose }: { slug: string; sourc
                   {slice.map(({ r, i }) => (
                     <tr key={i} className="border-b last:border-0 odd:bg-muted/20">
                       <td className="p-1"><Button variant="ghost" size="icon" className="size-7" aria-label="Delete this row" onClick={() => delRow(i)}><Trash2 className="size-3.5" /></Button></td>
-                      {r.map((c, j) => <td key={j} className="p-1"><Input value={c} maxLength={1000} onChange={(e) => setCell(i, j, e.target.value)} className="h-7 px-2 text-xs" aria-label={`${d.columns[j]?.name} row ${i + 1}`} /></td>)}
+                      {r.map((c, j) => <td key={j} className="p-1"><Input value={c} maxLength={1000} onChange={(e) => setCell(i, j, e.target.value)} className="h-7 px-2 t-small" aria-label={`${d.columns[j]?.name} row ${i + 1}`} /></td>)}
                     </tr>
                   ))}
                   {!slice.length && <tr><td colSpan={d.columns.length + 1} className="p-4 text-center text-muted-foreground">Nothing matches.</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between t-small text-muted-foreground">
               <span>{shown.length} {find ? "matching " : ""}rows</span>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="icon" className="size-7" disabled={cur === 0} onClick={() => setPage(cur - 1)} aria-label="Previous page"><ChevronLeft className="size-4" /></Button>
@@ -103,7 +103,7 @@ export function KnowledgeViewer({ slug, source, onClose }: { slug: string; sourc
         )}
 
         {d && source?.kind === "link" && (
-          <Textarea rows={18} value={text} onChange={(e) => { setText(e.target.value); setChanged(true); }} className="font-mono text-xs" aria-label="Page text" />
+          <Textarea rows={18} value={text} onChange={(e) => { setText(e.target.value); setChanged(true); }} className="font-mono t-small" aria-label="Page text" />
         )}
 
         <div className="flex justify-end gap-2">

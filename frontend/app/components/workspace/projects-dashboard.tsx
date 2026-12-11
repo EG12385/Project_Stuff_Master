@@ -267,9 +267,9 @@ export const ProjectsDashboard = ({
           <CardHeader>
             <CardTitle className="text-lg font-semibold">Phase Breakout</CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center gap-6">
+          <CardContent className="flex flex-col sm:flex-row items-center gap-6">
             <ChartContainer
-              className="h-[240px] w-[240px] shrink-0 aspect-square"
+              className="h-[240px] w-full max-w-[240px] sm:w-[240px] shrink-0 aspect-square"
               config={{
                 New: { color: C.slate },
                 Planning: { color: C.sky },

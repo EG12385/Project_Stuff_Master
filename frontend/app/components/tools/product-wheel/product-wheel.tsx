@@ -3,6 +3,7 @@ import {
   type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from "react";
 import "./product-wheel.css";
+import { usePkTheme } from "@/components/performance/theme";
 import { WHEEL_ICONS } from "./icons";
 import type { WheelContact, WheelData, WheelProduct } from "./types";
 
@@ -49,7 +50,6 @@ type ListState = { type: "cat" | "need" | "search"; ids: string[]; title?: strin
 interface ViewState { cat: number | null; list: ListState; prod: string | null; view: "home" | "list" | "detail" }
 type Prod = WheelProduct & { ci: number };
 
-const THEME_KEY = "slim-product-wheel-theme";
 
 /**
  * `category` / `onCategoryChange` are optional: when given, the wheel and a category
@@ -75,16 +75,8 @@ export function ProductWheel({
   const catIdx = useCallback((id: string) => cats.findIndex((c) => c.id === id), [cats]);
   const catIds = useCallback((i: number) => cats[i].products.map((p) => p.id), [cats]);
 
-  /* theme (light by default to match SLiM; remembered) */
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  useEffect(() => {
-    try { if (localStorage.getItem(THEME_KEY) === "dark") setTheme("dark"); } catch { /* ignore */ }
-  }, []);
-  const toggleTheme = () => {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
-  };
+  /* theme: the wheel follows SLiM's own light / dark switch (the button on the wheel switches the whole app) */
+  const { theme, toggle: toggleTheme } = usePkTheme();
 
   /* view state: a ref mirrors it so event handlers never read stale values */
   const init: ViewState = { cat: null, list: null, prod: null, view: "home" };

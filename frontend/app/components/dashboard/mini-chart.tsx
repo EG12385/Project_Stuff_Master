@@ -36,13 +36,13 @@ export function MiniChart({ chart, colour }: { chart: DashboardChart; colour: st
 
   return (
     <div className="space-y-1">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">{chart.caption}</p>
+      <p className="t-small font-semibold uppercase tracking-wide text-foreground">{chart.caption}</p>
       <div className="h-[84px] w-full">
         {mounted && (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chart.bars} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barCategoryGap={many ? "12%" : "22%"}>
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/70" axisLine={false} tickLine={false} interval={many ? 1 : 0} />
-              <YAxis tick={{ fontSize: 10, fill: "currentColor" }} className="text-foreground/60" axisLine={false} tickLine={false} width={36} tickCount={3} domain={[0, "auto"]} tickFormatter={(v) => `${v}${unit}`} allowDecimals={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: "currentColor" }} className="text-foreground" axisLine={false} tickLine={false} interval={many ? 1 : 0} />
+              <YAxis tick={{ fontSize: 12, fill: "currentColor" }} className="text-foreground" axisLine={false} tickLine={false} width={36} tickCount={3} domain={[0, "auto"]} tickFormatter={(v) => `${v}${unit}`} allowDecimals={false} />
               <Tooltip cursor={{ fill: "rgba(0,0,0,0.05)" }} content={<HoverTip chart={chart} unit={unit} />} />
               {chart.ref != null && <ReferenceLine y={chart.ref} stroke="currentColor" strokeDasharray="3 3" className="text-foreground/40" />}
               {chart.stacked ? (

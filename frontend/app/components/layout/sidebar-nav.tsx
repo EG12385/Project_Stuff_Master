@@ -34,7 +34,7 @@ export const SidebarNav = ({
   const navigate = useNavigate();
 
   return (
-    <nav className={cn("flex flex-col gap-y-2", className)} {...props}>
+    <nav className={cn("flex flex-col gap-y-1.5 p-1", className)} {...props}>
       {items.map((el) => {
         const Icon = el.icon;
         // Hash-aware: section links encode the target card as #anchor, so match
@@ -59,7 +59,7 @@ export const SidebarNav = ({
             key={el.title}
             variant={isActive ? "outline" : "ghost"}
             className={cn(
-              "justify-start",
+              "h-8 justify-start",
               isActive && "bg-blue-800/20 text-blue-600 font-medium dark:bg-blue-400/20 dark:text-blue-300"
             )}
             onClick={handleClick}

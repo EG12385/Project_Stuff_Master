@@ -26,7 +26,7 @@ function QuestionsLog({ agentId }: { agentId?: string }) {
   const runs = useAgentRunsQuery(true);
   const { agents } = useAgentCatalog();
   const name = (id: string) => agents.find((a) => a.id === id)?.name ?? id;
-  if (runs.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (runs.isLoading) return <p className="t-small text-muted-foreground">Loading…</p>;
   if (!runs.data) return null;
   const rows = runs.data.runs.filter((r) => !agentId || r.agentId === agentId);
   const counts = runs.data.byOutcome.filter((o) => !agentId || o.agentId === agentId);
@@ -35,16 +35,16 @@ function QuestionsLog({ agentId }: { agentId?: string }) {
   return (
     <section className="space-y-3">
       <div>
-        <h3 className="text-lg font-semibold">Questions log</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="t-h3 font-semibold">Questions log</h3>
+        <p className="t-small text-muted-foreground">
           Every question {agentId ? "this agent was" : "a live agent was"} asked, and what it did. Personal details in the question are masked. {total} so far{watch > 0 ? `, ${watch} blocked, failed a check or errored (worth a look)` : ""}. Showing the latest 100.
         </p>
       </div>
-      {rows.length === 0 ? <p className="text-sm text-muted-foreground">No questions yet.</p> : (
+      {rows.length === 0 ? <p className="t-small text-muted-foreground">No questions yet.</p> : (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full t-small">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
+              <tr className="border-b text-left t-small text-muted-foreground">
                 <th className="px-3 py-2 font-medium">When</th>{!agentId && <th className="px-3 py-2 font-medium">Agent</th>}<th className="px-3 py-2 font-medium">Asked by</th>
                 <th className="px-3 py-2 font-medium">Question</th><th className="px-3 py-2 font-medium">What happened</th><th className="px-3 py-2 font-medium">Answer shown</th>
               </tr>
@@ -61,9 +61,9 @@ function QuestionsLog({ agentId }: { agentId?: string }) {
                     <td className="px-3 py-2">
                       <Badge variant="outline" className={o.cls}>{o.label}</Badge>
                       {(r.ruleIds.length > 0 || r.flags.length > 0) && (
-                        <p className="mt-1 text-xs text-muted-foreground">{[r.ruleIds.length ? `rules ${r.ruleIds.join(", ")}` : "", ...r.flags].filter(Boolean).join("; ")}</p>
+                        <p className="mt-1 t-small text-muted-foreground">{[r.ruleIds.length ? `rules ${r.ruleIds.join(", ")}` : "", ...r.flags].filter(Boolean).join("; ")}</p>
                       )}
-                      <p className="mt-1 text-xs text-muted-foreground">{r.model ? `${r.model}, ${(r.ms / 1000).toFixed(1)} s` : "no model used"}</p>
+                      <p className="mt-1 t-small text-muted-foreground">{r.model ? `${r.model}, ${(r.ms / 1000).toFixed(1)} s` : "no model used"}</p>
                     </td>
                     <td className="max-w-[320px] px-3 py-2 text-muted-foreground">{r.answer.length > 220 ? `${r.answer.slice(0, 220)}…` : r.answer}</td>
                   </tr>
@@ -84,13 +84,13 @@ function AgentSummary() {
   return (
     <section className="space-y-3">
       <div>
-        <h3 className="text-lg font-semibold">Each agent</h3>
-        <p className="text-xs text-muted-foreground">Last {swot.data.windowDays} days. Open an agent for its own SWOT, ratings and questions.</p>
+        <h3 className="t-h3 font-semibold">Each agent</h3>
+        <p className="t-small text-muted-foreground">Last {swot.data.windowDays} days. Open an agent for its own SWOT, ratings and questions.</p>
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-sm">
+        <table className="w-full t-small">
           <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
+            <tr className="border-b text-left t-small text-muted-foreground">
               <th className="px-3 py-2 font-medium">Agent</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 text-right font-medium">Rating</th>
               <th className="px-3 py-2 text-right font-medium">Live questions</th><th className="px-3 py-2 text-right font-medium">Strengths</th><th className="px-3 py-2 text-right font-medium">Weaknesses</th><th />
             </tr>
@@ -123,14 +123,14 @@ export function FeedbackPage({ agentId }: { agentId: string | null }) {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/tools?tool=intelligent-agents" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link to="/tools?tool=intelligent-agents" className="mb-1 inline-flex items-center gap-1.5 t-small text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Back to the agents
         </Link>
-        <h2 className="text-xl font-semibold">{agent ? `${agent.name}: feedback` : "Agent feedback"}</h2>
-        <p className="text-sm text-muted-foreground">{agent ? `${agent.name}, ${agent.role}. Pick another agent, or All agents, in the dropdown above.` : "All agents together. Pick one agent in the dropdown above to see only its feedback."}</p>
+        <h2 className="t-h2 font-semibold">{agent ? `${agent.name}: feedback` : "Agent feedback"}</h2>
+        <p className="t-small text-muted-foreground">{agent ? `${agent.name}, ${agent.role}. Pick another agent, or All agents, in the dropdown above.` : "All agents together. Pick one agent in the dropdown above to see only its feedback."}</p>
       </div>
-      {feedback.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {feedback.isError && <p className="text-sm text-red-600">You do not have permission to see the agent feedback.</p>}
+      {feedback.isLoading && <p className="t-small text-muted-foreground">Loading…</p>}
+      {feedback.isError && <p className="t-small text-red-600">You do not have permission to see the agent feedback.</p>}
       {block && <SwotBoard key={agentId ?? "all"} agentId={agentId ?? "all"} title={agent ? `${agent.name} SWOT` : "Agent SWOT, all agents together"} block={block} />}
       {feedback.data && !agentId && <AgentSummary />}
       {feedback.data && <FeedbackPanel data={feedback.data} agentId={agentId ?? undefined} />}

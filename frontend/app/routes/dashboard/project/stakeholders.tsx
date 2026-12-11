@@ -137,9 +137,9 @@ const Stakeholders = () => {
                   INFLUENCE
                 </span>
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 {/* Column headers */}
-                <div className="grid grid-cols-[2rem_1fr_1fr] text-xs font-medium text-muted-foreground mb-1">
+                <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)] text-xs font-medium text-muted-foreground mb-1">
                   <span />
                   <span className="text-center">Low</span>
                   <span className="text-center">High</span>
@@ -147,7 +147,7 @@ const Stakeholders = () => {
                 {QUADRANTS.map((row, r) => (
                   <div
                     key={r}
-                    className="grid grid-cols-[2rem_1fr_1fr] gap-2 mb-2 last:mb-0"
+                    className="grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 mb-2 last:mb-0"
                   >
                     <span className="flex items-center justify-center text-xs font-medium text-muted-foreground">
                       {r === 0 ? "High" : "Low"}
@@ -158,7 +158,7 @@ const Stakeholders = () => {
                       return (
                         <div
                           key={strategy}
-                          className={`min-h-28 rounded-md border p-3 ${meta.box}`}
+                          className={`min-h-28 min-w-0 rounded-md border p-2 sm:p-3 ${meta.box}`}
                         >
                           <p
                             className={`text-center text-[11px] font-bold uppercase tracking-wide mb-2 ${meta.head}`}

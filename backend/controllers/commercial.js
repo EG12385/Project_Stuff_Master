@@ -47,8 +47,8 @@ const getCommercial = async (req, res) => {
     for (const r of built.race) if (await canManageRep(req.user, r.rep.replace(/\s*\*$/, ""))) editableReps.push(r.rep);
     res.status(200).json({
       ...built, ...meta, back, name: division.name,
-      canExport: canExportDivision(req.user),
-      canSummarise: canExportDivision(req.user), // managers and admins may ask GIA about the whole division
+      canExport: canExportDivision(req.user, division),
+      canSummarise: canExportDivision(req.user, division), // managers and admins may ask GIA about the whole division
       viewableReps: await viewableCelNames(req.user, built.race.map((r) => r.rep)),
       editableReps, // the reps whose monthly target this person may set (their manager and admins)
       quarterTargets: await quarterTargetsOf(key),

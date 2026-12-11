@@ -180,4 +180,32 @@ const changePassword = async (req, res) => {
   }
 };
 
-export { getAllUsers, inviteUser, adminUpdateUser, getUserProfile, updateUserProfile, changePassword };
+// SuperAdmin: send a fresh set-password link to someone who was invited but has not set a password yet.
+const resendInvite = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (user.status !== "invited") {
+      return res.status(400).json({ message: "This member has already accepted their invite." });
+    }
+    const token = jwt.sign({ userId: user._id, purpose: "invite" }, process.env.JWT_SECRET, { expiresIn: "7d" });
+    const inviteLink = `${process.env.FRONTEND_URL}/accept-invite?token=${token}`;
+    let emailed = true;
+    try {
+      await sendEmail(
+        user.email,
+        "Your SLiM invite",
+        `<p>Hi ${user.name},</p><p>Here is a new link to set your password and sign in to the SLiM portal: <a href="${inviteLink}">set my password</a>. It works for 7 days.</p>`
+      );
+    } catch (e) {
+      emailed = false;
+      console.log("resend invite email failed (link still returned):", e?.message);
+    }
+    res.status(200).json({ inviteLink, emailed });
+  } catch (error) {
+    console.error("Error resending invite:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export { getAllUsers, inviteUser, resendInvite, adminUpdateUser, getUserProfile, updateUserProfile, changePassword };

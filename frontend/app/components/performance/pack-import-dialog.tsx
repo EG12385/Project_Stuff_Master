@@ -78,7 +78,7 @@ export function PackImportDialog({ open, onClose, division, repNames, existing, 
                 {parsed.summary.sheets.map((s) => (
                   <li key={s.name} className="flex items-start gap-2 px-3 py-2">
                     {s.found ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <MinusCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                    <span><span className="font-medium">{s.name}</span><span className="block text-xs text-muted-foreground">{s.note}</span></span>
+                    <span><span className="font-medium">{s.name}</span><span className="block t-small text-muted-foreground">{s.note}</span></span>
                   </li>
                 ))}
               </ul>
@@ -92,7 +92,7 @@ export function PackImportDialog({ open, onClose, division, repNames, existing, 
               <div className="space-y-1.5">
                 <Label htmlFor="pack-period" className="text-sm font-medium">Period this pack is saved under</Label>
                 <Input id="pack-period" value={period} maxLength={30} onChange={(e) => setPeriod(e.target.value)} className="max-w-xs" />
-                <p className="text-xs text-muted-foreground">
+                <p className="t-small text-muted-foreground">
                   Taken from the latest month in the workbook.{replacing ? " A pack for this period already exists and will be replaced." : ""}
                 </p>
               </div>

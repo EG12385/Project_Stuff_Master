@@ -20,7 +20,7 @@ function Row({ a, line, onEdit }: { a: Agent; line: ReactNode; onEdit?: (a: Agen
       <span className="size-10 shrink-0 rounded-full" style={{ background: a.color }} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{a.name} <span className="font-normal text-muted-foreground">· {a.role}</span></p>
-        <p className="text-sm text-muted-foreground">{line}</p>
+        <p className="t-small text-muted-foreground">{line}</p>
       </div>
       {a.canEdit && onEdit && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(a)}><Pencil className="size-3.5" />Edit</Button>}
     </Card>
@@ -31,10 +31,10 @@ function Section({ title, blurb, empty, children, count }: { title: string; blur
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-lg font-semibold">{title} <span className="text-sm font-normal text-muted-foreground">({count})</span></h2>
-        <p className="text-sm text-muted-foreground">{blurb}</p>
+        <h2 className="t-h3 font-semibold">{title} <span className="t-small font-normal text-muted-foreground">({count})</span></h2>
+        <p className="t-small text-muted-foreground">{blurb}</p>
       </div>
-      {count === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{empty}</p> : <div className="grid gap-3 lg:grid-cols-2">{children}</div>}
+      {count === 0 ? <p className="rounded-lg border border-dashed p-4 t-small text-muted-foreground">{empty}</p> : <div className="grid gap-3 lg:grid-cols-2">{children}</div>}
     </section>
   );
 }
@@ -49,7 +49,7 @@ export function AgentsAcademyPage() {
   return (
     <div className="space-y-8">
       <Button asChild variant="outline" className="gap-2"><Link to="/tools?tool=intelligent-agents"><ArrowLeft className="size-4" />Back to the agents</Link></Button>
-      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+      {isLoading && <p className="t-small text-muted-foreground">Loading...</p>}
 
       <Section title="Joiners" count={joiners.length} blurb="New agents still being built and trained. They cannot answer questions until an admin publishes them." empty="No agents are in training right now.">
         {joiners.map((a) => <Row key={a.id} a={a} onEdit={setEditing} line={`In training since ${date(a.createdAt)}${a.createdByName ? `, built by ${a.createdByName}` : ""}`} />)}

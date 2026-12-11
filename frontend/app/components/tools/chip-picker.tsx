@@ -16,9 +16,9 @@ export function ChipPicker({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        {value.length === 0 && <span className="text-xs text-muted-foreground">None</span>}
+        {value.length === 0 && <span className="t-small text-muted-foreground">None</span>}
         {value.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5 text-xs">
+          <span key={v} className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5 t-small">
             {labelOf(v)}
             <button type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
               <X className="size-3" />
@@ -28,7 +28,7 @@ export function ChipPicker({
       </div>
       {available.length > 0 && (max === undefined || value.length < max) && (
         <Select value="" onValueChange={(v) => onChange([...value, v])}>
-          <SelectTrigger className="h-8 w-full max-w-xs text-xs"><SelectValue placeholder={placeholder} /></SelectTrigger>
+          <SelectTrigger className="h-8 w-full max-w-xs t-small"><SelectValue placeholder={placeholder} /></SelectTrigger>
           <SelectContent>
             {available.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>

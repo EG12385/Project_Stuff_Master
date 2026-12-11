@@ -110,6 +110,8 @@ export interface RepPage {
   highlight: PackHighlight | null;
   sofs: PackSof[];
   sofTotal: number;
+  /** the SOF list is live from billing (not the Excel pack) */
+  sofsLive?: boolean;
 }
 
 export const useRep = (division: string, rep: string) =>

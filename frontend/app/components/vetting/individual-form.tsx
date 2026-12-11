@@ -31,15 +31,15 @@ const fromSaId = (id: string): { dateOfBirth: string; gender: "M" | "F" } | null
 
 const Field = ({ label, error, hint, children, className }: { label: string; error?: string; hint?: string; children: React.ReactNode; className?: string }) => (
   <div className={`space-y-1.5 ${className ?? ""}`}>
-    <Label className="text-sm font-medium">{label}</Label>
+    <Label className="t-small font-medium">{label}</Label>
     {children}
-    {error ? <p role="alert" className="text-xs text-red-600">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    {error ? <p role="alert" className="t-small text-red-600">{error}</p> : hint ? <p className="t-small text-muted-foreground">{hint}</p> : null}
   </div>
 );
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="space-y-3">
-    <h3 className="border-b pb-1.5 text-sm font-semibold">{title}</h3>
+    <h3 className="border-b pb-1.5 t-small font-semibold">{title}</h3>
     <div className="grid gap-4 sm:grid-cols-2">{children}</div>
   </section>
 );
@@ -108,8 +108,8 @@ export function IndividualForm({ initial, submitLabel, busy, errors = {}, onSubm
         <Field label="Branch">
           {branchLocked ? (
             <>
-              <p className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-sm">{BRANCHES.find((b) => b.value === v.branch)?.label ?? v.branch}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Set by the sales rep's division. A manager or admin can transfer the client to another division.</p>
+              <p className="flex h-9 items-center rounded-md border bg-muted/40 px-3 t-small">{BRANCHES.find((b) => b.value === v.branch)?.label ?? v.branch}</p>
+              <p className="mt-1 t-small text-muted-foreground">Set by the sales rep's division. A manager or admin can transfer the client to another division.</p>
             </>
           ) : <Select value={v.branch} onValueChange={(x) => set("branch", x)}>
             <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>

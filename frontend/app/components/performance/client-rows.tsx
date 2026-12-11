@@ -15,6 +15,6 @@ export function vettingLabel(c: Extract<ClientRow, { kind: "vetting" }>, isOffic
 }
 
 export function ClientAction({ c, isOfficer }: { c: Extract<ClientRow, { kind: "vetting" }>; isOfficer: boolean }) {
-  if (c.outcome === "approved") return <span className="text-xs text-muted-foreground">Ready to onboard</span>;
+  if (c.outcome === "approved") return <span className="t-small text-muted-foreground">Ready to onboard</span>;
   return <Button asChild size="sm" variant="outline"><Link to={`/vetting/${c.id}`}>{vettingLabel(c, isOfficer)}</Link></Button>;
 }

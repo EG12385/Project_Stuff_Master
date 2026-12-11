@@ -27,8 +27,8 @@ const DIVISIONS = [
   { key: "commercial_north", label: "Commercial [North]", color: "#266210" },
   { key: "commercial_south", label: "Commercial [South]", color: "#266210" },
   { key: "enterprise", label: "Enterprise", color: "#499A13" },
-  { key: "support_resellers", label: "Support [Resellers]", color: "#1B4EF5" },
-  { key: "support_service_edge", label: "Support [Service Edge]", color: "#1B4EF5" },
+  { key: "support_resellers", label: "Channel Support", color: "#0137FB" },
+  { key: "support_service_edge", label: "Direct Support", color: "#0137FB" },
   { key: "projects", label: "Projects", color: "#C13383" },
 ];
 const DIV_COLOR: Record<string, string> = Object.fromEntries(DIVISIONS.map((d) => [d.key, d.color]));

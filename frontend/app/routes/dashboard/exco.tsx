@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from "recharts";
 import { format } from "date-fns";
+import { lighten, usePkTheme } from "@/components/performance/theme";
 import { toast } from "sonner";
 
 import { Loader } from "@/components/loader";
@@ -52,8 +53,8 @@ const DIVISIONS_9 = [
   { key: "commercial_north", label: "Commercial [North]", color: "#266210" },
   { key: "commercial_south", label: "Commercial [South]", color: "#266210" },
   { key: "enterprise", label: "Enterprise", color: "#499A13" },
-  { key: "support_resellers", label: "Support [Resellers]", color: "#1B4EF5" },
-  { key: "support_service_edge", label: "Support [Service Edge]", color: "#1B4EF5" },
+  { key: "support_resellers", label: "Channel Support", color: "#0137FB" },
+  { key: "support_service_edge", label: "Direct Support", color: "#0137FB" },
   { key: "projects", label: "Projects", color: "#C13383" },
 ];
 const divLabel = (key?: string) => DIVISIONS_9.find((d) => d.key === key)?.label ?? key ?? "—";
@@ -62,7 +63,7 @@ const divLabel = (key?: string) => DIVISIONS_9.find((d) => d.key === key)?.label
 const KPI_SHORT: Record<string, string> = {
   executive: "Exec", finance: "Fin", operations: "Ops",
   commercial_north: "C-N", commercial_south: "C-S", enterprise: "Ent",
-  support_resellers: "S-R", support_service_edge: "S-SE", projects: "Proj",
+  support_resellers: "CS", support_service_edge: "DS", projects: "Proj",
 };
 
 const SECTION_TITLE: Record<string, string> = {
@@ -125,6 +126,7 @@ const MiniBars = ({ data }: { data: { label: string; count: number; color: strin
 };
 
 const Exco = () => {
+  const { theme: pkTheme } = usePkTheme();
   const { data, isLoading, isError } = useExcoQuery();
   const { data: taskData } = useExcoTasksQuery();
   const { data: activityData } = useExcoActivityQuery();
@@ -264,14 +266,12 @@ const Exco = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Landmark className="size-6 text-primary" /> EXCO Management
-        </h1>
+        <h1 className="t-h1">EXCO Management</h1>
         <p className="text-sm text-foreground/70">Divisional alignments, operational histories, and upcoming business milestones.</p>
       </div>
 
       {/* ============ SECTION 1 — Critical Dates · Action Items · KPIs ============ */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
         {/* 1.1 Critical Dates & Notes */}
         <Card className="shadow-md flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -353,7 +353,7 @@ const Exco = () => {
                   <BarChart data={kpiChartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
                     <XAxis dataKey="name" tick={{ fontSize: 9, fill: "currentColor" }} className="text-foreground/60" interval={0} />
                     <YAxis tick={{ fontSize: 9, fill: "currentColor" }} className="text-foreground/60" width={26} />
-                    <Tooltip formatter={(v: any) => [`${v}%`, "Attainment"]} contentStyle={{ borderRadius: 8, fontSize: 11 }} cursor={{ fill: "rgba(138,109,59,0.08)" }} />
+                    <Tooltip formatter={(v: any) => [`${v}%`, "Attainment"]} contentStyle={{ borderRadius: 8, fontSize: 11, background: "var(--card)", color: "var(--foreground)", border: "1px solid var(--border)" }} cursor={{ fill: "rgba(138,109,59,0.08)" }} />
                     <ReferenceLine y={100} stroke="#8a6d3b" strokeDasharray="3 3" />
                     <Bar dataKey="attain" radius={[3, 3, 0, 0]} maxBarSize={26}>
                       {kpiChartData.map((c) => <Cell key={c.key} fill={c.color} />)}
@@ -439,7 +439,7 @@ const Exco = () => {
           )}
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {DIVISIONS_9.map((d) => {
               const cfg = { key: d.key, title: `${d.label} Update` };
               const latest = latestOf(d.key);
@@ -447,7 +447,7 @@ const Exco = () => {
               return (
                 <div key={d.key} className="rounded-lg border-2 border-slate-300 dark:border-slate-600 hover:border-slate-500 dark:hover:border-slate-400 p-3 flex flex-col gap-2 transition-colors">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-lg font-extrabold" style={{ color: d.color }}>{d.label}</span>
+                    <span className="text-lg font-extrabold" style={{ color: pkTheme === "dark" ? lighten(d.color, 0.5) : d.color }}>{d.label}</span>
                     {canEditDivision(d.key) && (
                       <Button variant="outline" size="sm" className="h-7 px-2.5" onClick={() => openUpdate(cfg)}>
                         <Pencil className="size-3.5 mr-1" /> Update
@@ -564,7 +564,7 @@ const Exco = () => {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="completed">
-            <TabsList>
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
               <TabsTrigger value="completed">
                 Completed Items
                 <span className="ml-1.5 text-[11px] font-semibold px-1.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">

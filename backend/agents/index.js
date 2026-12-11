@@ -18,7 +18,7 @@ import { score } from "./05-wheeler-knowledge.js";
 import { approvedKnowledge } from "./09-knowledge.js";
 
 export const CODE_BRIEFS = { wheeler, ledger };
-const CODE_KNOWLEDGE = { wheeler: wheelerContext };
+const CODE_KNOWLEDGE = { wheeler: wheelerContext, gia: wheelerContext }; // GIA also reads the Product Wheel: she knows the most about ICTGlobe
 
 export const MAX_ITEMS = 6; // was 4: comparison questions need three or four products plus an approved answer
 

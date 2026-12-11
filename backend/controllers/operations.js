@@ -24,7 +24,7 @@ const getOperations = async (req, res) => {
       period: back ? built.billing.all?.period || built.churn.all?.period || built.period : built.period,
       overview: { ...built.overview, brief: null }, // the written summary is only produced on request (getSummary), for the Operations manager
       canSummarise: canWriteOpsSummary(req.user),
-      canExport: canExportDivision(req.user),
+      canExport: canExportDivision(req.user, division),
       // The CEL portfolio pages this person may open (the CEL, their manager, admins).
       viewableCels: await viewableCelNames(req.user, built.cels.standings.map((c) => c.cel).filter(isPerson)),
       live: metabaseConfig().configured && !demoMode(),

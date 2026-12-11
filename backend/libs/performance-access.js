@@ -22,27 +22,35 @@ export const canManageRep = async (user, repName) => {
 export const canViewRepPage = async (user, repName) => isRepSelf(user, repName) || (await canManageRep(user, repName));
 
 /* ---------- who belongs to a division, and who may open it ---------- */
-// A division manager is someone whose Members title is one of these. Admins count too.
-export const MANAGER_TITLES = ["Executive", "Regional Head", "Manager"];
-export const REP_TITLES = ["Sales Representative", "Account Manager"];
+// The job titles a member can have (Members). The first three are the "managers": they open every division.
+export const TITLES = [
+  "Chief Executive Officer", "Managing Director", "Manager", "Client Experience Liaison (CEL)", "Customer Relationship Manager (CRM)",
+  "Finance Administrator (FA)", "Support Engineer (SE)", "Field Services (FS)", "Administrator", "Coordinator", "Quality Assurance (QA)",
+];
+export const SENIOR_TITLES = ["Chief Executive Officer", "Managing Director"];
+export const MANAGER_TITLES = [...SENIOR_TITLES, "Manager"];
+export const REP_TITLES = ["Customer Relationship Manager (CRM)", "Client Experience Liaison (CEL)"];
+export const isSenior = (user) => SENIOR_TITLES.includes(user?.title);
+// "Manager" here means a manager or above (CEO, Managing Director, Manager). Admins count separately (isAdminTier).
 export const isDivisionManager = (user) => MANAGER_TITLES.includes(user?.title);
-// Who may ask for the Operations AI summary: admins and the Operations manager (a manager title with the Operations department).
-export const canWriteOpsSummary = (user) => isAdminTier(user) || (isDivisionManager(user) && (user?.departments || []).includes("Operations"));
-// Who may export a section to a workbook to share work out: admins and division managers.
-export const canExportDivision = (user) => isAdminTier(user) || isDivisionManager(user);
+// Who may ask for the Operations AI summary: admins, the CEO and Managing Director, and the Operations manager.
+export const canWriteOpsSummary = (user) =>
+  isAdminTier(user) || isSenior(user) || (user?.title === "Manager" && (user?.departments || []).includes("Operations"));
+// Who may export / print a division's reports: admins, the CEO and Managing Director, and a Manager only for their own division
+// (the department, and region where the division has one, on their Members profile).
+export const canExportDivision = (user, d) =>
+  isAdminTier(user) || isSenior(user) || (user?.title === "Manager" && !!d && inDivisionProfile(user, d));
 
 // A person belongs to a division when their profile has its department (and region), or they are one of its named reps.
 const inDivisionProfile = (user, d) =>
   !!d.dept && (user?.departments || []).includes(d.dept) && (!d.region || (user?.regions || []).includes(d.region));
 export const isMemberOf = (user, d) => inDivisionProfile(user, d) || (d.reps || []).some((n) => isRepSelf(user, n));
 
-// Opening a division (its numbers, the monthly pack, the Onboarding list): admins, the people who belong to that division (their
-// Members profile has its department, and its region where the division has one; this is how a Regional Head or a Manager gets their
-// own divisions), and anyone given that division's Performance permission by hand. Nothing else opens a division: not a manager title
-// on its own, not the Reporting or Performance section access, not being a vetting officer (Estelle, 9 Dec 2026). The Performance
-// landing page itself, with the high-level numbers, is open to everyone.
-export const canOpenDivision = (user, d) =>
-  isAdminTier(user) || user?.specialPermissions?.[`performance:${d.key}`] === true || isMemberOf(user, d);
+// Opening a division (its numbers, the monthly pack, the Onboarding list): admins, the CEO, the Managing Director and every Manager
+// (they see all divisions), and the people who belong to that division (their Members profile has its department, and its region
+// where the division has one). Nothing else opens a division. The Performance landing page itself, with the high-level numbers,
+// is open to everyone. (Estelle, 11 Dec 2026; the old per-division Performance permission fell away.)
+export const canOpenDivision = (user, d) => isAdminTier(user) || isDivisionManager(user) || isMemberOf(user, d);
 
 // The sales reps of a division: the ones named in v1 plus anyone whose profile puts them in it as a sales rep.
 export const extraRepNames = async (d) => {

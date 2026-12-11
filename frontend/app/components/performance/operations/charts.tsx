@@ -15,7 +15,7 @@ const niceMax = (v: number) => {
 };
 const axisNum = (v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v));
 
-function Axis({ h, max, pb = PB, pt = PT, fs = 11 }: { h: number; max: number; pb?: number; pt?: number; fs?: number }) {
+function Axis({ h, max, pb = PB, pt = PT, fs = 12 }: { h: number; max: number; pb?: number; pt?: number; fs?: number }) {
   return (
     <>
       {[0, 1, 2, 3].map((i) => {
@@ -50,8 +50,8 @@ export function Legend({ items }: { items: { n: string; c: string }[] }) {
 }
 
 // `onPick` (optional) makes each bar clickable: it is given the position of the bar's label (for example to open that day's orders).
-/** `fs`: axis label size (default 10.5); smaller where the chart is drawn wide */
-export function Bars({ labels, series, stacked = false, h = 240, unit = "", onPick, fs = 10.5 }: { labels: string[]; series: Series[]; stacked?: boolean; h?: number; unit?: string; onPick?: (index: number) => void; fs?: number }) {
+/** `fs`: axis label size (default 12); smaller where the chart is drawn wide */
+export function Bars({ labels, series, stacked = false, h = 240, unit = "", onPick, fs = 12 }: { labels: string[]; series: Series[]; stacked?: boolean; h?: number; unit?: string; onPick?: (index: number) => void; fs?: number }) {
   const id = "b" + useId().replace(/:/g, "");
   const colors = series.map((s) => s.c);
   const f = gradOf(colors, id);
@@ -109,7 +109,7 @@ export function Lines({ labels, series, h = 240, unit = " orders" }: { labels: s
     <svg viewBox={`0 0 ${W} ${h}`} width="100%" style={{ display: "block" }} role="img" aria-label="Line chart">
       <Gradients colors={colors} id={id} />
       <Axis h={h} max={max} pt={18} />
-      {labels.map((l, i) => <text key={i} x={PL + gw * i} y={h - 9} textAnchor="middle" style={{ fill: "var(--ops-axis, rgba(var(--w),.7))" }} fontSize={11}>{l}</text>)}
+      {labels.map((l, i) => <text key={i} x={PL + gw * i} y={h - 9} textAnchor="middle" style={{ fill: "var(--ops-axis, rgba(var(--w),.7))" }} fontSize={12}>{l}</text>)}
       {series.map((se, k) => {
         const pts = se.v.map((v, i) => [PL + gw * i, h - PB - (ph * v) / max]);
         const d = smooth(pts);

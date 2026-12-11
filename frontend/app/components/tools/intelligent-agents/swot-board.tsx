@@ -34,16 +34,16 @@ function Box({ agentId, q, title, hint, cls, block }: { agentId: string; q: Quad
     <div className={`flex flex-col gap-3 rounded-xl border-2 p-4 ${cls}`}>
       <div>
         <h4 className="font-semibold">{title}</h4>
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="t-small text-muted-foreground">{hint}</p>
       </div>
-      <ul className="flex-1 space-y-2 text-sm">
+      <ul className="flex-1 space-y-2 t-small">
         {block.auto[q].map((line) => (
-          <li key={line} className="flex gap-2"><span className="mt-0.5 shrink-0 rounded bg-background/80 px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Data</span><span>{line}</span></li>
+          <li key={line} className="flex gap-2"><span className="mt-0.5 shrink-0 rounded bg-background/80 px-1.5 t-small font-medium uppercase tracking-wide text-muted-foreground">Data</span><span>{line}</span></li>
         ))}
         {notes.map((n) => (
           <li key={n.id} className="flex items-start gap-2">
-            <span className="mt-0.5 shrink-0 rounded bg-background/80 px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Note</span>
-            <span className="flex-1">{n.text}<span className="block text-xs text-muted-foreground">{n.by || "unknown"}</span></span>
+            <span className="mt-0.5 shrink-0 rounded bg-background/80 px-1.5 t-small font-medium uppercase tracking-wide text-muted-foreground">Note</span>
+            <span className="flex-1">{n.text}<span className="block t-small text-muted-foreground">{n.by || "unknown"}</span></span>
             <Button variant="ghost" size="icon" className="size-6 text-red-600" aria-label={`Delete note: ${n.text}`}
               onClick={() => { if (window.confirm("Delete this note?")) del.mutate({ agentId, id: n.id }, { onSuccess: () => toast.success("Note deleted") }); }}><Trash2 className="size-3.5" /></Button>
           </li>
@@ -62,8 +62,8 @@ export function SwotBoard({ agentId, title, block }: { agentId: string; title: s
   return (
     <section className="space-y-3">
       <div>
-        <h3 className="text-lg font-semibold">{title}</h3>
-        <p className="text-xs text-muted-foreground">Lines marked Data are worked out from ratings and live questions. Notes are written by the people who look after the agents.</p>
+        <h3 className="t-h3 font-semibold">{title}</h3>
+        <p className="t-small text-muted-foreground">Lines marked Data are worked out from ratings and live questions. Notes are written by the people who look after the agents.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {BOXES.map((b) => <Box key={b.q} agentId={agentId} block={block} {...b} />)}

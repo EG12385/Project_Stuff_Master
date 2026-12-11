@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { isClientUser, isDivisionManager, isVettingDirector, isVettingOfficer } from "@/lib/access";
+import { hasSection, isClientUser } from "@/lib/access";
 import { useAuth } from "@/provider/auth-context";
 import { UseProjectQuery } from "@/hooks/use-project";
 import type { Workspace } from "@/types";
@@ -43,18 +43,18 @@ import { usePkTheme } from "../performance/theme";
 // items are admin-tier only. Everything else is visible to any signed-in staff.
 const topNavItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Onboarding", href: "/onboarding", icon: UserPlus },
-  { title: "Projects", href: "/workspaces", icon: FolderKanban },
-  { title: "Strategy", href: "/strategy", icon: Compass },
-  { title: "Vetting", href: "/vetting", icon: ShieldCheck },
-  { title: "EXCO", href: "/exco", icon: Landmark, module: "exco" },
-  { title: "Global", href: "/global", icon: Globe, anyModule: ["reporting", "global"] },
+  { title: "Onboarding", href: "/onboarding", icon: UserPlus, section: "onboarding" },
+  { title: "Projects", href: "/workspaces", icon: FolderKanban, section: "projects" },
+  { title: "Strategy", href: "/strategy", icon: Compass, section: "strategy" },
+  { title: "Vetting", href: "/vetting", icon: ShieldCheck, section: "vetting" },
+  { title: "EXCO", href: "/exco", icon: Landmark, section: "exco" },
+  { title: "Global", href: "/global", icon: Globe, section: "global" },
   { title: "Performance", href: "/performance", icon: TrendingUp },
-  { title: "Resources", href: "/resources", icon: Library },
-  { title: "Services", href: "/services", icon: Handshake },
-  { title: "Tools", href: "/tools", icon: Wrench, staffOnly: true },
+  { title: "Resources", href: "/resources", icon: Library, section: "resources" },
+  { title: "Services", href: "/services", icon: Handshake, section: "services" },
+  { title: "Tools", href: "/tools", icon: Wrench, section: "tools" },
   { title: "Members", href: "/members", icon: Users, adminOnly: true },
-] as { title: string; href: string; icon: any; module?: string; anyModule?: string[]; adminOnly?: boolean; staffOnly?: boolean }[];
+] as { title: string; href: string; icon: any; section?: string; adminOnly?: boolean }[];
 
 export const SidebarComponent = ({
   currentWorkspace,
@@ -65,18 +65,13 @@ export const SidebarComponent = ({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { theme } = usePkTheme();
 
-  // A section is visible when it's ungated, the user is admin-tier, or the user
-  // holds its explicit module grant.
-  const mods = (user as any)?.modules ?? {};
+  // Dashboard and Performance always show. Every other section shows for admins, or when it is ticked for the person in Members.
   // New vetting requests reach the vetting officer through the bell, not as a number on the menu.
   const isClient = isClientUser(user as any);
   const visibleTopNav = topNavItems.filter((it) => {
     if (isClient) return it.href === "/workspaces"; // a client sees the project registry and nothing else
-    if (it.href === "/onboarding") return isAdmin || isDivisionManager(user as any) || isVettingOfficer(user as any) || isVettingDirector(user as any) || !!mods.onboarding; // division managers and the vetting officer
     if (it.adminOnly) return isAdmin;
-    if (it.staffOnly) return (user as any)?.role !== "client";
-    if (it.module) return isAdmin || !!mods[it.module];
-    if (it.anyModule) return isAdmin || it.anyModule.some((m) => !!mods[m]);
+    if (it.section) return hasSection(user as any, it.section); // a section that is not ticked for the person does not show
     return true;
   });
   const { workspaceId, projectId } = useParams<{
@@ -119,18 +114,18 @@ export const SidebarComponent = ({
     // while a page's own content keeps its look until that page has a dark version.
     <div
       className={cn(
-        "flex flex-col border-r bg-sidebar text-sidebar-foreground transition-all duration-300",
+        "flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300",
         theme === "dark" && "dark",
         isCollapsed ? "w-16 md:w[80px]" : "w-16 md:w-60"
       )}
     >
-      <div className={cn("flex h-14 items-center border-b mb-4", isCollapsed ? "px-2" : "px-4")}>
+      <div className={cn("flex h-14 items-center mb-4", isCollapsed ? "px-2" : "px-4")}>
         {/* The ICTGlobe logo: opens the dashboard (clients: their projects). Collapsed, only the "ict" part shows.
             Two versions of the logo, one for light and one for dark, ready for when dark mode reaches the menu. */}
         <Link to={isClient ? "/workspaces" : "/dashboard"} className="flex items-center" aria-label="ICTGlobe, go to the dashboard" title="Go to the dashboard">
-          <span className={cn("block overflow-hidden", isCollapsed && "w-[26px]")}>
-            <img src="/product-wheel/logo-light.png" alt="ICTGlobe" className={cn("max-w-none dark:hidden", isCollapsed ? "h-[22px]" : "h-7")} />
-            <img src="/ictglobe-white.png" alt="" aria-hidden="true" className={cn("hidden max-w-none dark:block", isCollapsed ? "h-[22px]" : "h-7")} />
+          <span className={cn("block overflow-hidden max-md:w-[26px]", isCollapsed && "w-[26px]")}>
+            <img src="/product-wheel/logo-light.png" alt="ICTGlobe" className={cn("max-w-none dark:hidden", isCollapsed ? "h-[22px]" : "h-7 max-md:h-[22px]")} />
+            <img src="/ictglobe-white.png" alt="" aria-hidden="true" className={cn("hidden max-w-none dark:block", isCollapsed ? "h-[22px]" : "h-7 max-md:h-[22px]")} />
           </span>
         </Link>
 
@@ -154,16 +149,16 @@ export const SidebarComponent = ({
             <Link
               to={`/workspaces/${workspaceId}`}
               className={cn(
-                "flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground rounded-md px-2 py-1.5 mb-1",
+                "flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground rounded-md px-2 py-1.5 mb-1 justify-center md:justify-start",
                 isCollapsed && "justify-center px-0"
               )}
             >
               <ArrowLeft className="size-4 shrink-0" />
-              {!isCollapsed && "Back to Projects"}
+              {!isCollapsed && <span className="hidden md:inline">Back to Projects</span>}
             </Link>
 
             {!isCollapsed && (
-              <p className="px-2 text-sm font-bold text-foreground truncate">
+              <p className="hidden md:block px-2 text-sm font-bold text-foreground truncate">
                 {projectTitle ?? "Current Project"}
               </p>
             )}

@@ -146,8 +146,8 @@ const Profile = () => {
     <div className="space-y-8">
       <div className="px-4 md:px-0">
         <BackButton />
-        <h3 className="text-lg font-medium">Profile Information</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="t-h3 font-medium">Profile Information</h3>
+        <p className="t-small text-muted-foreground">
           Manage your account settings and preferences.
         </p>
       </div>
@@ -196,7 +196,7 @@ const Profile = () => {
                   defaultValue={user?.email}
                   disabled
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="t-small text-muted-foreground">
                   Your email address cannot be changed.
                 </p>
               </div>

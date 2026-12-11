@@ -44,8 +44,8 @@ export default function Vetting() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><ShieldCheck className="size-6 text-primary" />Vetting</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="t-h1">Vetting</h1>
+        <p className="t-body text-muted-foreground">
           {officer ? "Review the documents, run the credit check and decide on each new customer." : "Your new clients. A draft stays here until every document is uploaded and you submit it; then it shows Vetting in progress until the vetting team decides. Start one with New client on your page."}
         </p>
       </div>
@@ -56,8 +56,8 @@ export default function Vetting() {
             key={s.key} type="button" aria-pressed={stage === s.key} onClick={() => setStage(stage === s.key ? null : s.key)}
             className={cn("flex items-center justify-between rounded-lg border bg-card p-4 text-left transition-colors hover:bg-muted/50", stage === s.key && "border-primary ring-1 ring-primary")}
           >
-            <span className="flex items-center gap-2 text-sm font-medium"><span className={`size-2.5 rounded-full ${s.dot}`} />{s.label}</span>
-            <span className="text-2xl font-bold tabular-nums">{count(s)}</span>
+            <span className="flex items-center gap-2 t-small font-medium"><span className={`size-2.5 rounded-full ${s.dot}`} />{s.label}</span>
+            <span className="t-h1 font-bold tabular-nums">{count(s)}</span>
           </button>
         ))}
       </div>
@@ -65,10 +65,10 @@ export default function Vetting() {
       <Card className="shadow-md">
         <CardContent className="pt-6">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-[15px]">
+            <table className="w-full min-w-[760px] t-body">
               <thead>
                 <tr className="border-b text-left">
-                  {COLUMNS.map((h) => <th key={h} className="py-2 pr-3 text-sm font-semibold">{h}</th>)}
+                  {COLUMNS.map((h) => <th key={h} className="py-2 pr-3 t-small font-semibold">{h}</th>)}
                 </tr>
               </thead>
               <tbody>

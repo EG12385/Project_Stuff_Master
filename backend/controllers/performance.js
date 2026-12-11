@@ -8,6 +8,7 @@ import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
 import { getCard } from "../libs/metabase.js";
+import { LIVE_BRANCH, bpName, liveClientRows, liveSofRows, liveTotals } from "../libs/commercial-clients.js";
 import { unitKey } from "../libs/operations.js";
 import { canManageRep, canOpenDivision, canViewRepPage, extraRepNames, findRepUser, isRepSelf } from "../libs/performance-access.js";
 import User from "../models/user.js";
@@ -44,6 +45,9 @@ const buildSales = async (division, user, asRep) => {
     division.pack ? DivisionReport.findOne({ division: division.key }, "report.clients report.period").sort({ updatedAt: -1 }).lean() : null,
   ]);
   const cases = seeAllVetting ? allCases : allCases.filter((c) => String(c.createdBy) === String(user._id) || forRep(c.salesRepName));
+  // The commercial divisions read their clients from live billing, the same for everyone (libs/commercial-clients.js); the Excel pack is only the fallback.
+  const live = LIVE_BRANCH[division.key] ? await liveTotals(division.key).catch(() => null) : null;
+  const liveRows = live && asRep ? await liveClientRows(asRep).catch(() => null) : null;
 
   // The reps: those named in v1, plus anyone who appears in the data.
   const reps = new Map();
@@ -56,7 +60,22 @@ const buildSales = async (division, user, asRep) => {
 
   // Billing clients from the latest pack. A rep always sees their own; others need permission to view the pack.
   const packSeen = new Set();
-  for (const [i, c] of (latest?.report?.clients ?? []).entries()) {
+  if (live) {
+    // Counts per rep from billing; a rep's own page also gets the client rows. A BP name is shown under SLiM's spelling of the same rep.
+    for (const l of live.byRep.values()) {
+      const slimName = asRep && norm(bpName(asRep)) === norm(l.name) ? asRep : (division.reps || []).find((n) => norm(bpName(n)) === norm(l.name)) || l.name;
+      const r = rep(slimName);
+      if (!(forRep(slimName) && liveRows)) { r.counts.active += l.active; r.counts.inactive += l.clients - l.active; }
+    }
+    if (asRep && liveRows) {
+      const r = rep(asRep);
+      for (const row of liveRows) {
+        r.clients.push(row); packSeen.add(norm(row.name)); packSeen.add(norm(row.name.replace(/^[A-Za-z0-9]+\s*-\s*/, "")));
+        if (row.status === "Active") r.counts.active++; else r.counts.inactive++;
+      }
+    }
+  }
+  for (const [i, c] of (live ? [] : (latest?.report?.clients ?? [])).entries()) {
     if (!viewPack && norm(c.rep) !== norm(user.name) && !forRep(c.rep)) continue;
     const r = rep(c.rep);
     packSeen.add(norm(c.name));
@@ -70,6 +89,7 @@ const buildSales = async (division, user, asRep) => {
   const onboardedNames = new Set(onboardings.map((o) => norm(o.name)));
   for (const o of onboardings) {
     if (packSeen.has(norm(o.name))) continue; // already shown from billing
+    if (live && !(asRep && liveRows) && o.status !== "New") continue; // live billing already counts the clients that are Active
     const r = rep(o.salesRep);
     r.clients.push({ kind: "onboarding", id: String(o._id), name: o.name, type: o.type || "Not set", status: o.status, accountId: o.accountId || "" });
     if (o.status === "Active") r.counts.active++;
@@ -118,6 +138,8 @@ const buildSales = async (division, user, asRep) => {
     return t;
   }, { clients: 0, active: 0, new: 0, inVetting: 0, ready: 0 });
   totals.newClients = newClients;
+  // Branch totals straight from billing: the same for everyone (a customer linked to two reps counts once). New = onboarding records still marked New.
+  if (live) { totals.clients = live.branch.clients + totals.new; totals.active = live.branch.active; }
   return { totals, reps: list, vettingScope: seeAllVetting ? "all" : "own" };
 };
 
@@ -140,6 +162,21 @@ const repPhotos = async (names) => {
 
 const fail = (res, status, message, extra = {}) => res.status(status).json({ message, ...extra });
 const oops = (res, error) => { console.log(error); res.status(500).json({ message: "Internal server error" }); };
+
+// The three numbers on the Finance card, the same ones the Finance page opens with: orders to be billed, those waiting over 10 days (highlighted) and AB removals outstanding.
+const financeHeadline = async () => {
+  try {
+    const [kpi, ab] = await Promise.all([getCard(427), getCard(440)]);
+    const all = (kpi?.rows || []).find((r) => ["all units", "all"].includes(String(r.unit || "").trim().toLowerCase()));
+    if (!all) return null;
+    const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    return [
+      { label: "To be billed", value: n(all.to_be_billed) },
+      { label: "Over 10 days", value: n(all.to_bill_over_10_days), highlight: true },
+      { label: "AB removals", value: ab?.ok ? (ab.rows || []).length : 0 },
+    ];
+  } catch { return null; }
+};
 
 // The three numbers on the Operations card (counts only, from the live Operations figures; empty when Metabase has no answer).
 const operationsHeadline = async () => {
@@ -166,6 +203,7 @@ const listDivisions = async (req, res) => {
       // Everyone sees the high-level numbers on the landing page; only the people who may open the division get past the card.
       if (d.kind === "sales") item.totals = (await buildSales(d, req.user)).totals;
       if (d.key === "operations") item.headline = await operationsHeadline();
+      if (d.key === "finance") item.headline = await financeHeadline();
       out.push(item);
     }
     res.status(200).json({ divisions: out });
@@ -324,7 +362,9 @@ const getRep = async (req, res) => {
     // This rep's SOFs: those of their billing clients, matched by name (as in v1).
     const strip = (x) => norm(x).replace(/^[a-z0-9]+\s*-\s*/, "");
     const names = new Set((report?.clients ?? []).filter((c) => norm(c.rep) === norm(rep.name)).flatMap((c) => [norm(c.name), strip(c.name)]));
-    const sofs = (report?.sofs ?? []).filter((s) => names.has(norm(s.company)) || names.has(strip(s.company)));
+    // The commercial divisions list the rep's active SOFs from live billing; the pack is only the fallback.
+    const liveSofs = LIVE_BRANCH[d.key] ? await liveSofRows(rep.name).catch(() => null) : null;
+    const sofs = liveSofs ?? (report?.sofs ?? []).filter((s) => names.has(norm(s.company)) || names.has(strip(s.company)));
     const setting = await PerformanceTarget.findOne({ division: d.key, rep: rep.name }).lean();
     const profile = await PerformanceRepProfile.findOne({ rep: rep.name }).lean();
     const repUser = await findRepUser(rep.name);
@@ -343,7 +383,8 @@ const getRep = async (req, res) => {
       account: report?.accounts?.find((a) => norm(a.rep) === norm(rep.name)) ?? null,
       highlight: report?.highlights?.[rep.name] ?? null,
       sofs,
-      sofTotal: report?.sofs?.length ?? 0,
+      sofTotal: liveSofs ? liveSofs.length : report?.sofs?.length ?? 0,
+      sofsLive: !!liveSofs,
     });
   } catch (error) { oops(res, error); }
 };

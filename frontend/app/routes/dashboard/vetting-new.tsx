@@ -46,10 +46,10 @@ export default function VettingNew() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <button type="button" onClick={() => navigate(-1)} className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back</button>
-        <h1 className="text-2xl font-bold">New client</h1>
-        {rep && <p className="text-sm font-medium">For sales rep {rep}</p>}
-        <p className="text-sm text-muted-foreground">Step 1 of 2: who the client is. It is saved as a draft in Vetting. Next you add their signed forms and documents, and submit once everything is uploaded.</p>
+        <button type="button" onClick={() => navigate(-1)} className="mb-1 inline-flex items-center gap-1.5 t-body text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back</button>
+        <h1 className="t-h1">New client</h1>
+        {rep && <p className="t-small font-medium">For sales rep {rep}</p>}
+        <p className="t-body text-muted-foreground">Step 1 of 2: who the client is. It is saved as a draft in Vetting. Next you add their signed forms and documents, and submit once everything is uploaded.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="radiogroup" aria-label="Customer type">
@@ -59,8 +59,8 @@ export default function VettingNew() {
             className={cn("rounded-lg border p-3 text-left transition-colors", t.ready ? "border-primary bg-primary/5" : "cursor-not-allowed opacity-50")}
           >
             <t.icon className="mb-1.5 size-5 text-primary" aria-hidden="true" />
-            <span className="block text-sm font-medium">{t.label}</span>
-            <span className="block text-xs text-muted-foreground">{t.hint}</span>
+            <span className="block t-small font-medium">{t.label}</span>
+            <span className="block t-small text-muted-foreground">{t.hint}</span>
           </button>
         ))}
       </div>
@@ -71,7 +71,7 @@ export default function VettingNew() {
         </CardContent>
       </Card>
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <p className="flex items-start gap-2 t-small text-muted-foreground">
         <FileCheck2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         These details are used for the credit check and are only visible to you and the vetting team. The customer must sign the credit check consent before any search is run.
       </p>

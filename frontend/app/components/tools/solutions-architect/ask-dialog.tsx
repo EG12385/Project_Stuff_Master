@@ -71,7 +71,7 @@ export function AskDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-h-[88vh] overflow-y-auto bg-card sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Ask a Solutions Architect</DialogTitle>
+          <DialogTitle className="t-h1">Ask a Solutions Architect</DialogTitle>
           <DialogDescription>
             About: <span className="font-medium text-foreground">{scenario.title}</span>
           </DialogDescription>
@@ -80,17 +80,17 @@ export function AskDialog({
         {fileName === null ? (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Your question</Label>
+              <Label className="t-small font-medium">Your question</Label>
               <Textarea rows={4} value={question} maxLength={1500} autoFocus
                 placeholder="e.g. The customer has 40 staff and one fibre line. Does this still fit?"
                 onChange={(e) => { setQuestion(e.target.value); setError(""); }} />
-              {error && <p className="text-[13px] text-red-600">{error}</p>}
+              {error && <p className="t-small text-red-600">{error}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Customer (optional)</Label>
+              <Label className="t-small font-medium">Customer (optional)</Label>
               <Input value={customer} maxLength={120} onChange={(e) => setCustomer(e.target.value)} />
             </div>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 t-small text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
               Download the current view and attach it to your email, so the Solutions Architect can see the solution you are evaluating.
               We download it for you when you create the draft. Nothing is sent until you check the email and press Send. Your question and the download are logged for the team that looks after the scenarios, and deleted after 12 months.
             </div>
@@ -101,14 +101,14 @@ export function AskDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+            <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 t-small text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
               <Check className="mt-0.5 size-4 shrink-0" />
               <div className="space-y-1">
                 <p className="font-medium">Your email draft is ready and the PDF was downloaded.</p>
                 <p>Attach <span className="font-medium">{fileName}</span> (it is in your Downloads folder) to the email, check it, and press Send.</p>
               </div>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="t-small text-muted-foreground">
               If the email did not open, use the button below. Your recipient is {to || "not set yet"}; nothing has been sent.
             </p>
             <DialogFooter className="sm:justify-between">

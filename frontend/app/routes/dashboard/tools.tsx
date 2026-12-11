@@ -53,8 +53,8 @@ function ToolCard({ tool }: { tool: ToolInfo }) {
         <div className="h-full w-full max-w-[320px] select-none pointer-events-none"><tool.Art /></div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h2 className="text-lg font-semibold">{tool.name}</h2>
-        <p className="flex-1 text-sm text-muted-foreground">{tool.blurb}</p>
+        <h2 className="t-h2">{tool.name}</h2>
+        <p className="flex-1 t-body text-muted-foreground">{tool.blurb}</p>
         {tool.ready || tool.planning ? (
           <Button asChild className={`mx-auto mt-3 w-full max-w-sm ${tool.ready ? "" : "bg-blue-500 hover:bg-blue-400"}`}>
             <Link to={`/tools?tool=${tool.id}`}>{tool.ready ? "Open" : "Building in Progress!"}</Link>
@@ -88,8 +88,8 @@ function ProductWheelTool({ editing, onEdit, category, onCategory }: {
             : <Button variant="outline" className="gap-1.5" onClick={() => onEdit(true)}><Pencil className="size-4" />Edit products</Button>}
         </div>
       )}
-      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {isError && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
+      {isLoading && <p className="t-small text-muted-foreground">Loading…</p>}
+      {isError && <p className="t-small text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
       {data && (editing && canEdit
         ? <ProductWheelEditor key={category ?? "all"} data={data} initialCategoryId={category} />
         : <ProductWheel data={data} category={category} onCategoryChange={onCategory} />)}
@@ -129,13 +129,13 @@ function SolutionsArchitectTool({ mode, onMode, scenarioId, onSelect }: {
           <Button variant={mode === "view" ? "default" : "outline"} className="gap-1.5" onClick={() => onMode("view")}><Eye className="size-4" />View scenarios</Button>
           <Button variant={mode === "log" ? "default" : "outline"} className="gap-2" onClick={() => onMode("log")}>
             <ClipboardList className="size-4" />Questions log
-            {alerts > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-medium text-white">{alerts}</span>}
+            {alerts > 0 && <span className="rounded-full bg-rose-600 px-1.5 t-small font-medium text-white">{alerts}</span>}
           </Button>
           <Button variant={mode === "edit" ? "default" : "outline"} className="gap-1.5" onClick={() => onMode("edit")}><Pencil className="size-4" />Edit scenarios</Button>
         </div>
       )}
-      {(scenarios.isLoading || wheel.isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {(scenarios.isError || wheel.isError) && <p className="text-sm text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
+      {(scenarios.isLoading || wheel.isLoading) && <p className="t-small text-muted-foreground">Loading…</p>}
+      {(scenarios.isError || wheel.isError) && <p className="t-small text-red-600">The tool could not be loaded. Please refresh and try again.</p>}
       {canEdit && mode === "log" && (
         <div className="rounded-xl border bg-background p-4 md:p-6">
           <RequestsLog data={requests.data} loading={requests.isLoading} failed={requests.isError} />
@@ -194,17 +194,15 @@ export default function Tools() {
   return (
     <div className="space-y-6">
       {/* Pinned to the top so the tool dropdown stays reachable while the page scrolls. */}
-      <div className="sticky top-0 z-20 -mx-2 flex flex-col gap-3 border-b bg-background px-2 py-3 sm:-mx-6 sm:px-6 md:flex-row md:items-start md:justify-between lg:-mx-8 lg:px-8">
+      <div className="sticky top-0 z-20 -mx-2 flex flex-col gap-3 bg-background px-2 py-3 sm:-mx-6 sm:px-6 md:flex-row md:items-start md:justify-between lg:-mx-8 lg:px-8">
         <div>
           {open && (
-            <Link to="/tools" className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <Link to="/tools" className="mb-1 inline-flex items-center gap-1.5 t-body text-muted-foreground hover:text-foreground">
               <ArrowLeft className="size-4" /> All tools
             </Link>
           )}
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Wrench className="size-6 text-primary" /> {open ? open.name : "Tools"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="t-h1">{open ? open.name : "Tools"}</h1>
+          <p className="t-body text-muted-foreground">
             {open ? open.blurb : "Choose a tool to open. More tools are on the way."}
           </p>
         </div>

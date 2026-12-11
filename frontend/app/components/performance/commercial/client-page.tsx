@@ -101,7 +101,7 @@ function ProductWheel({ c, mix }: { c: ClientData; mix: ProductMix }) {
           <text x={C} y={C - 3} textAnchor="middle" fontSize="24" fontWeight="800" fill="currentColor">{mix.used}/{mix.total}</text>
           <text x={C} y={C + 13} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="currentColor" fillOpacity=".7" letterSpacing=".6">IN USE</text>
         </svg>
-        <div className="muted" style={{ textAlign: "center", fontSize: ".8rem" }}>Filled dot = in use, empty dot = not in use. Select a segment to see its products. Other lists what no wheel product matches yet.</div>
+        <div className="muted" style={{ textAlign: "center", fontSize: "var(--fs-sm)" }}>Filled dot = in use, empty dot = not in use. Select a segment to see its products. Other lists what no wheel product matches yet.</div>
       </div>
       <div style={{ flex: "2 1 300px", minWidth: 280 }}>
         <div className="card up" style={{ borderTop: `4px solid ${col(sel)}`, padding: 14 }}>
@@ -159,7 +159,7 @@ function RenewalView({ c }: { c: ClientData }) {
       {all.length ? (
         <div className="card up" style={{ marginTop: 12 }}>
           <div className="ttl">Monthly value ending, next 12 months <small>in rand per month, excl VAT</small></div>
-          <Bars labels={byMonth.map((x) => monthName(x.m).replace(" 20", " "))} unit="" h={170} fs={8.5} series={[{ n: "Ending", c: "#F59E0B", v: byMonth.map((x) => Math.round(x.v)) }]} />
+          <Bars labels={byMonth.map((x) => monthName(x.m).replace(" 20", " "))} unit="" h={170} fs={11} series={[{ n: "Ending", c: "#F59E0B", v: byMonth.map((x) => Math.round(x.v)) }]} />
         </div>
       ) : null}
       <div className="tools" style={{ flexWrap: "wrap", margin: "10px 0" }}>
@@ -194,7 +194,7 @@ function NinjaClientsTable({ c, nc }: { c: ClientData; nc: NinjaClients }) {
       {mix.length ? (
         <div className="card up" style={{ margin: "10px 0" }}>
           <div className="ttl">Where this {c.kind === "reseller" ? "reseller" : "partner"} sells <small>services in Ninja, and how many clients have each</small></div>
-          <Bars labels={mix.map((m) => m.label)} unit="" h={170} fs={8.5} series={[{ n: "Services", c: "#5B85FF", v: mix.map((m) => m.total) }, { n: "Clients with it", c: "#A58CFF", v: mix.map((m) => m.clients) }]} />
+          <Bars labels={mix.map((m) => m.label)} unit="" h={170} fs={11} series={[{ n: "Services", c: "#5B85FF", v: mix.map((m) => m.total) }, { n: "Clients with it", c: "#A58CFF", v: mix.map((m) => m.clients) }]} />
         </div>
       ) : <Note>None of these clients has a service recorded in Ninja yet.</Note>}
       <Tbl
@@ -275,8 +275,8 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, alignItems: "start" }}>
             <div className="card up">
               <div className="ttl">When SOFs expire <small>number of SOFs</small></div>
-              <Bars labels={c.expiry.map((e) => e.label.replace(" months", "m").replace("Month to month", "M2M"))} unit="" h={170} fs={8.5} series={[{ n: "SOFs", c: "#47CD9B", v: c.expiry.map((e) => e.count) }]} />
-              <div className="muted" style={{ fontSize: 12 }}>M2M = month to month, no term to chase.</div>
+              <Bars labels={c.expiry.map((e) => e.label.replace(" months", "m").replace("Month to month", "M2M"))} unit="" h={170} fs={11} series={[{ n: "SOFs", c: "#47CD9B", v: c.expiry.map((e) => e.count) }]} />
+              <div className="muted" style={{ fontSize: "var(--fs-sm)" }}>M2M = month to month, no term to chase.</div>
             </div>
             <div className="card up">
               <div className="ttl">Monthly billing by service type <small>{rand(totalSpend)}</small></div>
@@ -284,7 +284,7 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
             </div>
             <div className="card up">
               <div className="ttl">SOFs signed by year <small>still active</small></div>
-              {c.signedByYear.length ? <><Bars labels={c.signedByYear.map((y) => y.year)} unit="" h={170} fs={8.5} series={[{ n: "SOFs", c: "#5B85FF", v: c.signedByYear.map((y) => y.count) }]} /></> : <Note>No SOFs.</Note>}
+              {c.signedByYear.length ? <><Bars labels={c.signedByYear.map((y) => y.year)} unit="" h={170} fs={11} series={[{ n: "SOFs", c: "#5B85FF", v: c.signedByYear.map((y) => y.count) }]} /></> : <Note>No SOFs.</Note>}
             </div>
           </div>
         </div>
@@ -370,7 +370,7 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
               </Kpis>
               <div className="card up" style={{ marginTop: 14 }}>
                 <div className="ttl">Voice billed by month <small>in rand, excl VAT</small></div>
-                <Bars labels={v.months.slice(-14).map((x) => monthName(x.month).replace(" 20", " "))} unit="" h={170} fs={8.5} series={[{ n: "Voice calls", c: "#A58CFF", v: v.months.slice(-14).map((x) => x.calls) }, { n: "DID usage", c: "#5B85FF", v: v.months.slice(-14).map((x) => x.dids) }]} />
+                <Bars labels={v.months.slice(-14).map((x) => monthName(x.month).replace(" 20", " "))} unit="" h={170} fs={11} series={[{ n: "Voice calls", c: "#A58CFF", v: v.months.slice(-14).map((x) => x.calls) }, { n: "DID usage", c: "#5B85FF", v: v.months.slice(-14).map((x) => x.dids) }]} />
               </div>
               <Dl title="Voice invoices" count={shown(v.invoices.length, v.invoices.length)}>
                 <Tbl

@@ -67,7 +67,7 @@ export function PictureSettings({ user }: { user: User }) {
             {hasPhoto && <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={saveProfile.isPending} onClick={() => savePhoto("", "Photo removed")}><Trash2 className="size-4" aria-hidden="true" />Remove photo</Button>}
             {!hasPhoto && chosen && <Button type="button" size="sm" variant="outline" disabled={saveAvatar.isPending} onClick={() => choose("", "Avatar removed")}>Use my initial instead</Button>}
           </div>
-          <p className="text-xs text-muted-foreground">Your picture shows next to your name across SLiM: the top bar, comments and the Performance pages. Leave it empty to show your initial. Performance pages use an automatic character until you choose one.</p>
+          <p className="t-small text-muted-foreground">Your picture shows next to your name across SLiM: the top bar, comments and the Performance pages. Leave it empty to show your initial. Performance pages use an automatic character until you choose one.</p>
         </div>
       </div>
 
@@ -77,7 +77,7 @@ export function PictureSettings({ user }: { user: User }) {
         <div className={`max-h-[52vh] space-y-3 overflow-y-auto p-1 ${hasPhoto ? "pointer-events-none opacity-40" : ""}`} aria-disabled={hasPhoto}>
           {groups.map((grp) => (
             <div key={grp.title}>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">{grp.title}</p>
+              <p className="mb-1.5 t-small font-medium text-muted-foreground">{grp.title}</p>
               <div className="grid grid-cols-6 gap-3 sm:grid-cols-8 lg:grid-cols-12" role="radiogroup" aria-label={grp.title}>
                 {grp.ids.map((id) => (
                   <button

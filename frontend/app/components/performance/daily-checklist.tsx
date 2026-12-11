@@ -39,7 +39,7 @@ export function DailyChecklist({ id, title, when, source, items, file, onClose }
     <div className="sec" id={id}>
       <div className="hd">{title} <span className="badge" style={{ marginLeft: 8 }}>{items.filter((i) => done.has(i.task)).length} of {items.length} done</span></div>
       <p className="gia-stamp" style={{ marginBottom: 2 }}><b>{stamp}</b></p>
-      <p className="muted" style={{ fontSize: ".8rem", margin: "0 0 10px" }}>{note}</p>
+      <p className="muted" style={{ fontSize: "var(--fs-sm)", margin: "0 0 10px" }}>{note}</p>
       <div className="tools">
         <button type="button" className="pill xl" style={{ marginLeft: 0 }} onClick={doExcel} disabled={!items.length}><FileSpreadsheet size={14} aria-hidden />Export to Excel</button>
         <button type="button" className="pill xl" style={{ marginLeft: 0 }} onClick={() => printList(title, `${stamp}. ${note}`, items)} disabled={!items.length}><Printer size={14} aria-hidden />Print / save as PDF</button>

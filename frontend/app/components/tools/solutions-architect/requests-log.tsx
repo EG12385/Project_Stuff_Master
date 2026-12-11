@@ -33,12 +33,12 @@ function Progress({ history, threshold, retentionMonths }: { history: HistoryRow
     <section className="space-y-3">
       <div>
         <h3 className="font-semibold">Progress over time</h3>
-        <p className="text-xs text-muted-foreground">
+        <p className="t-small text-muted-foreground">
           Monthly counts only (no names, no questions), kept so improvement can be measured.
         </p>
       </div>
 
-      <ul className="space-y-1.5 rounded-lg border bg-card p-3 text-sm">
+      <ul className="space-y-1.5 rounded-lg border bg-card p-3 t-small">
         {totals.map((t) => (
           <li key={t.month} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3">
             <span className="text-muted-foreground">{monthLabel(t.month)}</span>
@@ -50,9 +50,9 @@ function Progress({ history, threshold, retentionMonths }: { history: HistoryRow
 
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full t-small">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
+              <tr className="border-b text-left t-small text-muted-foreground">
                 <th className="px-3 py-2 font-medium">Questions per scenario</th>
                 {lastMonths.map((m) => <th key={m} className="px-3 py-2 text-right font-medium">{monthLabel(m)}</th>)}
               </tr>
@@ -76,15 +76,15 @@ function Progress({ history, threshold, retentionMonths }: { history: HistoryRow
 }
 
 export function RequestsLog({ data, loading, failed }: { data?: RequestsData; loading: boolean; failed: boolean }) {
-  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (failed || !data) return <p className="text-sm text-red-600">The log could not be loaded. Please refresh and try again.</p>;
+  if (loading) return <p className="t-small text-muted-foreground">Loading…</p>;
+  if (failed || !data) return <p className="t-small text-red-600">The log could not be loaded. Please refresh and try again.</p>;
 
   const flagged = data.summary.filter((s) => s.flagged);
   const similar = data.similar ?? [];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
+      <div className="flex items-start gap-2.5 rounded-lg border bg-muted/30 p-3 t-small text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" />
         <p>
           Questions are tracked to identify training needs and gaps in our knowledge base. Each entry is deleted {data.retentionMonths ?? 12} months after it is logged,
@@ -93,7 +93,7 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
       </div>
 
       {data.entries.some((e) => e.demo) && (
-        <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+        <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 t-small text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
           <span className="font-semibold">Demo entries are included</span> so you can see how the flags work. They are marked Demo and are never counted in the monthly archive.
         </p>
       )}
@@ -104,10 +104,10 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
 
           {flagged.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-sm">
+              <p className="t-small">
                 These scenarios were asked about {data.threshold} or more times in the last {data.windowDays} days. The team may need training on them, or the scenario may need to be clearer.
               </p>
-              <ul className="space-y-1 text-sm">
+              <ul className="space-y-1 t-small">
                 {flagged.map((s) => (
                   <li key={s.scenarioId}><span className="font-medium">{s.title}</span>: asked {s.asks} times by {s.people} {s.people === 1 ? "person" : "people"}, last on {when(s.lastAskedAt)}</li>
                 ))}
@@ -117,16 +117,16 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
 
           {similar.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-medium">Questions that keep coming up</p>
-              <p className="text-sm">
+              <p className="t-small font-medium">Questions that keep coming up</p>
+              <p className="t-small">
                 The same words appear in questions from different people in the last {data.windowDays} days. A short training session, or a clearer answer in the scenarios, may help.
               </p>
               <ul className="space-y-2">
                 {similar.map((t) => (
-                  <li key={t.terms.join("|")} className="rounded-md border border-rose-200 bg-white/60 p-3 text-sm dark:border-rose-900 dark:bg-transparent">
+                  <li key={t.terms.join("|")} className="rounded-md border border-rose-200 bg-white/60 p-3 t-small dark:border-rose-900 dark:bg-transparent">
                     <p><span className="font-medium">“{t.terms.join(", ")}”</span>: {t.count} questions from {t.people} people, last on {when(t.lastAt)}</p>
-                    {t.scenarios.length > 0 && <p className="text-xs">In: {t.scenarios.join(", ")}</p>}
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">{t.examples.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                    {t.scenarios.length > 0 && <p className="t-small">In: {t.scenarios.join(", ")}</p>}
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 t-small">{t.examples.map((x, i) => <li key={i}>{x}</li>)}</ul>
                   </li>
                 ))}
               </ul>
@@ -134,7 +134,7 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
           )}
         </div>
       ) : (
-        <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
+        <p className="rounded-lg border bg-muted/30 p-3 t-small text-muted-foreground">
           Nothing to flag. No scenario, and no topic in the questions, has come up {data.threshold} or more times in the last {data.windowDays} days.
         </p>
       )}
@@ -142,7 +142,7 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
       {data.summary.length > 0 && (
         <section className="space-y-2">
           <h3 className="font-semibold">Asked in the last {data.windowDays} days</h3>
-          <ul className="divide-y rounded-lg border bg-card text-sm">
+          <ul className="divide-y rounded-lg border bg-card t-small">
             {data.summary.map((s) => (
               <li key={s.scenarioId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                 <span className="flex-1 font-medium">{s.title}</span>
@@ -159,26 +159,26 @@ export function RequestsLog({ data, loading, failed }: { data?: RequestsData; lo
       <section className="space-y-2">
         <h3 className="font-semibold">Latest activity</h3>
         {data.entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing has been asked or downloaded yet.</p>
+          <p className="t-small text-muted-foreground">Nothing has been asked or downloaded yet.</p>
         ) : (
-          <ul className="divide-y rounded-lg border bg-card text-sm">
+          <ul className="divide-y rounded-lg border bg-card t-small">
             {data.entries.map((e) => (
               <li key={e.id} className="space-y-1 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {e.type === "ask"
-                    ? <span className="inline-flex items-center gap-1 text-xs font-medium"><MessageSquare className="size-3.5" />Question</span>
-                    : <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Download className="size-3.5" />PDF downloaded</span>}
+                    ? <span className="inline-flex items-center gap-1 t-small font-medium"><MessageSquare className="size-3.5" />Question</span>
+                    : <span className="inline-flex items-center gap-1 t-small font-medium text-muted-foreground"><Download className="size-3.5" />PDF downloaded</span>}
                   <span className="font-medium">{e.scenarioTitle}</span>
                   {e.demo && <Badge variant="outline" className="border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200">Demo</Badge>}
                   <span className="text-muted-foreground">by {e.askedBy || "unknown"}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">{when(e.at)}</span>
+                  <span className="ml-auto t-small text-muted-foreground">{when(e.at)}</span>
                 </div>
                 {e.question && <p className="whitespace-pre-line">{e.question}</p>}
               </li>
             ))}
           </ul>
         )}
-        {data.entries.length >= 300 && <p className="text-xs text-muted-foreground">Showing the latest 300 entries.</p>}
+        {data.entries.length >= 300 && <p className="t-small text-muted-foreground">Showing the latest 300 entries.</p>}
       </section>
     </div>
   );

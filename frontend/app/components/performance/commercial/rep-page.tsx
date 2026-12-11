@@ -181,8 +181,8 @@ export function CommercialRepPage({ divisionKey, rep }: { divisionKey: string; r
       {clientsOpen && c1 && <PackClientsPanel rep={c1.rep} divisionKey={c1.division.key} accent={accent} isOfficer={isAdmin} onboardUrl={onboardUrl} onClose={closeClients} />}
       {sofsOpen && c1 && (
         <PackSofPanel
-          sofs={c1.sofs} title={`${first} — SOF List`} total={c1.sofTotal} asOf={c1.pack?.importedAt ?? new Date().toISOString()}
-          source={c1.pack ? `Refreshed monthly from the billing system. Pack: ${c1.pack.period}.` : "No data yet."} accent={accent} onClose={() => setSofsOpen(false)}
+          sofs={c1.sofs} title={`${first} — SOF List`} total={c1.sofTotal} asOf={c1.sofsLive ? new Date().toISOString() : c1.pack?.importedAt ?? new Date().toISOString()}
+          source={c1.sofsLive ? "Live from the billing system: the active SOFs of this rep's clients." : c1.pack ? `Refreshed monthly from the billing system. Pack: ${c1.pack.period}.` : "No data yet."} accent={accent} onClose={() => setSofsOpen(false)}
         />
       )}
     </div>

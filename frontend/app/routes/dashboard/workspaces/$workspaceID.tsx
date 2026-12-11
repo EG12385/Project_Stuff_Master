@@ -25,7 +25,7 @@ const WorkspaceLayout = () => {
 
   return (
     <div className="space-y-6">
-      <div className="border-b pb-4">
+      <div className="pb-2">
         <h1 className="text-2xl font-bold">{workspace.name}</h1>
         <p className="text-muted-foreground">
           {workspace.description || "No description"}

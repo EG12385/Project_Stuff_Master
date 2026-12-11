@@ -45,8 +45,6 @@ export const DEFAULT_RULES = {
     pace: { label: "Behind the monthly pace", amber: 100, red: 50, low: true }, // % of expected pace achieved
     repsUnder: { label: "Reps under pace", amber: 1, red: 3 },
     quotes30: { label: "Quotes older than 30 days", amber: 5, red: 15 },
-    red: { label: "Red tickets in the pipeline", amber: 1, red: 5 },
-    stagnant: { label: "Stagnant tickets in the pipeline", amber: 1, red: 5 },
   },
   projects: {
     highRisk: { label: "Projects marked High Risk", amber: 1, red: 2 },
@@ -72,11 +70,12 @@ export const levelOf = (value, rule) => {
 };
 
 // Builds the flagged list: only numbers that reach a limit appear. Sorted worst first.
-const flag = (items) => items
+// `ordered`: keep the items in the order given (the Commercial cards list them in a fixed order) instead of worst first.
+const flag = (items, ordered = false) => items
   .map(({ label, count, rule, hint, level, unit }) => ({ label, count, unit, hint, level: level ?? levelOf(count, rule), keep: !!rule?.low || level != null }))
   .filter((x) => x.level && (x.count > 0 || x.keep))
   .map(({ keep, ...x }) => x)
-  .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || b.count - a.count);
+  .sort((a, b) => (ordered ? 0 : LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || b.count - a.count));
 
 const statusOf = (attention, hasData = true) => (!hasData ? "grey" : attention.some((a) => a.level === "red") ? "red" : attention.length ? "amber" : "green");
 
@@ -198,16 +197,15 @@ export const buildCommercial = ({ branches, reps, quotes, pipelines, sales }, br
   const under = mine.filter((r) => r.status === "UNDER").length;
   const open = (quotes || []).filter((q) => q.branch === branch);
   const old = open.filter((q) => n(q.age_days) > 30).length;
-  const p = (pipelines || []).find((r) => r.pipeline === pipeline) || {};
   const hasTarget = b.target != null && n(b.target) > 0;
   const noSales = n(b.new_mrc) === 0 && n(b.total_mrc) === 0; // no sales yet this month: grey, not red
   const attention = flag([
-    ...(hasTarget && !noSales ? [{ label: rules.pace.label, count: Math.round(n(b.pct_pace)), unit: "%", rule: rules.pace, hint: `${n(b.pct_pace)}% of where the month should be` }] : []),
-    ...(mine.length > 1 ? [{ label: rules.repsUnder.label, count: under, rule: rules.repsUnder }] : []), // a branch with one rep is not broken down (it would name a person)
+    // The agreed list, in this order: how far behind the monthly pace, quotes older than 30 days, reps under pace.
+    // Tickets are not listed on the Commercial cards (they are not worked in these divisions).
+    ...(hasTarget && !noSales && n(b.pct_pace) < 100 ? [{ label: rules.pace.label, count: Math.round(100 - n(b.pct_pace)), unit: "%", level: levelOf(n(b.pct_pace), rules.pace), hint: `at ${n(b.pct_pace)}% of where the month should be` }] : []),
     { label: rules.quotes30.label, count: old, rule: rules.quotes30 },
-    { label: rules.red.label, count: n(p.red), rule: rules.red },
-    { label: rules.stagnant.label, count: n(p.stagnant), rule: rules.stagnant },
-  ]);
+    ...(mine.length > 1 ? [{ label: rules.repsUnder.label, count: under, rule: rules.repsUnder }] : []), // a branch with one rep (Enterprise) has no reps-under-pace line
+  ], true);
   const left = sales ? Math.max(0, n(sales.days_in_month) - n(sales.days_elapsed)) : null;
   return {
     status: noSales && !attention.length ? "grey" : statusOf(attention),
@@ -221,7 +219,6 @@ export const buildCommercial = ({ branches, reps, quotes, pipelines, sales }, br
     attention,
     upcoming: [
       ...(left != null ? [{ label: "Days left this month", count: left }] : []),
-      { label: "Open tickets in the pipeline", count: n(p.open) },
     ].filter((u) => u.count > 0),
   };
 };
@@ -285,6 +282,6 @@ export const buildDashboard = (data, slim, { rules = DEFAULT_RULES, now = new Da
   // Needs attention today: each division's worst flag, in the same order as the cards. Every division with a flag is listed.
   const today = divisions
     .filter((c) => c.attention.length)
-    .map((c) => ({ key: c.key, division: c.title, view: c.view, ...c.attention[0] }));
+    .map((c) => ({ key: c.key, division: c.title, view: c.view, ...(c.attention.find((a) => a.level === "red") || c.attention[0]) }));
   return { divisions, today };
 };

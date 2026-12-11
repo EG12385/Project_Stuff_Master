@@ -24,14 +24,14 @@ export const MyAccessCard = () => {
 
   const RequestState = ({ it }: { it: AccessItem }) => {
     const r = it.request;
-    if (!it.requestable) return <span className="text-xs text-muted-foreground">{it.note}</span>;
+    if (!it.requestable) return <span className="t-small text-muted-foreground">{it.note}</span>;
     if (r?.status === "pending") {
-      return <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"><Clock className="size-3.5" />Requested on {when(r.createdAt)}. Waiting for the Super Admin.</span>;
+      return <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 t-small font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"><Clock className="size-3.5" />Requested on {when(r.createdAt)}. Waiting for the Super Admin.</span>;
     }
     return (
       <div className="space-y-2">
         {r?.status === "declined" && (
-          <p className="flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-900 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-200">
+          <p className="flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50 p-2 t-small text-red-900 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-200">
             <XCircle className="mt-0.5 size-3.5 shrink-0" />
             <span>Declined on {when(r.decidedAt)}{r.decidedByName ? ` by ${r.decidedByName}` : ""}: {r.declineLabel}.{r.declineNote ? ` ${r.declineNote}` : ""}</span>
           </p>
@@ -57,15 +57,15 @@ export const MyAccessCard = () => {
       if (!list.length) return null;
       return (
         <div key={g} className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g}</p>
+          <p className="t-small font-semibold uppercase tracking-wide text-muted-foreground">{g}</p>
           <ul className="space-y-2">
             {list.map((it) => (
               <li key={it.key} className="rounded-md border p-3">
                 <div className="flex items-start gap-2">
                   {kind === "yes" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-sm font-semibold">{it.label}</p>
-                    <p className="text-xs text-muted-foreground">{it.what}</p>
+                    <p className="t-small font-semibold">{it.label}</p>
+                    <p className="t-small text-muted-foreground">{it.what}</p>
                     {kind === "no" && <RequestState it={it} />}
                   </div>
                 </div>
@@ -87,12 +87,12 @@ export const MyAccessCard = () => {
         {data && (
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-4">
-              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">You can access</p>
+              <p className="t-small font-semibold text-emerald-700 dark:text-emerald-400">You can access</p>
               {section(data.allowed, "yes")}
             </div>
             <div className="space-y-4">
-              <p className="text-sm font-semibold text-muted-foreground">You cannot access</p>
-              {data.notAllowed.length === 0 ? <p className="text-sm text-muted-foreground">Nothing is closed to you.</p> : section(data.notAllowed, "no")}
+              <p className="t-small font-semibold text-muted-foreground">You cannot access</p>
+              {data.notAllowed.length === 0 ? <p className="t-small text-muted-foreground">Nothing is closed to you.</p> : section(data.notAllowed, "no")}
             </div>
           </div>
         )}

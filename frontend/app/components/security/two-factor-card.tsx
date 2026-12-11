@@ -35,7 +35,7 @@ const RecoveryCodes = ({ codes, onDone }: { codes: string[]; onDone: () => void 
           Save these recovery codes now. They are shown only once. Each one works one time if you lose your phone.
         </AlertDescription>
       </Alert>
-      <div className="grid grid-cols-2 gap-2 rounded-md border bg-muted/40 p-3 font-mono text-sm">
+      <div className="grid grid-cols-2 gap-2 rounded-md border bg-muted/40 p-3 font-mono t-small">
         {codes.map((c) => <span key={c}>{c}</span>)}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -111,14 +111,14 @@ export const TwoFactorCard = () => {
 
         {pending && (
           <div className="space-y-4">
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <ol className="list-decimal space-y-1 pl-5 t-small text-muted-foreground">
               <li>Open your authenticator app and choose to add an account.</li>
               <li>Scan this QR code, or type the key in by hand.</li>
               <li>Type the 6-digit code the app shows, then press Turn on.</li>
             </ol>
             <div className="flex flex-wrap items-center gap-4">
               <img src={pending.qr} alt="QR code for your authenticator app" className="h-[180px] w-[180px] rounded-md border bg-white p-1" />
-              <div className="text-sm">
+              <div className="t-small">
                 <p className="text-muted-foreground">Key to type in by hand</p>
                 <p className="select-all break-all font-mono">{pending.secret.replace(/(.{4})/g, "$1 ").trim()}</p>
               </div>
@@ -138,7 +138,7 @@ export const TwoFactorCard = () => {
 
         {st?.enabled && !codes && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="t-small text-muted-foreground">
               Turned on{st.enabledAt ? ` on ${new Date(st.enabledAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.
               {" "}You have {st.recoveryLeft} recovery code{st.recoveryLeft === 1 ? "" : "s"} left.
             </p>

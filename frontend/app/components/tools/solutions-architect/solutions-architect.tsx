@@ -27,7 +27,7 @@ export const updatedText = (s: Pick<Scenario, "updatedAt" | "updatedBy">) =>
     ? `Last updated ${new Date(s.updatedAt).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} by ${s.updatedBy ?? "starter draft (not edited yet)"}`
     : "";
 export const UpdatedLine = ({ s, className = "" }: { s: Pick<Scenario, "updatedAt" | "updatedBy">; className?: string }) =>
-  s.updatedAt ? <p className={`text-xs text-muted-foreground ${className}`}>{updatedText(s)}</p> : null;
+  s.updatedAt ? <p className={`t-small text-muted-foreground ${className}`}>{updatedText(s)}</p> : null;
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-2 rounded-xl border bg-card p-5">
@@ -39,7 +39,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const Bullets = ({ items, ordered }: { items: string[]; ordered?: boolean }) => {
   const L = ordered ? "ol" : "ul";
   return (
-    <L className={`space-y-1.5 pl-5 text-sm ${ordered ? "list-decimal" : "list-disc"}`}>
+    <L className={`space-y-1.5 pl-5 t-small ${ordered ? "list-decimal" : "list-disc"}`}>
       {items.map((t, i) => <li key={i}>{t}</li>)}
     </L>
   );
@@ -52,11 +52,11 @@ function Products({ refs, products, muted }: { refs: ProductRef[]; products: Pro
         const p = products[r.productId];
         return (
           <li key={r.productId} className={`rounded-lg border p-3 ${muted ? "bg-muted/40" : "bg-background"}`}>
-            <p className="text-sm font-medium">
+            <p className="t-small font-medium">
               {p?.name ?? r.productId}
-              {p && <span className="ml-2 text-xs font-normal text-muted-foreground">{p.category}</span>}
+              {p && <span className="ml-2 t-small font-normal text-muted-foreground">{p.category}</span>}
             </p>
-            {r.why && <p className="mt-1 text-sm text-muted-foreground">{r.why}</p>}
+            {r.why && <p className="mt-1 t-small text-muted-foreground">{r.why}</p>}
           </li>
         );
       })}
@@ -76,20 +76,20 @@ function ScenarioDetail({ s, products, contact, onBack }: { s: Scenario; product
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-semibold">{s.title}</h2>
+          <h2 className="t-h2 font-semibold">{s.title}</h2>
           <StatusBadge status={s.status} />
         </div>
-        {s.customerType && <p className="text-sm text-muted-foreground">{s.customerType}</p>}
-        {s.situation && <p className="text-sm">“{s.situation}”</p>}
-        {s.profile && <p className="text-sm text-muted-foreground">{s.profile}</p>}
+        {s.customerType && <p className="t-small text-muted-foreground">{s.customerType}</p>}
+        {s.situation && <p className="t-small">“{s.situation}”</p>}
+        {s.profile && <p className="t-small text-muted-foreground">{s.profile}</p>}
       </div>
 
       {s.questionsToAsk.length > 0 && <Section title="Questions to ask"><Bullets ordered items={s.questionsToAsk} /></Section>}
 
       {(s.core.length > 0 || s.optional.length > 0) && (
         <Section title="Suggested solution">
-          {s.core.length > 0 && <div className="space-y-2"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Core</p><Products refs={s.core} products={products} /></div>}
-          {s.optional.length > 0 && <div className="space-y-2 pt-2"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Optional add-ons</p><Products muted refs={s.optional} products={products} /></div>}
+          {s.core.length > 0 && <div className="space-y-2"><p className="t-small font-medium uppercase tracking-wide text-muted-foreground">Core</p><Products refs={s.core} products={products} /></div>}
+          {s.optional.length > 0 && <div className="space-y-2 pt-2"><p className="t-small font-medium uppercase tracking-wide text-muted-foreground">Optional add-ons</p><Products muted refs={s.optional} products={products} /></div>}
         </Section>
       )}
 
@@ -100,9 +100,9 @@ function ScenarioDetail({ s, products, contact, onBack }: { s: Scenario; product
 
       <Section title="Expert advice">
         {s.status === "under_review" ? (
-          <p className="text-sm text-muted-foreground">Under review. An ICTGlobe Solutions Architect is still checking this scenario, so treat it as a guide and confirm before quoting.</p>
+          <p className="t-small text-muted-foreground">Under review. An ICTGlobe Solutions Architect is still checking this scenario, so treat it as a guide and confirm before quoting.</p>
         ) : (
-          <p className="whitespace-pre-line text-sm">{s.expertAdvice || "Approved by an ICTGlobe Solutions Architect."}</p>
+          <p className="whitespace-pre-line t-small">{s.expertAdvice || "Approved by an ICTGlobe Solutions Architect."}</p>
         )}
       </Section>
 
@@ -131,7 +131,7 @@ export function SolutionsArchitect({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 t-small text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
         These scenarios are being reviewed by an ICTGlobe Solutions Architect. Use them only as a guide and confirm with a solutions architect or product specialist before quoting.
       </div>
 
@@ -141,7 +141,7 @@ export function SolutionsArchitect({
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="t-small text-muted-foreground">
           {data.scenarios.length === 0 ? "No scenarios yet." : "No scenarios match that search."}
         </p>
       ) : (
@@ -153,11 +153,11 @@ export function SolutionsArchitect({
                 <h2 className="font-semibold">{s.title}</h2>
                 <StatusBadge status={s.status} />
               </div>
-              {s.customerType && <p className="text-xs text-muted-foreground">{s.customerType}</p>}
-              {s.situation && <p className="text-sm text-muted-foreground">“{s.situation}”</p>}
+              {s.customerType && <p className="t-small text-muted-foreground">{s.customerType}</p>}
+              {s.situation && <p className="t-small text-muted-foreground">“{s.situation}”</p>}
               {s.core.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  {s.core.map((r) => <span key={r.productId} className="rounded-full border bg-muted px-2.5 py-0.5 text-xs">{products[r.productId]?.name ?? r.productId}</span>)}
+                  {s.core.map((r) => <span key={r.productId} className="rounded-full border bg-muted px-2.5 py-0.5 t-small">{products[r.productId]?.name ?? r.productId}</span>)}
                 </div>
               )}
               <UpdatedLine s={s} className="mt-auto pt-2" />
@@ -166,7 +166,7 @@ export function SolutionsArchitect({
         </div>
       )}
       {data.lastUpdated && (
-        <p className="text-xs text-muted-foreground">
+        <p className="t-small text-muted-foreground">
           Last updated {new Date(data.lastUpdated.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{data.lastUpdated.by ? ` by ${data.lastUpdated.by}` : ""}.
         </p>
       )}
