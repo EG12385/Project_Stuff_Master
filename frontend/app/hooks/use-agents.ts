@@ -204,3 +204,9 @@ export const useDeleteKnowledge = (slug: string) => {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: string) => deleteData(`/tools/agents/${slug}/knowledge/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: knowledgeKey(slug) }); qc.invalidateQueries({ queryKey: CHANGES_KEY }); } });
 };
+
+/* ---- "Which agent should I ask?": describe the need, get the best one to three agents back ---- */
+export interface AgentSuggestion { id: string; name: string; role: string; colorId: string; fit: string; reason: string; matched: string[]; available: boolean; note: string; readsClientData: boolean }
+export interface AgentSuggestReply { ok: boolean; blocked?: boolean; none?: boolean; message?: string; picks?: AgentSuggestion[] }
+export const useSuggestAgent = () =>
+  useMutation({ mutationFn: (need: string) => postData<AgentSuggestReply>("/tools/agents/suggest", { need }) });

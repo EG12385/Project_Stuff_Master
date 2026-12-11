@@ -74,7 +74,7 @@ const STOPWORDS = new Set((
 ).split(" "));
 
 // Words as the matcher sees them: lower case, no accents, plural "s" removed ("lines" matches "line").
-const words = (text) =>
+export const words = (text) =>
   tidy(text).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
 
 // Everyday words reps use that are not the product's own words. When the phrase is in the question, the words after it are

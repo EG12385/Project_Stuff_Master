@@ -8,7 +8,7 @@ import {
   updateProductCategory,
   updateProductSettings,
 } from "../controllers/tools-product-wheel.js";
-import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, getModels, createAgent, updateAgent } from "../controllers/tools-agents.js";
+import { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, suggestAgent, getModels, createAgent, updateAgent } from "../controllers/tools-agents.js";
 import { AGENT_COLORS, AGENT_ICONS } from "../libs/agent-palette.js";
 import { STATUS_KEYS } from "../agents/07-agent-config.js";
 import { askAgent, getRuns } from "../controllers/tools-agent-chat.js";
@@ -190,6 +190,7 @@ router.put("/agents/:slug/knowledge/:id", ...staff, validateRequest({ params: kn
 router.post("/agents/:slug/knowledge/:id/refresh", ...staff, validateRequest({ params: knowledgeId }), refreshKnowledge);
 router.delete("/agents/:slug/knowledge/:id", ...staff, validateRequest({ params: knowledgeId }), deleteKnowledge);
 router.get("/agents", ...staff, getAgents);
+router.post("/agents/suggest", ...staff, validateRequest({ body: z.object({ need: text(600) }).strict() }), suggestAgent);
 router.post("/agents", ...staff, validateRequest({ body: agentBody }), createAgent);
 router.put("/agents/:slug", ...staff, validateRequest({ params: z.object({ slug }), body: agentBody }), updateAgent);
 /* ---------------- Globe Intelligent Agents: ratings ---------------- */

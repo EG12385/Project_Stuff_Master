@@ -8,6 +8,7 @@ import { isAdminTier } from "../libs/authz.js";
 import Agent from "../models/tools-agent.js";
 import { STATUS, statusMessage, checkLineOf } from "../agents/07-agent-config.js";
 import { availableModels, isModelAvailable } from "../agents/08-available-models.js";
+import { suggestAgents } from "../agents/12-suggest.js";
 
 // Who may read the ratings: admin tier, or the Special Permission "agents:manage" (granted by a Super
 // Admin in Members). Any staff member can leave a rating.
@@ -222,6 +223,19 @@ const toApiAgent = (a, user) => {
   };
 };
 
+// "Which agent should I ask?": a person describes the need, the best one to three agents come back with a reason (agents/12-suggest.js).
+const suggestAgent = async (req, res) => {
+  try {
+    const all = await Agent.find().lean();
+    const r = suggestAgents(req.body.need, all);
+    if (!r.ok) return res.status(r.blocked ? 200 : 400).json(r);
+    res.status(200).json(r);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 const getAgents = async (req, res) => {
   try {
     const all = await Agent.find().sort({ order: 1, createdAt: 1 }).lean();
@@ -353,4 +367,4 @@ const updateAgent = async (req, res) => {
   }
 };
 
-export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, getModels, createAgent, updateAgent, toApiAgent };
+export { postFeedback, getFeedback, getChanges, addChange, deleteChange, exportCsv, getAgents, suggestAgent, getModels, createAgent, updateAgent, toApiAgent };
