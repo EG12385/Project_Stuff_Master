@@ -71,6 +71,17 @@ export const CARDS = {
   464: { name: "Finance - New and closed by period", ttl: 10, period: true },
   488: { name: "Finance - Tickets closed by staff member", ttl: 10, period: true }, // created in Metabase 2026-12-09 (id 488, "FCC - Tickets closed by staff member"; takes the same `period` setting as 464)
   489: { name: "FCC - Tickets closed list by staff member", ttl: 10 }, // created in Metabase 2026-12-09 (SQL in data/metabase/): the last 70 days; only fetched for a Finance staff page
+  // Created 2026-12-14 for the Channel and Direct Support pages (SQL in backend/data/metabase/, files "SUP - ..."). Our own questions: no copies.
+  556: { name: "SUP - Open tickets (engine)", ttl: 5 },
+  557: { name: "SUP - Held in other desks", ttl: 10 },
+  558: { name: "SUP - Activity by period", ttl: 5 },
+  559: { name: "SUP - Tasks open", ttl: 10 },
+  560: { name: "SUP - Tickets closed by staff member", ttl: 10, period: true },
+  561: { name: "SUP - Tickets closed list", ttl: 10 }, // only fetched for a Support staff page
+  562: { name: "SUP - Hotspots 30 days", ttl: 30 },
+  563: { name: "SUP - Hand-offs 30 days", ttl: 30 },
+  564: { name: "SUP - Who moves tickets on 30 days", ttl: 30 },
+  565: { name: "SUP - Daily created and resolved", ttl: 15 },
   // Created 2026-12-08 for the Operations page (SQL in backend/data/metabase/).
   486: { name: "Billing - All billed orders", ttl: 10, back: true },
   487: { name: "CEL - Orders completed by earlier period", ttl: 30 }, // only fetched for a CEL page
@@ -105,6 +116,10 @@ export const OPERATIONS_IDS = [414, 415, 416, 417, 418, 419, 420, 421, 422, 423,
 export const FINANCE_IDS = [462, 463, 464, 488, 427, 434, 440, 436, 438, 439];
 // The extra question a Finance staff member's page asks for (the tickets they closed in the period).
 export const FINANCE_CLOSED_ID = 489;
+// The Channel and Direct Support pages: the engagement register (457), open tickets (556), held in other desks (557), activity (558), tasks (559),
+// closed per staff member (560, takes the period), hotspots (562), hand-offs (563, 564) and the daily trend (565). A staff member's page also asks for the closed list.
+export const SUPPORT_IDS = [457, 556, 557, 558, 559, 560, 562, 563, 564, 565];
+export const SUPPORT_CLOSED_ID = 561;
 export const COMMERCIAL_IDS = [444, 445, 446, 447, 448, 449, 450, 451, 452, 454, 491];
 // The extra question a CEL's page asks for (their completed orders in the four earlier periods).
 export const CEL_HISTORY_ID = 487;

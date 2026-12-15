@@ -7,7 +7,8 @@ import { hasSpecial } from "../libs/special-permissions.js";
 import { isAdminTier } from "../libs/authz.js";
 import { recordActivity } from "../libs/index.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
-import { getCard } from "../libs/metabase.js";
+import { getCard, getCards } from "../libs/metabase.js";
+import { SUPPORT_PAGES } from "../libs/support.js";
 import { LIVE_BRANCH, bpName, liveClientRows, liveSofRows, liveTotals } from "../libs/commercial-clients.js";
 import { unitKey } from "../libs/operations.js";
 import { canManageRep, canOpenDivision, canViewRepPage, extraRepNames, findRepUser, isRepSelf } from "../libs/performance-access.js";
@@ -193,6 +194,23 @@ const operationsHeadline = async () => {
   } catch { return null; }
 };
 
+// The three numbers on the Channel Support and Direct Support cards, the same ones the pages open with: open tickets, tickets resolved today and tickets out of SLA now (highlighted).
+const supportHeadline = async (key) => {
+  try {
+    const division = SUPPORT_PAGES[key]?.division;
+    const data = await getCards([556, 558]);
+    const open = (data?.[556]?.rows || []).filter((r) => r.division === division);
+    const today = (data?.[558]?.rows || []).find((r) => r.division === division && r.period === "today");
+    if (!open.length && !today) return null;
+    const out = open.filter((r) => r.sla_response_state === "out_sla" || r.sla_resolve_state === "out_sla").length;
+    return [
+      { label: "Open tickets", value: open.length },
+      { label: "Resolved today", value: Number(today?.tickets_resolved) || 0 },
+      { label: "Out of SLA", value: out, highlight: true },
+    ];
+  } catch { return null; }
+};
+
 // Landing page: every division, with headline numbers for the sales divisions and Operations.
 const listDivisions = async (req, res) => {
   try {
@@ -204,6 +222,7 @@ const listDivisions = async (req, res) => {
       if (d.kind === "sales") item.totals = (await buildSales(d, req.user)).totals;
       if (d.key === "operations") item.headline = await operationsHeadline();
       if (d.key === "finance") item.headline = await financeHeadline();
+      if (SUPPORT_PAGES[d.key]) item.headline = await supportHeadline(d.key);
       out.push(item);
     }
     res.status(200).json({ divisions: out });

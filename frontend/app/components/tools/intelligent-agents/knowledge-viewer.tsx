@@ -78,13 +78,13 @@ export function KnowledgeViewer({ slug, source, onClose }: { slug: string; sourc
               <table className="w-full t-small">
                 <thead className="sticky top-0 z-10 bg-muted"><tr className="border-b text-left">
                   <th className="w-8 p-2" />
-                  {d.columns.map((c) => <th key={c.name} className="min-w-[140px] p-2 font-medium">{c.name}{roleNote(c.role)}</th>)}
+                  {d.columns.map((c) => <th key={c.name} className="min-w-[200px] p-2 font-medium">{c.name}{roleNote(c.role)}</th>)}
                 </tr></thead>
                 <tbody>
                   {slice.map(({ r, i }) => (
                     <tr key={i} className="border-b last:border-0 odd:bg-muted/20">
                       <td className="p-1"><Button variant="ghost" size="icon" className="size-7" aria-label="Delete this row" onClick={() => delRow(i)}><Trash2 className="size-3.5" /></Button></td>
-                      {r.map((c, j) => <td key={j} className="p-1"><Input value={c} maxLength={1000} onChange={(e) => setCell(i, j, e.target.value)} className="h-7 px-2 t-small" aria-label={`${d.columns[j]?.name} row ${i + 1}`} /></td>)}
+                      {r.map((c, j) => <td key={j} className="p-1 align-top"><Textarea rows={1} value={c} maxLength={1000} onChange={(e) => setCell(i, j, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} className="field-sizing-content min-h-7 resize-none px-2 py-1 t-small leading-snug" aria-label={`${d.columns[j]?.name} row ${i + 1}`} /></td>)}
                     </tr>
                   ))}
                   {!slice.length && <tr><td colSpan={d.columns.length + 1} className="p-4 text-center text-muted-foreground">Nothing matches.</td></tr>}

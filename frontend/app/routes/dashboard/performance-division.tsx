@@ -11,6 +11,7 @@ import { DivisionOnboarding } from "@/components/performance/division-onboarding
 import { OperationsPage } from "@/components/performance/operations/operations-page";
 import { CommercialPage } from "@/components/performance/commercial/commercial-page";
 import { FinancePage } from "@/components/performance/finance/finance-page";
+import { SupportPage } from "@/components/performance/support/support-page";
 import { usePkTheme } from "@/components/performance/theme";
 import { useDivision, usePack, usePackList } from "@/hooks/use-performance";
 import { useAuth } from "@/provider/auth-context";
@@ -78,6 +79,15 @@ export default function PerformanceDivision() {
       <div className="space-y-4">
         <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
         <FinancePage />
+      </div>
+    );
+  }
+
+  if (d.key === "support" || d.key === "service-edge") {
+    return (
+      <div className="space-y-4">
+        <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
+        <SupportPage divisionKey={d.key} />
       </div>
     );
   }

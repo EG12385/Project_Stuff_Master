@@ -1,0 +1,25 @@
+/* Channel Support and Direct Support pages: the card grid, alerts and role chips. Scoped under .ops like the other division pages. */
+.ops .sg-alerts { display: grid; gap: 6px; margin-bottom: 14px; }
+.ops .sg-alert { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; font: inherit; color: var(--pk-ink); background: rgba(var(--w), .06); border: 1px solid rgba(var(--w), .12); border-left: 4px solid var(--pk-warn); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+.ops .sg-alert.bad { border-left-color: var(--pk-bad); }
+.ops .sg-alert:hover { background: rgba(var(--w), .12); }
+.ops .sg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.ops .sg-card { font: inherit; color: var(--pk-ink); text-align: center; background: var(--pk-card); border: 1px solid rgba(var(--w), .14); border-left: 4px solid var(--sg-c, rgba(var(--w), .3)); border-radius: 10px; padding: 12px 8px; min-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.ops button.sg-card { cursor: pointer; }
+.ops button.sg-card:hover { background: rgba(var(--w), .1); }
+.ops .sg-card.on { outline: 2px solid var(--div); }
+.ops .sg-card b { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.ops .sg-card span { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.ops .sg-card.red { --sg-c: #ec4647; } .ops .sg-card.amber { --sg-c: #f2a600; } .ops .sg-card.blue { --sg-c: #257de0; } .ops .sg-card.orange { --sg-c: #f4a261; } .ops .sg-card.flow { --sg-c: #47CD9B; }
+.ops .sg-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.ops .sg-flow i { font-style: normal; border: 1px solid rgba(var(--w), .25); background: var(--pk-card); border-radius: 8px; padding: 5px 11px; font-size: var(--fs-sm); font-weight: 700; }
+.ops .sg-role { display: inline-block; font-size: var(--fs-xs); font-weight: 700; padding: 2px 9px; border-radius: 10px; background: rgba(var(--w), .14); white-space: nowrap; }
+.ops .sg-role.SC { background: #5b3fd1; color: #fff; } .ops .sg-role.L1 { background: #0b5aa8; color: #fff; } .ops .sg-role.L2 { background: #0a7a52; color: #fff; } .ops .sg-role.L3 { background: #9a5b00; color: #fff; }
+.ops .sg-role.NOC { background: #495057; color: #fff; } .ops .sg-role.FS { background: #b23a28; color: #fff; } .ops .sg-role.ONB { background: #a3236b; color: #fff; } .ops .sg-role.LD, .ops .sg-role.MG { background: #1f2937; color: #fff; } .ops .sg-role.GS { background: #23665a; color: #fff; }
+.ops .sg-other { margin-left: 6px; font-size: var(--fs-xs); font-weight: 700; border: 1px solid rgba(var(--w), .3); border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
+@media (max-width: 1000px) { .ops .sg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ops .sg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The top tiles are buttons that open the tickets behind them (more specific than the shared tile style so the hover shows). */
+.ops .kpis.tiles button.kpi { font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.ops .kpis.tiles button.kpi:hover { background: rgba(var(--w), .12); }
+.ops .kpis.tiles button.kpi.sg-on { outline: 2px solid var(--div); }

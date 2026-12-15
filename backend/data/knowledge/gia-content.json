@@ -142,6 +142,11 @@
     "Matches the Live Dashboard definition."
    ],
    [
+    "Stagnant (orders)",
+    "The exact definition is not confirmed yet. On the Dashboard the flag turns amber at 5 stagnant orders and red at 10. Do not guess what makes an order stagnant.",
+    "To be confirmed by the Operations manager."
+   ],
+   [
     "Stagnant (tickets)",
     "A Finance ticket with no movement for more than 10 working days.",
     "The Operations meaning of stagnant is to be confirmed."
@@ -345,7 +350,7 @@
     "Operations: Stagnant orders",
     "5",
     "10",
-    ""
+    "Counted in orders, not percentages."
    ],
    [
     "Operations: Pending cancellation",
@@ -357,25 +362,25 @@
     "Operations: High priority orders",
     "1",
     "3",
-    ""
+    "Counted in orders, not percentages."
    ],
    [
     "Operations: Orders with no CEL assigned",
     "1",
     "5",
-    ""
+    "Counted in orders, not percentages."
    ],
    [
     "Support: Red tickets",
     "1",
     "5",
-    "Used for Channel and Direct Support."
+    "Counted in tickets, not percentages. Used for Channel and Direct Support."
    ],
    [
     "Support: VIP client tickets",
     "1",
     "1",
-    "Any open VIP ticket is flagged; a red VIP ticket shows red."
+    "Counted in tickets, not percentages. Any open VIP ticket is flagged; a red VIP ticket shows red."
    ],
    [
     "Support: SLA breached",
@@ -393,31 +398,31 @@
     "Support: Stagnant tickets",
     "1",
     "10",
-    ""
+    "Counted in tickets, not percentages."
    ],
    [
     "Support: Reseller messages with no reply",
     "1",
     "10",
-    ""
+    "Counted in messages, not percentages."
    ],
    [
     "Support: Internal project tickets in red",
     "1",
     "2",
-    "The Support 'Projects' queue is INTERNAL projects, not Project Management."
+    "Counted in tickets, not percentages. The Support 'Projects' queue is INTERNAL projects, not Project Management."
    ],
    [
     "Finance: Orders waiting to be billed more than 10 days",
     "1",
     "10",
-    ""
+    "Counted in orders, not percentages."
    ],
    [
     "Finance: Red tickets",
     "1",
     "10",
-    ""
+    "Counted in tickets, not percentages."
    ],
    [
     "Finance: Escalated to management",
@@ -429,13 +434,13 @@
     "Finance: Stagnant tickets",
     "1",
     "10",
-    ""
+    "Counted in tickets, not percentages."
    ],
    [
     "Finance: Reseller messages with no reply",
     "1",
     "30",
-    ""
+    "Counted in messages, not percentages."
    ],
    [
     "Commercial: Behind the monthly pace",
@@ -447,37 +452,37 @@
     "Commercial: Reps under pace",
     "1",
     "3",
-    ""
+    "Counted in reps, not percentages."
    ],
    [
     "Commercial: Quotes older than 30 days",
     "5",
     "15",
-    ""
+    "Counted in quotes, not percentages."
    ],
    [
     "Projects: Projects marked High Risk",
     "1",
     "2",
-    ""
+    "Counted in projects, not percentages."
    ],
    [
     "Projects: Overdue tasks",
     "1",
     "10",
-    ""
+    "Counted in projects, not percentages."
    ],
    [
     "Projects: Open high or critical risks",
     "1",
     "3",
-    ""
+    "Counted in projects, not percentages."
    ],
    [
     "Projects: Projects past their due date",
     "1",
     "3",
-    "Defaults. A manager settings page for each team is planned."
+    "Counted in projects, not percentages. Defaults. A manager settings page for each team is planned."
    ]
   ],
   "Page guide": [
@@ -1332,6 +1337,24 @@
   [
    "Where does voice data come from?",
    "From billing invoices: lines called Voice Calls, Voice usage and DID Usage. Amounts only; minutes exist only in Porta."
+  ],
+  [
+   "What does Stagnant mean for an Operations order?",
+   "The exact definition is not confirmed yet, so I cannot say what makes an order stagnant. Ask the Operations manager. What I do know: the Dashboard flag turns amber at 5 stagnant orders and red at 10. (For Finance tickets, stagnant means no movement for more than 10 working days.)"
+  ],
+  [
+   "Are the numbers in the flag rules percentages?",
+   "No. Only Delayed orders (amber 20%, red 40% of the pipeline) and the Commercial pace (under 100% amber, under 50% red) are percentages. Every other flag counts items: orders, tickets, messages, quotes, reps, projects, tasks or risks. For example Stagnant orders is amber at 5 orders and red at 10 orders."
+  ]
+ ],
+ "additions": [
+  [
+   "What does Stagnant mean for an Operations order?",
+   "The exact definition is not confirmed yet, so I cannot say what makes an order stagnant. Ask the Operations manager. What I do know: the Dashboard flag turns amber at 5 stagnant orders and red at 10. (For Finance tickets, stagnant means no movement for more than 10 working days.)"
+  ],
+  [
+   "Are the numbers in the flag rules percentages?",
+   "No. Only Delayed orders (amber 20%, red 40% of the pipeline) and the Commercial pace (under 100% amber, under 50% red) are percentages. Every other flag counts items: orders, tickets, messages, quotes, reps, projects, tasks or risks. For example Stagnant orders is amber at 5 orders and red at 10 orders."
   ]
  ]
 }

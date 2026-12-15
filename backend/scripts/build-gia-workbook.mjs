@@ -56,6 +56,7 @@ SHEETS["Glossary"] = [["Term", "Meaning", "Note"],
   ["Pipeline", "The orders still being worked, by stage.", ""],
   ["Stage", "A step in the order workflow: Request Check, Vetting, Invoicing, Operations.", "See 'Order stages'."],
   ["Delayed", "An order past the cut-off of its targeted billing month, or past the limit of its current stage.", "Matches the Live Dashboard definition."],
+  ["Stagnant (orders)", "The exact definition is not confirmed yet. On the Dashboard the flag turns amber at 5 stagnant orders and red at 10. Do not guess what makes an order stagnant.", "To be confirmed by the Operations manager."],
   ["Stagnant (tickets)", "A Finance ticket with no movement for more than 10 working days.", "The Operations meaning of stagnant is to be confirmed."],
   ["Pending cancellation", "An order flagged as being cancelled.", ""],
   ["VIP ticket", "A ticket in the 'Support VIP' helpdesk, or whose subject starts with 'VIP'.", ""],
@@ -211,6 +212,19 @@ SHEETS["To confirm"] = [["Item", "What is not certain", "Who can confirm"],
   ["Product knowledge", "GIA reads the Product Wheel catalogue in SLiM directly. Prices and coverage are not included on purpose.", "Estelle"],
 ];
 
+// What a flag counts (added 2026-12-12 after GIA read "5" as "5%"): only Delayed orders and the Commercial pace are percentages.
+const UNIT = [[/orders/i, "orders"], [/tickets/i, "tickets"], [/messages/i, "messages"], [/reps/i, "reps"], [/quotes/i, "quotes"], [/projects/i, "projects"], [/tasks/i, "tasks"], [/risks/i, "risks"]];
+for (const r of SHEETS["Flag rules"].slice(1)) {
+  if (/%|under/.test(r[1] + r[2])) continue;
+  const u = UNIT.find(([re]) => re.test(r[0]))?.[1];
+  if (u) r[3] = `Counted in ${u}, not percentages. ${r[3]}`.trim();
+}
+const ADD_QA = [
+  ["What does Stagnant mean for an Operations order?", "The exact definition is not confirmed yet, so I cannot say what makes an order stagnant. Ask the Operations manager. What I do know: the Dashboard flag turns amber at 5 stagnant orders and red at 10. (For Finance tickets, stagnant means no movement for more than 10 working days.)"],
+  ["Are the numbers in the flag rules percentages?", "No. Only Delayed orders (amber 20%, red 40% of the pipeline) and the Commercial pace (under 100% amber, under 50% red) are percentages. Every other flag counts items: orders, tickets, messages, quotes, reps, projects, tasks or risks. For example Stagnant orders is amber at 5 orders and red at 10 orders."],
+];
+QA.push(...ADD_QA);
+
 // ---------------------------------------------------------------- write the workbook
 const wb = XLSX.utils.book_new();
 const cover = [["GIA Knowledge Workbook v1"], ["Globe Intelligent Agent: the widest agent, used in the Performance division sections."], [""],
@@ -229,5 +243,5 @@ const qa = XLSX.utils.aoa_to_sheet([["Question", "Approved answer"], ...QA]);
 qa["!cols"] = [{ wch: 50 }, { wch: 110 }];
 XLSX.utils.book_append_sheet(wb, qa, "Q and A");
 XLSX.writeFile(wb, fileURLToPath(OUT));
-fs.writeFileSync(new URL("../data/knowledge/gia-content.json", import.meta.url), JSON.stringify({ sheets: SHEETS, qa: QA }, null, 1));
+fs.writeFileSync(new URL("../data/knowledge/gia-content.json", import.meta.url), JSON.stringify({ sheets: SHEETS, qa: QA, additions: ADD_QA }, null, 1));
 console.log("Workbook written:", Object.keys(SHEETS).length + 2, "sheets;", cardRows.length, "saved questions listed;", QA.length, "Q&A.");

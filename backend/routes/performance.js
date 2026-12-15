@@ -7,6 +7,7 @@ import { getOperations, getCel, getSummary } from "../controllers/operations.js"
 import { getCommercial, getCommercialRep, saveQuarterTarget } from "../controllers/commercial.js";
 import { getClient, searchNinja, saveVoiceLink, lookupClient, findClients } from "../controllers/client.js";
 import { getFinance, getFinanceStaff } from "../controllers/finance.js";
+import { getSupport, getSupportStaff } from "../controllers/support.js";
 import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getDivisionOnboarding } from "../controllers/performance.js";
 
 const router = express.Router();
@@ -70,6 +71,8 @@ router.put(
 );
 router.get("/finance", ...staff, getFinance);
 router.get("/finance/staff/:name", ...staff, validateRequest({ params: z.object({ name: z.string().min(2).max(80) }) }), getFinanceStaff);
+router.get("/support/:key", ...staff, validateRequest({ params: z.object({ key }) }), getSupport);
+router.get("/support/:key/staff/:name", ...staff, validateRequest({ params: z.object({ key, name: z.string().min(2).max(80) }) }), getSupportStaff);
 router.get("/divisions", ...staff, listDivisions);
 router.get("/divisions/:key/onboarding", ...staff, validateRequest({ params: z.object({ key }) }), getDivisionOnboarding);
 router.get("/divisions/:key", ...staff, validateRequest({ params: z.object({ key }) }), getDivision);

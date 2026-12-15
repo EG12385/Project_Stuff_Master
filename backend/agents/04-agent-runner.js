@@ -74,7 +74,11 @@ export const runAgent = async ({ brief, question, context = [], user = null, dep
     if (!context.length) return finish("handoff", brief.messages.handoff, { flags: ["no knowledge found for this question"] });
 
     // STEP 4 - minimise and build the prompt
-    const userPrompt = buildUserPrompt({ question: redact(raw), context, limits: limits.map((r) => r.response) });
+    // Knowledge-base items have long database ids that a small model cannot copy. They are shown to the model as k1, k2, ...
+    // and turned back into the real ids below. Items with readable ids (pw-..., client-..., opp-...) are shown as they are.
+    const shortIds = new Map();
+    const shown = context.map((c, i) => (/^[a-f0-9]{24}-/.test(String(c.id)) ? (shortIds.set(`k${i + 1}`, c.id), { ...c, id: `k${i + 1}` }) : c));
+    const userPrompt = buildUserPrompt({ question: redact(raw), context: shown, limits: limits.map((r) => r.response) });
 
     // STEP 5 - ask the model (one retry if the reply is not valid)
     let parsed = null;
@@ -95,6 +99,7 @@ export const runAgent = async ({ brief, question, context = [], user = null, dep
     }
 
     // STEP 6 - check the answer
+    if (shortIds.size) parsed.sources = [...new Set((parsed.sources || []).map((x) => { const m = String(x).toLowerCase().match(/\bk\d+\b/); return m && shortIds.has(m[0]) ? shortIds.get(m[0]) : x; }))];
     const out = checkOutput(parsed, { ...brief.outputChecks, allowedSourceIds: context.map((c) => c.id) });
     if (!out.ok) return finish("unsure", brief.messages.handoff, { flags: [...state.flags, ...out.problems] });
     if (parsed.needs_handoff) return finish("handoff", `${parsed.answer}\n\n${brief.messages.handoff}`, { sources: parsed.sources });
