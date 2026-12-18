@@ -15,6 +15,7 @@ import { SupportPage } from "@/components/performance/support/support-page";
 import { usePkTheme } from "@/components/performance/theme";
 import { useDivision, usePack, usePackList } from "@/hooks/use-performance";
 import { useAuth } from "@/provider/auth-context";
+import { isAdminTier, isDivisionManager } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 // A division's page. Sales divisions (Commercial North and South, Enterprise): when the monthly pack has been imported
@@ -97,6 +98,7 @@ export default function PerformanceDivision() {
     return (
       <div className="space-y-4">
         <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{d.name}</h1><p className={DESC_CLASS}>{d.description}</p></div>
+        {d.key.startsWith("commercial") && (isAdminTier(user) || isDivisionManager(user)) ? <Link to="/performance/billing-monitor" className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold hover:bg-muted">📉 Billing monitor: how each CRM is trending</Link> : null}
         <CommercialPage divisionKey={d.key} />
       </div>
     );

@@ -43,7 +43,7 @@ export interface ClientData {
   voice: ClientVoice | null;
   ninjaOrders: { reference: string; ninja_reference: string; type: string; status: string; total: number; created: string }[];
   contact: { people: { name: string; number: string; email: string; roles: string[] }[]; address: string; email: string; telephone: string; mobile: string };
-  division: string; divisionName: string; live: boolean; updatedAt: string | null; stale: boolean; missing: number;
+  division: string; divisionName: string; live: boolean; demo?: boolean; updatedAt: string | null; stale: boolean; missing: number;
 }
 
 // Voice as billed on the invoices (Porta invoices): voice calls and DID usage in rand excl VAT, per invoice and per month. No minutes on invoices.

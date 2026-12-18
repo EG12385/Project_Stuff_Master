@@ -12,10 +12,14 @@ import { toast } from "sonner";
 import { fetchData } from "@/lib/fetch-util";
 import { NewOnboarding, STAGES } from "./new-onboarding";
 import { Quarterly } from "./quarterly";
+import { DivisionBilling } from "./division-billing";
 import { TargetDialog } from "./target-dialog";
 import { useDivisionOnboarding } from "@/hooks/use-performance";
 import { Loader } from "@/components/loader";
 import { useCommercial } from "@/hooks/use-commercial";
+import { useBillingMonitor } from "@/hooks/use-billing-monitor";
+import { useEnterpriseCel } from "@/hooks/use-enterprise-cel";
+import { EnterpriseCel, EnterpriseTeam } from "./enterprise-cel";
 import { DIVISION_COLOR } from "@/lib/divisions";
 import { divisionSummary } from "@/lib/commercial-gia";
 import { colorFor, initials, rand, shortDate } from "@/lib/operations";
@@ -23,7 +27,7 @@ import type { CommercialData } from "@/lib/commercial";
 
 // A Commercial division page (Commercial North, Commercial South, Enterprise) on live Metabase data, in the standard division layout:
 // Overview, Charts, Quotes, Ticket pipeline, Onboarding (the new clients), then Race, CRM's (the reps, with personal pages) and AI last, the same last three on every division page.
-const NAV: [string, string][] = [["s-overview", "📊 Overview"], ["s-charts", "📈 Charts"], ["s-quotes", "📝 Quotes"], ["s-pipeline", "🎫 Pipeline"], ["s-onboarding", "🆕 Onboarding"], ["s-race", "🏆 Race"], ["s-reps", "👤 CRM's"]];
+const NAV: [string, string][] = [["s-overview", "📊 Overview"], ["s-charts", "📈 Charts"], ["s-billing", "💰 Billing"], ["s-cel", "📦 CEL orders"], ["s-quotes", "📝 Quotes"], ["s-pipeline", "🎫 Pipeline"], ["s-onboarding", "🆕 Onboarding"], ["s-race", "🏆 Race"], ["s-reps", "👤 CRM's"]];
 // The month choice: this month, or 1 to 3 months back (the Metabase questions take a "months back" setting). Charts of the last twelve months are not affected.
 const PERIODS = ["This month", "Last month", "2 months ago", "3 months ago"];
 const whenOf = (d: { back?: number; period: string }) => (d.back ? `in ${d.period}` : "this month");
@@ -212,10 +216,14 @@ export function CommercialPage({ divisionKey }: { divisionKey: string }) {
   const [targetFor, setTargetFor] = useState<string | null>(null); // the CRM whose monthly target is being set
   // The new-client list is SLiM's own (vetting and Onboarding records), not Metabase; people who may not see it simply do not get the section.
   const ob = useDivisionOnboarding(divisionKey).data;
+  // The billing summary is for managers and admins only; for anyone else the request is refused and the section (and its menu entry) simply does not appear.
+  const billing = useBillingMonitor();
+  // Enterprise also has its CEL (order handling) section; nobody else asks for it.
+  const ent = useEnterpriseCel(divisionKey === "enterprise");
   const nav = useMemo<[string, string][]>(() => {
-    const base = ob ? NAV : NAV.filter(([id]) => id !== "s-onboarding");
+    const base = NAV.filter(([id]) => (ob || id !== "s-onboarding") && (billing.data || id !== "s-billing") && (ent.data || id !== "s-cel"));
     return data?.canSummarise ? [...base, ["s-ai", "🤖 AI"]] : base;
-  }, [data?.canSummarise, ob]);
+  }, [data?.canSummarise, ob, billing.data, ent.data]);
   // A client or account number: which CRM is it linked to? Highlight that CRM's card (whoever can open this page may do this; the client page keeps its own access rule).
   const findAccount = useCallback(async (q: string): Promise<SearchItem[]> => {
     const r = await fetchData(`/performance/commercial/${divisionKey}/client-find?q=${encodeURIComponent(q)}`) as { matches: { account: string; company: string; type: string; crm: string; partnerAccount: string }[] };
@@ -245,8 +253,11 @@ export function CommercialPage({ divisionKey }: { divisionKey: string }) {
         {data.missing ? <span className="muted" style={{ color: "var(--pk-bad)" }}>{data.missing} question{data.missing === 1 ? "" : "s"} could not be loaded</span> : null}
       </>}
     >
+      {ent.data ? <EnterpriseTeam team={ent.data.team} /> : null}
       <MOverview d={data} />
       <MCharts d={data} />
+      {billing.data ? <DivisionBilling data={billing.data} divisionKey={divisionKey} /> : null}
+      {ent.data ? <EnterpriseCel data={ent.data} /> : null}
       <MQuotes d={data} />
       <MPipeline d={data} />
       {ob ? <NewOnboarding ob={ob} /> : null}

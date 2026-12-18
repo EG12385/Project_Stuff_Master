@@ -5,7 +5,9 @@ import authMiddleware from "../middleware/auth-middleware.js";
 import { requireRole } from "../middleware/role-middleware.js";
 import { getOperations, getCel, getSummary } from "../controllers/operations.js";
 import { getCommercial, getCommercialRep, saveQuarterTarget } from "../controllers/commercial.js";
-import { getClient, searchNinja, saveVoiceLink, lookupClient, findClients } from "../controllers/client.js";
+import { getBillingMonitor, sendBillingNotices } from "../controllers/billing-monitor.js";
+import { getEnterpriseCel } from "../controllers/enterprise-cel.js";
+import { getClient, getClientSupport, searchNinja, saveVoiceLink, lookupClient, findClients } from "../controllers/client.js";
 import { getFinance, getFinanceStaff } from "../controllers/finance.js";
 import { getSupport, getSupportStaff } from "../controllers/support.js";
 import { listDivisions, getDivision, listReports, getReport, saveReport, deleteReport, getRep, saveTarget, getMyAvatar, saveMyAvatar, getDivisionOnboarding } from "../controllers/performance.js";
@@ -62,6 +64,7 @@ const acct = z.string().regex(/^[A-Za-z0-9-]{3,24}$/);
 router.get("/commercial/:key/client-find", ...staff, validateRequest({ params: z.object({ key }), query: z.object({ q: z.string().min(2).max(60) }) }), findClients);
 router.get("/commercial/:key/client-lookup", ...staff, validateRequest({ params: z.object({ key }), query: z.object({ name: z.string().min(2).max(60) }) }), lookupClient);
 router.get("/commercial/:key/client/:account/ninja-search", ...staff, validateRequest({ params: z.object({ key, account: acct }), query: z.object({ q: z.string().max(60).optional() }) }), searchNinja);
+router.get("/commercial/:key/client/:account/support", ...staff, validateRequest({ params: z.object({ key, account: acct }) }), getClientSupport);
 router.put("/commercial/:key/client/:account/voice-link", ...staff, validateRequest({ params: z.object({ key, account: acct }), body: z.object({ ninjaAccount: z.string().max(40), ninjaName: z.string().max(120).optional() }).strict() }), saveVoiceLink);
 router.put(
   "/commercial/:key/quarter-target",
@@ -71,6 +74,9 @@ router.put(
 );
 router.get("/finance", ...staff, getFinance);
 router.get("/finance/staff/:name", ...staff, validateRequest({ params: z.object({ name: z.string().min(2).max(80) }) }), getFinanceStaff);
+router.get("/enterprise/cel", ...staff, getEnterpriseCel);
+router.get("/billing-monitor", ...staff, getBillingMonitor);
+router.post("/billing-monitor/send", ...staff, sendBillingNotices);
 router.get("/support/:key", ...staff, validateRequest({ params: z.object({ key }) }), getSupport);
 router.get("/support/:key/staff/:name", ...staff, validateRequest({ params: z.object({ key, name: z.string().min(2).max(80) }) }), getSupportStaff);
 router.get("/divisions", ...staff, listDivisions);

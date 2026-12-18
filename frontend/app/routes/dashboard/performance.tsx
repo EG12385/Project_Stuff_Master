@@ -1,4 +1,7 @@
 import { Link } from "react-router";
+import { TrendingDown } from "lucide-react";
+import { useAuth } from "@/provider/auth-context";
+import { isAdminTier, isDivisionManager } from "@/lib/access";
 import { Building2, FolderKanban, Headset, LayoutGrid, Settings2, TrendingUp, Wallet, Waypoints, type LucideIcon } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { useDivisions, type DivisionMeta } from "@/hooks/use-performance";
@@ -75,12 +78,14 @@ function DivisionCard({ d }: { d: DivisionMeta }) {
 
 export default function Performance() {
   const { data, isLoading } = useDivisions();
+  const { user } = useAuth();
   if (isLoading) return <Loader />;
   return (
     <div className="space-y-6">
       <div>
         <h1 className="t-h1">Performance</h1>
         <p className="t-body text-muted-foreground">How each department is doing. Open a division you are part of to see its overview and any actions associated with your employment role.</p>
+        {isAdminTier(user) || isDivisionManager(user) ? <Link to="/performance/billing-monitor" className="mt-2 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold hover:bg-muted"><TrendingDown className="size-4" aria-hidden="true" />Billing monitor: how each CRM is trending</Link> : null}
       </div>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {(data?.divisions ?? []).map((d) => <DivisionCard key={d.key} d={d} />)}

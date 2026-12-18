@@ -1,4 +1,5 @@
-import { getCard } from "../libs/metabase.js";
+import { CLIENT_SUPPORT_ID, demoMode, getCard, metabaseConfig } from "../libs/metabase.js";
+import { shapeTickets, supportKey } from "../libs/client-support.js";
 import { buildClient, buildNinjaClients, accountOf } from "../libs/client.js";
 import { ALUXIUM_LINK_ORIGIN } from "../libs/order-links.js";
 import { DIVISIONS } from "../libs/performance-divisions.js";
@@ -55,7 +56,7 @@ export const getClient = async (req, res) => {
       productMix = cats.length ? buildProductMix(cats, client.serviceSummary.rows, { ninja: nm, voice: client.voice }) : null;
     } catch { productMix = null; }
     const times = got.map((g) => g.at).filter(Boolean);
-    res.status(200).json({ ...client, openQuotes, ninjaClients, productMix, division: key, divisionName: division.name, live: true, updatedAt: times.length ? new Date(Math.min(...times)).toISOString() : null, stale: got.some((g) => g.stale && g.ok), missing: got.filter((g) => !g.ok).length });
+    res.status(200).json({ ...client, openQuotes, ninjaClients, productMix, division: key, divisionName: division.name, live: metabaseConfig().configured && !demoMode(), demo: demoMode(), updatedAt: times.length ? new Date(Math.min(...times)).toISOString() : null, stale: got.some((g) => g.stale && g.ok), missing: got.filter((g) => !g.ok).length });
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: "Internal server error" });
@@ -110,4 +111,33 @@ export const findClients = async (req, res) => {
     const r = await getCard(548, { text: String(req.query.q || "").trim() });
     res.status(200).json({ matches: r.rows.map((x) => ({ account: x.account, company: x.company, type: x.type, crm: x.crm || "", partnerAccount: x.partner_account || "", canOpen: ownsClient(req.user, { crm: x.crm }) })) });
   } catch (error) { console.log(error); res.status(500).json({ message: "Internal server error" }); }
+};
+
+// The support tickets of this client account (Aluxium): its own tickets and those logged by its customers, the last 400 days. The page picks the period.
+// Same access rule as the client page itself: admins, division managers and the CRM the account is linked to.
+export const getClientSupport = async (req, res) => {
+  try {
+    const key = String(req.params.key || "");
+    const division = divisionFor(key);
+    if (!division) return res.status(404).json({ message: "Division not found" });
+    if (!canOpenDivision(req.user, division)) return res.status(403).json({ message: "You do not have access to this division" });
+    const account = String(req.params.account || "");
+    const head = await getCard(492, { text: account });
+    if (head.ok === false) return res.status(502).json({ message: "The client records could not be loaded from Metabase just now" });
+    if (!head.rows?.length) return res.status(404).json({ message: "No client with that account number in billing" });
+    if (!ownsClient(req.user, head.rows[0])) return res.status(403).json({ message: "This client belongs to another sales rep" });
+    const base = await getCard(495, { text: account });
+    const asked = supportKey(account, head.rows[0].company, (base.rows || []).map((r) => r.company));
+    const got = await getCard(CLIENT_SUPPORT_ID, { text: asked });
+    const times = [head.at, got.at].filter(Boolean);
+    res.status(200).json({
+      account, company: head.rows[0].company, customers: (base.rows || []).length,
+      tickets: shapeTickets(got.rows), capped: (got.rows || []).length >= 2000,
+      available: got.ok !== false, live: metabaseConfig().configured && !demoMode(), demo: demoMode(),
+      updatedAt: times.length ? new Date(Math.min(...times)).toISOString() : null, stale: !!got.stale && got.ok,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
 };

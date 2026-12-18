@@ -21,6 +21,8 @@ export const DIVISIONS = [
     description: "Sales performance and client portfolio per sales rep.",
     reps: ["Eugene v d Walt", "Jason Myburgh", "Lauren Cornelius", "Phil Cronje"],
   },
-  { key: "enterprise", name: "Enterprise", kind: "sales", branch: "Enterprise", dept: "Enterprise", description: "Enterprise sales and client portfolio.", reps: [] },
+  { key: "enterprise", name: "Enterprise", kind: "sales", branch: "Enterprise", dept: "Enterprise", description: "Enterprise sales and client portfolio.", reps: ["Joe Joubert"],
+    // Enterprise is run separately from the Operations division: one manager, one CRM (the rep above) and one CEL, who works the "Enterprise Orders" team in Aluxium.
+    team: { manager: "Craig Green", crm: "Joe Joubert", cel: "Ronel Louw" } },
   { key: "project-management", name: "Project Management", kind: "brief", dept: "Projects", description: "Delivery of internal and client projects." },
 ];

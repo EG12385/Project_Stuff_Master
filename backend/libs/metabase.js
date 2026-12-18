@@ -18,6 +18,12 @@ try { COPY_OF = JSON.parse(fs.readFileSync(new URL("../data/metabase/slim-copies
 export const cardIdFor = (id, env = process.env) => (String(env.METABASE_USE_ORIGINALS) === "true" ? id : COPY_OF[id] ?? id);
 
 // The saved questions the Dashboard may run (collection "ICTGlobe Live Dashboard"). Add an id here to allow another one.
+// The client page's support question. Its id is set when the question is made in Metabase (scripts/client-support-card.mjs); 566 until then.
+export const CLIENT_SUPPORT_ID = Number(process.env.CLIENT_SUPPORT_CARD_ID) || 566;
+// The SOFs signed in the last 14 days with their values (data/metabase/Commercial - Major deals signed.sql); scripts/major-deals-card.mjs makes it. 567 until set.
+export const MAJOR_DEALS_ID = Number(process.env.MAJOR_DEALS_CARD_ID) || 567;
+// The Enterprise CEL page: every active order of the Enterprise Orders team (data/metabase/Enterprise - CEL orders.sql); scripts/enterprise-cel-card.mjs makes it. 568 until set.
+export const ENTERPRISE_CEL_ID = Number(process.env.ENTERPRISE_CEL_CARD_ID) || 568;
 export const CARDS = {
   414: { name: "Ops - KPIs by unit", ttl: 5 },
   415: { name: "Ops - Open orders by stage and unit", ttl: 5 },
@@ -82,6 +88,10 @@ export const CARDS = {
   563: { name: "SUP - Hand-offs 30 days", ttl: 30 },
   564: { name: "SUP - Who moves tickets on 30 days", ttl: 30 },
   565: { name: "SUP - Daily created and resolved", ttl: 15 },
+  // The support tickets of one client account on the client page (data/metabase/Client - Support tickets.sql). Takes one `client` text: ACCOUNT|Name|Customer|Customer.
+  [ENTERPRISE_CEL_ID]: { name: "Enterprise - CEL orders", ttl: 5 },
+  [MAJOR_DEALS_ID]: { name: "Commercial - Major deals signed", ttl: 10 },
+  [CLIENT_SUPPORT_ID]: { name: "Client - Support tickets", ttl: 10, text: "client" },
   // Created 2026-12-08 for the Operations page (SQL in backend/data/metabase/).
   486: { name: "Billing - All billed orders", ttl: 10, back: true },
   487: { name: "CEL - Orders completed by earlier period", ttl: 30 }, // only fetched for a CEL page
@@ -164,7 +174,7 @@ const periodParam = async (id, period, { url, key }, f, slug = "period") => {
     // Some questions list the setting under `parameters`; ones made through the API only carry it as a template tag of the query.
     const tags = json?.dataset_query?.stages?.[0]?.["template-tags"] || Object.values(json?.dataset_query?.native?.["template-tags"] || {});
     const listed = Array.isArray(json?.parameters) ? json.parameters : [];
-    const fromTag = tags.filter((t) => ["period", "refs", "account", "name"].includes(t?.name)).map((t) => ({ id: t.id, slug: t.name, type: "category", target: ["variable", ["template-tag", t.name]] }));
+    const fromTag = tags.filter((t) => ["period", "refs", "account", "name", "client"].includes(t?.name)).map((t) => ({ id: t.id, slug: t.name, type: "category", target: ["variable", ["template-tag", t.name]] }));
     paramDefs.set(id, [...listed, ...fromTag]);
   }
   const def = paramDefs.get(id).find((p) => p.slug === slug);
@@ -209,7 +219,7 @@ const refresh = (id, deps, period = "", slug = "period") => {
 // Result: { ok, rows, at, stale, error }. Waits only when there is nothing cached yet.
 // `deps.period` (today, yesterday, 30d, mtd) only applies to cards marked `period: true`; the default 7d needs no setting.
 // `deps.back` (1 to MAX_BACK) only applies to cards marked `back: true`: how many billing periods (months) back to look; 0 = the current one, no setting.
-const TEXT_RULES = { refs: /^\d{5,6}(,\d{5,6})*$/, account: /^[A-Za-z0-9-]{3,24}$/, name: /^[A-Za-z0-9 .,&'()\/-]{2,60}$/ };
+const TEXT_RULES = { refs: /^\d{5,6}(,\d{5,6})*$/, account: /^[A-Za-z0-9-]{3,24}$/, name: /^[A-Za-z0-9 .,&'()\/-]{2,60}$/, client: /^[A-Za-z0-9-]{3,24}\|[^|"`\\<>]{2,100}(\|[^|"`\\<>]{2,100}){0,150}$/ };
 export const MAX_BACK = 3;
 export const backOf = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 1 && n <= MAX_BACK ? n : 0; };
 export const getCard = async (id, deps = {}) => {

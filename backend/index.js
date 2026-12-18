@@ -7,6 +7,8 @@ import morgan from "morgan"
 import routes from "./routes/index.js"
 import { runRetention } from "./jobs/solution-request-retention.js"
 import { startWarming } from "./libs/metabase.js"
+import { startBillingMonitor } from "./libs/billing-monitor-job.js";
+import { startMajorDeals } from "./libs/major-deals-job.js";
 
 dotenv.config();
 
@@ -63,5 +65,7 @@ app.use((req, res)=> {
 
 app.listen(PORT,()=> {
     console.log(`Server running on port ${PORT}`);
+    startMajorDeals(); // major-deal notices to managers; does nothing unless MAJOR_DEALS_AUTO=true
+    startBillingMonitor(); // the monthly billing notices; does nothing unless BILLING_MONITOR_AUTO=true
     startWarming(); // keeps the Dashboard figures fresh in the background (does nothing when Metabase is not set up)
 });

@@ -9,15 +9,17 @@ import { Bars, Legend, Pie } from "../operations/charts";
 import { Kpi, Kpis } from "../operations/ui";
 import { Badge, Dl, Note, RefLink, Tbl, shown } from "../operations/ui";
 import { Loader } from "@/components/loader";
-import { useClient } from "@/hooks/use-commercial";
+import { useClient, useClientSupport } from "@/hooks/use-commercial";
+import { ClientSupport } from "./client-support";
+import { rangeOf } from "@/lib/client-support";
 import { DIVISION_COLOR } from "@/lib/divisions";
 import { dateYear, rand, shortDate } from "@/lib/operations";
 import { clientOpportunities } from "@/lib/client-gia";
 import type { ClientData, NinjaClients, ProductMix, ServiceSummary } from "@/lib/client";
 
 // One client account of a CRM, on live data: the same layout as the CRM's page, with everything about this client. The cards under the
-// name are shortcuts to the sections below. Sections: Active SOFs, Customer base, Services and products, then Contact and Customer summary.
-const NAV: [string, string][] = [["c-top", "📊 Overview"], ["c-sofs", "📝 Active SOFs"], ["c-base", "👥 Customer base"], ["c-services", "🧩 Services"], ["c-voice", "📞 Voice"], ["c-opps", "💡 Opportunities"], ["c-contact", "☎️ Contact"]];
+// name are shortcuts to the sections below. Sections: Active SOFs, Customers, Services and products, then Contact and Customer summary.
+const NAV: [string, string][] = [["c-top", "📊 Overview"], ["c-sofs", "📝 Active SOFs"], ["c-base", "👥 Customers"], ["c-services", "🧩 Services"], ["c-voice", "📞 Voice"], ["c-support", "🎧 Support"], ["c-opps", "💡 Opportunities"], ["c-contact", "☎️ Contact"]];
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 const monthName = (ym: string) => (ym ? new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-ZA", { month: "short", year: "numeric" }) : "–");
 const KIND_COLOR: Record<string, string> = { Connectivity: "#5B85FF", "Hosting and cloud": "#3FCBE2", Voice: "#A58CFF", Other: "#F5C451" };
@@ -245,10 +247,14 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
   const [opps, setOpps] = useState<Date | null>(null);
   const v = c.voice;
   const totalSpend = c.spendByKind.reduce((t, k) => t + k.monthly, 0);
+  // The Support card: tickets of the last 30 days (the same request the Support section uses, so Aluxium is asked once).
+  const sup = useClientSupport(divisionKey, c.account).data;
+  const supRange = rangeOf("30d", { from: "", to: "" });
+  const supCount = sup?.available ? sup.tickets.filter((t) => t.created >= supRange.from && t.created <= supRange.to).length : null;
   return (
     <div className="space-y-4">
       <div>{back}<h1 className="text-2xl font-bold" style={TITLE_STYLE}>{c.company}</h1><p className={DESC_CLASS}>Client · {c.account} · {c.divisionName}</p></div>
-      <DivisionShell badge="Client" demo={false} live={c.live} updated={ago(c.updatedAt)} nav={NAV} accent={DIVISION_COLOR[divisionKey.replace(/-/g, "_")]} canExport>
+      <DivisionShell badge="Client" demo={!!c.demo} live={c.live} updated={ago(c.updatedAt)} nav={NAV} accent={DIVISION_COLOR[divisionKey.replace(/-/g, "_")]} canExport>
         <div className="sec" id="c-top">
           <div className="cc-h" style={{ borderRadius: 12, border: "1px solid rgba(var(--w),.14)", flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 220 }}>
@@ -264,10 +270,10 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
         </div>
         <div className="kpis up tiles" style={{ marginTop: 14 }}>
           <Shortcut target="c-sofs" value={s.active_sofs} label="Active SOFs" sub={s.next_expiry ? `Next expiry ${monthName(s.next_expiry)}` : "No fixed terms"} tone={s.expiring_3 > 0 ? "bad" : undefined} />
-          <Shortcut target="c-base" value={hasCustomers ? s.customers : "–"} label="Customer base" sub={hasCustomers ? (hasBase ? "customers under this account" : "clients in Ninja") : "direct customer"} />
+          <Shortcut target="c-base" value={hasCustomers ? s.customers : "–"} label="Customers" sub={hasCustomers ? (hasBase ? "customers under this account" : "clients in Ninja") : "direct customer"} />
           <Shortcut target="c-services" value={s.services} label="Services and products" sub={`${rand(s.monthly_billed)} per month`} />
           <Shortcut target="c-voice" value={v?.previous ? rand(v.previous.calls, true) : "–"} label="Voice" sub={v?.previous ? `${monthName(v.previous.month)} usage, ex DIDs and VAT` : "no voice billed"} />
-          <Shortcut target="c-opps" value="AI" label="Opportunities" sub="what to propose next" />
+          <Shortcut target="c-support" value={supCount ?? "–"} label="Support" sub={supCount == null ? "tickets not connected" : "tickets, last 30 days"} />
         </div>
 
         <div className="sec" id="c-graphs">
@@ -304,15 +310,15 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
               empty="No active SOFs on this account."
             />
           </Dl>
-          <Note>These are the SOFs on {c.kind === "reseller" ? "the reseller's own account" : "this account"}. {c.kind === "reseller" ? "The end clients behind them show where the Aluxium order name carries one; the customer base below lists customers recorded under this account in billing." : ""}</Note>
+          <Note>These are the SOFs on {c.kind === "reseller" ? "the reseller's own account" : "this account"}. {c.kind === "reseller" ? "The end clients behind them show where the Aluxium order name carries one; the Customers section below lists customers recorded under this account in billing." : ""}</Note>
         </div>
 
         <div className="sec" id="c-base">
-          <div className="hd">Customer base</div>
+          <div className="hd">Customers</div>
           {hasBase ? (
             <Dl title={c.kind === "reseller" ? "Customers of this reseller / business partner" : "Customers"} count={shown(c.customerBase.length, c.customerBase.length)}>
               <Tbl
-                name={`Customer base ${c.account}`}
+                name={`Customers ${c.account}`}
                 head={["Account", "Customer", "Type", "Since", "Active SOFs", "Services", "Last billed", ""]}
                 rows={c.customerBase.map((k) => [<b key="a">{k.account || "–"}</b>, k.company, k.type, monthName(k.created), k.active_sofs, k.services, shortDate(k.last_billed), k.stopped ? <Badge key="s" tone="r">Stopped</Badge> : ""])}
               />
@@ -387,6 +393,11 @@ function Body({ c, back, divisionKey }: { c: ClientData; back: React.ReactNode; 
               <Tbl name={`Open quotes ${c.account}`} head={["Aluxium order", "Quote", "CRM", "Issued", "Age (days)", "MRC", "NRC"]} rows={c.openQuotes.map((q) => [q.order_ref ? <RefLink key="o" url={q.url}>{q.order_ref}</RefLink> : <span key="o" className="muted">–</span>, q.reference, q.rep, shortDate(q.issued_on), q.age_days, rand(q.mrc), rand(q.nrc)])} />
             </Dl>
           ) : null}
+        </div>
+
+        <div className="sec alt" id="c-support">
+          <div className="hd">Support</div>
+          <ClientSupport divisionKey={divisionKey} account={c.account} />
         </div>
 
         <AiSection id="c-opps" options={[{ key: "opps", label: "Write AI Summary", hint: "Open opportunities, renewals and services to propose to this client", icon: <Sparkles size={17} />, onPick: () => setOpps(new Date()) }]}>

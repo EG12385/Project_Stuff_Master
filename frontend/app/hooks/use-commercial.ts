@@ -27,6 +27,14 @@ export const useClient = (key: string, account: string) =>
     enabled: !!key && !!account, retry: false, staleTime: 60_000,
   });
 
+// The Aluxium support tickets of one client account (its own and its customers'), the last 400 days. Same access rule as the client page.
+export const useClientSupport = (key: string, account: string) =>
+  useQuery<import("@/lib/client-support").ClientSupportData>({
+    queryKey: ["performance", "commercial", key, "client", account, "support"],
+    queryFn: () => fetchData(`/performance/commercial/${key}/client/${encodeURIComponent(account)}/support`),
+    enabled: !!key && !!account, retry: false, staleTime: 5 * 60_000,
+  });
+
 // Link a billing account to its Ninja account (voice billing), by name search.
 export const useNinjaSearch = (key: string, account: string, q: string) =>
   useQuery<{ matches: { account: string | null; company: string; voiceMonths: number; customersBilled: number }[] }>({
